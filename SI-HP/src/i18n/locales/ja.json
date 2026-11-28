@@ -67,6 +67,10 @@
     "status": "活動状態"
   },
   "calendar": {
+    "addToCalendar": "カレンダーに追加",
+    "addGoogle": "Googleカレンダー",
+    "addApple": "Apple・その他（.ics）",
+    "exportNote": "追加した予定は自動更新されません。日時変更などはイベントページでご確認ください。",
     "viewMode": "カレンダー表示",
     "day": "日",
     "week": "週",

@@ -836,3 +836,10 @@ VRC BAND DB.内の操作UI・一覧・トップ・イベント画面はテキス
 イベント詳細ページの本文もselectable-copyで選択可能とする。ヘッダーや画像は引き続き選択不可。
 
 YouTube埋め込みの枠と関連UIは、選択可能な本文内でも選択対象から外す。pointer-eventsの無効化や被せる要素は使わず、動画操作を維持する。別オリジンのYouTube iframe内部の選択挙動はYouTube側の実装に従う。
+
+### イベント詳細から外部カレンダーへ追加
+
+イベント詳細の参加バンド欄の下に、Googleカレンダーの予定作成リンクとApple・その他向け.icsファイルを配置する。イベント名、開始/終了日時、形態、場所名、場所リンク、サブタイトル、参加バンド、元イベントURLを含める。Googleは公式の予定テンプレートURL、日時はUTCとAsia/Tokyoの指定を使用する。.icsはRFC 5545に従いUTC日時、安定UID、CRLF、テキストエスケープ、UTF-8の75オクテット折り返しを適用する。ブラウザー内で生成するため追加の認証・バックエンド書き込みは不要。追加先で利用者が保存する単発のコピーであり、自動更新・取消同期は行わない。終了済み表示からも利用可能。.icsの開き方・取り込み画面はOS/ブラウザーに依存し、iPhoneではメール添付から取り込む方法もある。実機iOS取り込みは未確認。
+
+生成処理はsrc/event-calendar-export.ts、文言は共通辞書calendarで管理する。
+参考：[Google公式予定テンプレート](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events)、[RFC 5545](https://www.rfc-editor.org/rfc/rfc5545)、[Apple iPhoneカレンダー設定](https://support.apple.com/en-euro/guide/iphone/ipha0d932e96/27/ios/27)。
