@@ -42,3 +42,5 @@ AI検索向けにも、読み取れる本文、明確な見出し、通常URL、
 - [GoogleのURL構造ガイド](https://developers.google.com/search/docs/crawling-indexing/url-structure)
 - [GoogleのAI検索最適化ガイド](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
 - [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a)
+
+DBの対象説明は「VRChatやClusterなど、VRで活動するバンド・アーティスト」とし、VRChatだけに限定しない。検索条件の活動プラットフォームでVRChat・Cluster等を選べる現実装に合わせる。公開一覧本文・description・OGP・構造化データ・SPAの既定説明はseo.jsonのbandDescriptionから共通反映する。
