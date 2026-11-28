@@ -19,10 +19,10 @@ test('privacy notice is readable without authentication or third-party embedded 
  assert.match(read('../src/router/index.ts'),/path: '\/privacy', name: 'Privacy'/)
  assert.match(read('../src/App.vue'),/route.name === 'Privacy'/)
 })
-test('team modal, site menu and registration screen provide explicit privacy links without changing consent terms',()=>{
+test('team modal and registration retain privacy links while the original site menu omits the item',()=>{
  assert.match(read('../src/components/BandTeamModal.vue'),/:href="uiLinks.privacy"/)
  assert.equal(JSON.parse(read('../src/config/ui-links.json')).privacy, '/#/privacy')
- assert.match(read('../src/components/Menu.vue'),/to="\/privacy"/)
+ assert.doesNotMatch(read('../src/components/Menu.vue'),/to="\/privacy"/)
  assert.match(read('../src/views/BandRegistrationPage.vue'),/https:\/\/serieindustry.com\/#\/privacy/)
  const strings=JSON.stringify(policy)
  for(const term of ['DiscordユーザーID','操作履歴','最大8時間','10分','sessionStorage','不特定多数','開示','削除'])assert.ok(strings.includes(term))
