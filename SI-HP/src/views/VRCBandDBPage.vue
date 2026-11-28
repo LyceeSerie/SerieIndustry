@@ -11,6 +11,7 @@ import BandOptionalTags from '../components/BandOptionalTags.vue'
 import BandTeamModal from '../components/BandTeamModal.vue'
 import BandRegistrationNotice from '../components/BandRegistrationNotice.vue'
 import BandImage from '../components/BandImage.vue'
+import BandWordmark from '../components/BandWordmark.vue'
 import { bandAvatar } from '../band-avatar'
 import { platformLabel } from '../band-media.mjs'
 import BandVisual from '../components/BandVisual.vue'
@@ -107,7 +108,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
   <div class="band-db" :class="{'has-music-player':musicOpen}" @keydown.esc="drawer = false">
     <header class="db-header" :class="{'has-events':showLiveEvents,'has-music':musicEnabled}">
       <button class="mobile-toggle" :aria-expanded="drawer" aria-controls="band-search-panel" aria-label="検索条件を開閉" @click="toggleNavigation"><UiIcon name="menu"/></button>
-      <button class="brand" :aria-label="t('navigation.home')" @click="home"><img class="brand-icon" :src="brandIcon" alt="" width="48" height="48"/><span class="brand-text">VRC BAND <span>DB.</span></span></button>
+      <button class="brand" :aria-label="t('navigation.home')" @click="home"><img class="brand-icon" :src="brandIcon" alt="" width="48" height="48"/><BandWordmark header class="brand-text"/></button>
       <div class="header-actions"><button v-if="musicEnabled" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :aria-label="t('music.title')" :title="t('music.title')" @click="musicPlayer?.openQueue()"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg><span class="header-action-label">{{ t('music.title') }}</span></button><a v-if="showLiveEvents" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.events" :aria-label="t('navigation.events')" :title="t('navigation.events')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18"/></svg><span class="header-action-label">{{ t('navigation.events') }}</span></a><BandTeamModal ref="teamModal"/>
       <a class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.discord" target="_blank" rel="noopener noreferrer" aria-label="Discordを開く（別タブ）" :title="t('navigation.discord')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5 5 6C3 10 2 14 3 18l4 2 2-3h6l2 3 4-2c1-4 0-8-2-12l-3-1-1 2H9Z"/><circle cx="8.5" cy="12" r="1"/><circle cx="15.5" cy="12" r="1"/><path d="M8 16c2 1 6 1 8 0"/></svg><span class="header-action-label">{{ t('navigation.discord') }}</span></a>
       <a class="register db-header-button db-header-button--icon-mobile" :href="formUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('common.openNewTab', {label:t('navigation.register')})" :title="t('navigation.register')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5v15h14v-7M15 4l5 5M10 14l1-5 7-7 5 5-7 7Z"/></svg><span class="header-action-label">{{ t('navigation.register') }}</span></a></div>
@@ -150,7 +151,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
       </div>
       <main class="detail">
         <template v-if="!selected">
-          <div class="db-logo" aria-label="VRC Band DB">VRC BAND <span>DB.</span></div>
+          <div class="db-logo"><BandWordmark class="landing-wordmark"/></div>
           <section v-if="!browsing && !loading && !error" class="discovery" aria-label="ランダムバンド紹介">
             <h1>ランダムバンド紹介</h1>
             <BandCarousel :items="featured" :animated="appSettings.vrcBandDb.discoveryCarouselEnabled"><template #default="{ item: band, duplicate }"><button class="discovery-card" :tabindex="duplicate ? -1 : 0" @click="select(band)">
@@ -198,8 +199,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 
 .registration-avatar{position:relative;display:block;flex-shrink:0}.list-band-heading{min-width:0}.list-band-heading .registration-source{position:static;display:table;margin-bottom:5px;padding:2px 8px;font-size:11px}.profile-avatar{width:76px;height:76px}.registration-source{position:absolute;top:0;left:0;z-index:1;background:var(--db-primary);color:var(--db-surface-white);border-radius:3px;padding:2px 3px;font-size:10px;line-height:1.4;font-weight:bold;white-space:nowrap}
 .band-db .brand,.db-logo{color:var(--db-logo-color)}
-.brand .brand-text{color:var(--db-logo-color)}
-.brand-text span,.db-logo span{color:var(--db-logo-accent)}
+
 .brand{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}.brand-icon{width:48px;height:48px;object-fit:contain;flex-shrink:0}
 .discord-button{background:var(--db-surface-muted);color:var(--db-text);border:1px solid var(--db-border-control);text-decoration:none;white-space:nowrap}.discord-button:hover{background:var(--db-control-hover)}
 @media(max-width:760px){.brand-icon{width:36px;height:36px}.brand{gap:7px}.header-actions{flex-wrap:nowrap}.discord-button{}}
@@ -265,3 +265,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 }
 </style>
 
+
+<style scoped>
+.db-logo .landing-wordmark{width:min(100%,760px);height:auto}
+</style>
