@@ -124,3 +124,14 @@ html:has(.band-db){background:var(--db-background);color-scheme:light}
 .band-db .db-header-button.db-header-button--muted:hover {
   background: var(--db-control-hover);
 }
+
+:root {
+  --db-discord-background: #efebfa;
+  --db-discord-border: #d3c7ec;
+  --db-discord-text: #58427f;
+  --db-discord-hover: #e5ddf5;
+  --db-logout-background: #fcecec;
+  --db-logout-border: #ebc5c5;
+  --db-logout-text: #963f3f;
+  --db-logout-hover: #f7dddd;
+}

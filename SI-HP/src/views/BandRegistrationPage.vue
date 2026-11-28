@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { t } from '../i18n/ui-text.mjs';
+import uiLinks from '../config/ui-links.json';
 import UiIcon from '../components/UiIcon.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { editor as C, readingKey, namedKeys, imageKeys, labels, sections } from '../registration/schema';
@@ -365,7 +366,7 @@ onUnmounted(() => {
       <div v-if="canManage" class="mode-switch" role="group" aria-label="利用モード"><button type="button" :aria-pressed="admin" :disabled="busy||roleBlockedUntil>0" @click="switchMode('admin')">{{ t('registration.adminMode') }}</button><button type="button" :aria-pressed="!admin" :disabled="busy" @click="switchMode('user')">{{ t('registration.personalMode') }}</button></div>
       <p>{{ admin?'登録済みバンドの編集と運営登録ができます。':'自分のバンドを登録・編集できます。' }}変更は承認後に公開されます。</p>
       <p class="privacy-link">ログイン状態の維持と安全な操作のためにCookieを使用します。<br><a :href="local?'/#/privacy':'https://serieindustry.com/#/privacy'" target="_blank" rel="noopener noreferrer">プライバシー・外部送信について（別タブ）</a></p>
-      <p><span class="required" aria-hidden="true">*</span> は必須項目です。</p><button type="button" :disabled="busy" @click="logout">{{ loggingOut?'ログアウト中…':'ログアウト' }}</button>
+      <div class="header-account-area"><p class="discord-announcement" id="discord-updates">{{ t('registration.discordUpdates') }}</p><div class="header-account-actions"><a class="account-action discord-action" :href="uiLinks.discord" target="_blank" rel="noopener noreferrer" aria-describedby="discord-updates" :aria-label="t('common.openNewTab',{label:t('navigation.discord')})">{{ t('navigation.discord') }} <UiIcon/></a><button class="account-action logout-action" type="button" :disabled="busy" @click="logout">{{ loggingOut?'ログアウト中…':t('common.logout') }}</button></div></div>
       <div v-if="roleBlockedUntil>0" class="role-limit" role="status"><p>{{ roleLimitMessage }}</p><button v-if="requestedMode!=='user'" type="button" :disabled="busy" @click="openPersonalMode">{{ t('registration.openPersonal') }}</button></div>
       <p v-if="!loaded||consentRequired" role="status" aria-live="polite" :class="{error}">{{ notice }}</p>
     </header>
@@ -384,7 +385,7 @@ onUnmounted(() => {
         <button :disabled="busy||(!admin&&drafts.length>=10)" @click="addBand">＋ バンド追加</button><FileUploadButton v-if="admin" class="import-label" label="JSONを読み込む" accept=".json,application/json" :disabled="busy" @change="importBands"/><p v-if="admin" class="hint">1〜20件・64KiB以内。読み込み後、各バンドを保存してください。</p>
       </aside>
       <div class="editor-column"><div v-if="eventsEnabled" class="editor-tabs" role="group" aria-label="登録する情報"><button type="button" :aria-pressed="editorTab==='band'" @click="editorTab='band'">バンド情報</button><button type="button" :aria-pressed="editorTab==='events'" @click="editorTab='events'">ライブ予定登録</button><a :href="local?'/#/VRCBandDB/events':'https://serieindustry.com/#/VRCBandDB/events'" target="_blank" rel="noopener noreferrer">{{ t('navigation.events') }} <UiIcon/></a></div><form id="band-registration-form" v-show="editorTab==='band'" @submit.prevent="save">
-        <h2>{{ current.band['活動名']||'新規バンド' }}{{ current.id?' の編集':' の登録' }}</h2>
+        <div class="editor-title-row"><h2>{{ current.band['活動名']||'新規バンド' }}{{ current.id?' の編集':' の登録' }}</h2><p class="required-note"><span class="required" aria-hidden="true">*</span> は必須項目です。</p></div>
         <p v-if="admin"><span class="source-badge" :class="{managed:current.registrationSource==='admin'||!current.id}">{{ sourceLabel(current) }}</span></p>
         <section v-if="admin&&current.id" class="card ownership" aria-labelledby="ownership-title">
           <h3 id="ownership-title">所有者・移譲</h3>
@@ -435,7 +436,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.privacy-link a{color:var(--db-link);text-decoration:underline;text-underline-offset:3px}
+.editor-title-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px;margin:16px 0}.editor-title-row h2{margin:0}.editor-title-row .required-note{margin:0;font-size:12px;white-space:nowrap}.header-account-area{margin-top:20px;padding-top:16px;border-top:1px solid var(--db-border-divider)}.header-account-actions{display:flex;align-items:center;justify-content:space-between;gap:16px}.header-account-area .discord-announcement{margin:0 0 12px;color:var(--db-text-secondary);font-size:13px;line-height:1.7}.registration header .account-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:112px;padding:9px 14px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);background:var(--db-surface-white);color:var(--db-text);text-decoration:none;font-size:14px;line-height:24px;white-space:nowrap}.registration header .discord-action{background:var(--db-discord-background);border-color:var(--db-discord-border);color:var(--db-discord-text)}.registration header .discord-action:hover{background:var(--db-discord-hover)}.registration header .logout-action{background:var(--db-logout-background);border-color:var(--db-logout-border);color:var(--db-logout-text)}.registration header .logout-action:hover:not(:disabled){background:var(--db-logout-hover)}.account-action:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:3px}.logout-action{flex-shrink:0;margin-left:auto}.privacy-link a{color:var(--db-link);text-decoration:underline;text-underline-offset:3px}
 
 .role-limit{margin:16px 0;padding:12px 16px;border:1px solid var(--db-border-control);border-radius:var(--db-radius-control);background:var(--db-surface-muted)}.role-limit p{margin:0 0 8px}
 .logout-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#0006;cursor:wait}.logout-overlay p{padding:20px 28px;border-radius:var(--db-radius-surface);background:var(--db-surface-white);color:var(--db-text);box-shadow:0 4px 24px #0003}
