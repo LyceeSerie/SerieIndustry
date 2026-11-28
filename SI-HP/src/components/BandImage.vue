@@ -1,14 +1,23 @@
 <script setup lang="ts">
 import UiIcon from './UiIcon.vue'
-import { ref, watch } from 'vue'
-const props = defineProps<{ image: { url: string; source: string } | null; alt: string; compact?: boolean; blurredBackdrop?: boolean }>()
+import { computed, ref, watch } from 'vue'
+import { isOpaqueImage } from '../image-opacity'
+const props = defineProps<{ image: { url: string; source: string } | null; alt: string; compact?: boolean; blurredBackdrop?: boolean; opaqueBackdrop?: boolean }>()
 const failed = ref(false)
-watch(() => props.image?.url, () => { failed.value = false })
+const opaque = ref(false)
+const backdrop = computed(() => props.blurredBackdrop || (props.opaqueBackdrop && opaque.value))
+watch(() => [props.image?.url, props.opaqueBackdrop] as const, () => { failed.value = false; opaque.value = false })
+async function checkOpacity() {
+  const url = props.image?.url
+  if (!props.opaqueBackdrop || !url) return
+  const result = await isOpaqueImage(url)
+  if (url === props.image?.url) opaque.value = result
+}
 </script>
 <template>
-  <div class="image-slot" :class="{ 'has-backdrop': blurredBackdrop && image && !failed }">
-    <img v-if="blurredBackdrop && image && !failed" class="image-backdrop" :src="image.url" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">
-    <img v-if="image && !failed" :src="image.url" :alt="alt" loading="lazy" referrerpolicy="no-referrer" @error="failed = true">
+  <div class="image-slot" :class="{ 'has-backdrop': backdrop && image && !failed }">
+    <img v-if="backdrop && image && !failed" class="image-backdrop" :src="image.url" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">
+    <img v-if="image && !failed" :src="image.url" :alt="alt" loading="lazy" referrerpolicy="no-referrer" @load="checkOpacity" @error="failed = true">
     <span v-else>{{ image ? `${alt}を読み込めません` : compact ? '画像なし' : `${alt}未登録` }}</span>
     <a v-if="image && failed && !compact" :href="image.source" target="_blank" rel="noopener noreferrer">元の画像を開く <UiIcon/></a>
   </div>
