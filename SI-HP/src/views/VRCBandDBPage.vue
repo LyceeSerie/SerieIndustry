@@ -95,7 +95,7 @@ async function load() {
     if (!Array.isArray(data.bands)) throw new Error('invalid data')
     bands.value = data.bands.map((band: Band) => ({ ...band, platforms: [...new Set(band.platforms.map(platformLabel))], recruitingParts: band.recruitingParts || [], attributes: band.attributes || [] }))
     updatedAt.value = new Date(data.updatedAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
-    featured.value = pickBands(bands.value, Math.random, appSettings.vrcBandDb.discoveryCarouselEnabled ? 10 : 3)
+    featured.value = pickBands(bands.value.filter(band => band.photo), Math.random, appSettings.vrcBandDb.discoveryCarouselEnabled ? 10 : 3)
   } catch { error.value = '登録情報を読み込めませんでした。時間をおいて再試行してください。' }
   finally { loading.value = false }
 }
@@ -154,9 +154,9 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
           <section v-if="!browsing && !loading && !error" class="discovery" aria-label="ランダムバンド紹介">
             <h1>ランダムバンド紹介</h1>
             <BandCarousel :items="featured" :animated="appSettings.vrcBandDb.discoveryCarouselEnabled"><template #default="{ item: band, duplicate }"><button class="discovery-card" :tabindex="duplicate ? -1 : 0" @click="select(band)">
-              <BandImage class="discovery-image" :image="bandAvatar(band)" :alt="band.name"/>
+              <BandImage class="discovery-image" :image="band.photo" :alt="band.name"/>
               <span class="discovery-source" :class="{ 'is-placeholder': band.registrationSource !== 'admin' }" :aria-hidden="band.registrationSource !== 'admin' ? true : undefined">運営登録</span>
-              <strong>{{ band.name }}</strong><span v-if="band.updatedAt" class="band-updated">最終更新：{{ formatBandDate(band.updatedAt) }}</span><span>{{ band.genres.join('・') }}</span>
+              <strong>{{ band.name }}</strong><span v-if="band.updatedAt" class="band-updated">最終更新：{{ formatBandDate(band.updatedAt) }}</span><span>{{ band.genres.join('・') }}</span><span v-if="band.subgenres.length">{{ band.subgenres.join('・') }}</span>
             </button></template></BandCarousel>
             <p v-if="!featured.length">登録情報はまだありません。</p>
             <button class="browse-button" @click="browse">検索・一覧を開く</button>
