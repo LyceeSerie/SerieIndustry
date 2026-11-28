@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import uiLinks from '../config/ui-links.json'
 import { t } from '../i18n/ui-text.mjs'
+import { applyBandMetadata } from '../seo'
 import UiIcon from '../components/UiIcon.vue'
 import '../styles/vrc-band-db-theme.css'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -72,6 +73,7 @@ const route = useRoute()
 const navigation = createBandNavigation(useRouter(), appSettings.vrcBandDb)
 const navigationState = computed(() => readBandNavigation(route.query, appSettings.vrcBandDb))
 const selected = computed(() => bands.value.find(band => band.id === navigationState.value.bandId) || null)
+watch([selected, () => route.fullPath], () => applyBandMetadata(selected.value), { immediate: true, flush: 'post' })
 const drawer = ref(false)
 watch(drawer,open=>{if(open)musicPlayer.value?.pause()})
 const browsing = computed(() => navigationState.value.browsing)
@@ -160,7 +162,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
               <strong>{{ band.name }}</strong><span v-if="band.updatedAt" class="band-updated">最終更新：{{ formatBandDate(band.updatedAt) }}</span><span>{{ band.genres.join('・') }}</span><span v-if="band.subgenres.length">{{ band.subgenres.join('・') }}</span>
             </button></template></BandCarousel>
             <p v-if="!featured.length">登録情報はまだありません。</p>
-            <button class="browse-button" @click="browse">検索・一覧を開く</button>
+            <button class="browse-button" @click="browse">検索・一覧を開く</button><p class="muted"><a href="/VRCBandDB/">バンド・アーティストの公開一覧</a></p>
           </section>
           <p v-if="!loading && !error && navigationState.bandId" role="status">指定されたバンドが見つかりません。検索・一覧から選び直してください。</p>
           <template v-if="browsing">

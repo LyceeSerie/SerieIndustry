@@ -1,0 +1,26 @@
+import settings from './config/seo.json'
+import { t } from './i18n/ui-text.mjs'
+const config = { ...settings, bandName: t('brand.name') }
+type PageMetadata = {title:string;description:string;path?:string;image?:string;noindex?:boolean}
+function meta(attribute: 'name'|'property', key: string, content: string) {
+  let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`)
+  if (!element) { element=document.createElement('meta'); element.setAttribute(attribute,key); document.head.append(element) }
+  element.content=content
+}
+export function applyPageMetadata(page: PageMetadata) {
+  document.title=page.title
+  meta('name','description',page.description)
+  meta('name','robots',page.noindex || import.meta.env.MODE==='test' ? 'noindex,nofollow' : 'index,follow,max-image-preview:large')
+  for (const [key,value] of Object.entries({title:page.title,description:page.description,type:'website',site_name:config.siteName,locale:'ja_JP',image:page.image||config.origin+config.socialImage})) meta('property','og:'+key,value)
+  meta('name','twitter:card','summary_large_image')
+  let canonical=document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if (page.path) {
+    if (!canonical) { canonical=document.createElement('link'); canonical.rel='canonical'; document.head.append(canonical) }
+    canonical.href=config.origin+page.path
+    meta('property','og:url',canonical.href)
+  } else { canonical?.remove(); document.head.querySelector('meta[property="og:url"]')?.remove() }
+}
+export function applyBandMetadata(band?: {id:string;name:string;comment?:string;photo?:{url:string}|null}|null) {
+  applyPageMetadata({title:band?`${band.name}｜${config.bandName}`:config.bandName,description:band?(band.comment?.trim().replace(/\s+/g,' ').slice(0,150)||`${band.name}のバンド・アーティスト情報。`)+`｜${config.bandName}`:config.bandDescription,path:band?`/VRCBandDB/bands/${encodeURIComponent(band.id)}/`:'/VRCBandDB/',image:band?.photo?.url})
+}
+export { config as seoConfig }

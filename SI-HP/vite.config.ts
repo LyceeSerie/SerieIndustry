@@ -1,10 +1,11 @@
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { registrationPage } from './scripts/build-registration.mjs'
+import { seoPages } from './scripts/seo-pages.mjs'
 
 export default defineConfig(({ mode }) => ({
   publicDir: mode === 'test' ? 'test-public' : 'public',
-  plugins: [vue(), ...(mode === 'test' ? [{
+  plugins: [vue(), seoPages({test:mode === 'test'}), ...(mode === 'test' ? [{
     name: 'test-registration-preview',
     async generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'VRCBandDB/register/index.html', source: await registrationPage(true) })

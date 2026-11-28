@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { t } from '../i18n/ui-text.mjs'
+import { applyBandMetadata, applyPageMetadata, seoConfig } from '../seo'
 import bandIcon from '../assets/VBDLogo.png'
 const defaultTitle = document.title
 const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]') || document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }))
@@ -44,7 +45,9 @@ const router = createRouter({
 
 router.afterEach(to => {
   const bandPage = to.path === '/VRCBandDB' || to.path.startsWith('/VRCBandDB/')
-  document.title = bandPage ? t('brand.name') : defaultTitle
+  if (to.name === 'VRCBandDB') applyBandMetadata()
+  else if (bandPage) applyPageMetadata({title:t('brand.name'),description:'VRC BAND DB.の公開イベントカレンダー。ライブ予定を日・週・月表示で確認できます。'})
+  else applyPageMetadata({title:defaultTitle,description:seoConfig.siteDescription,image:seoConfig.origin+seoConfig.siteImage,...(to.path==='/'?{path:'/'}:{})})
   favicon.href = bandPage ? bandIcon : defaultIcon
   favicon.type = bandPage ? 'image/png' : defaultIconType
 })
