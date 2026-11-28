@@ -1,4 +1,10 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { t } from '../i18n/ui-text.mjs'
+import bandIcon from '../assets/VBDLogo.png'
+const defaultTitle = document.title
+const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]') || document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }))
+const defaultIcon = favicon.href
+const defaultIconType = favicon.type
 import WorksPage from '../views/WorksPage.vue'
 import BoothPage from '../views/BoothPage.vue'
 import ContactPage from '../views/ContactPage.vue'
@@ -34,6 +40,13 @@ const router = createRouter({
     // 404 対策
     { path: '/:pathMatch(.*)*', redirect: '/' }
   ]
+})
+
+router.afterEach(to => {
+  const bandPage = to.path === '/VRCBandDB' || to.path.startsWith('/VRCBandDB/')
+  document.title = bandPage ? t('brand.name') : defaultTitle
+  favicon.href = bandPage ? bandIcon : defaultIcon
+  favicon.type = bandPage ? 'image/png' : defaultIconType
 })
 
 export default router

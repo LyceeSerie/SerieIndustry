@@ -824,3 +824,7 @@ Google Driveのthumbnail URLは匿名CORSでのリダイレクトが失敗する
 ### SVG文字ロゴ
 
 文字ロゴはsrc/assets/VDBLogo.svgで管理し、共通BandWordmarkから検索ページ・トップ・イベント一覧/詳細のヘッダーに表示する。左のVBDアイコンは維持する。SVGの配色をそのまま使用し、縦横比を維持して端末幅に合わせて縮小する。現時点の提供SVGはアウトライン未化のtext要素を含むため、端末フォントに依存する。表示固定にはアウトライン化済みSVGへ同ファイルを差し替える。
+
+VRCBandDB配下のSPAページのタブ名は「VRC BAND DB.」に統一する。元サイトへ移動した場合は元のタブ名に戻す。登録ページのタイトルと見出しも大文字表記を使用し、「｜バンド登録・編集／バンド管理」を付ける。表示名は共通辞書brand.nameで管理し、登録HTML生成時にも参照する。
+
+VRCBandDB配下および登録ページのfaviconは、ヘッダー左上と同じsrc/assets/VBDLogo.pngを使用する。SPAから元サイトへ移動した場合は元のfaviconへ戻す。登録用の単独HTMLは同じPNGをdata URLで埋め込み、Worker上でも追加の画像配信を不要にする。

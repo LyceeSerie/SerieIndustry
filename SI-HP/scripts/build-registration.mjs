@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const uiMessages = JSON.parse(await readFile(resolve(root, 'src/i18n/locales/ja.json'), 'utf8'))
+const bandIcon = 'data:image/png;base64,' + (await readFile(resolve(root, 'src/assets/VBDLogo.png'))).toString('base64')
 
 function registrationData(terms) {
   return {
@@ -48,7 +50,7 @@ export async function registrationPage(preview = false) {
   const script = output.filter(item => item.type === 'chunk').map(item => item.code).join('\n').replace(/<\/script/gi, '<\\/script')
   const css = output.filter(item => item.type === 'asset' && item.fileName.endsWith('.css')).map(item => item.source).join('\n')
   const mock = preview ? await readFile(new URL('./registration-preview.js', import.meta.url), 'utf8') : ''
-  return `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VRC Band DB｜バンド登録・編集</title><style>${css}</style><div id="registration-app"></div><script>${mock}\n${script}</script></html>`
+  return `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="${bandIcon}"><title>${uiMessages.brand.name}｜バンド登録・編集</title><style>${css}</style><div id="registration-app"></div><script>${mock}\n${script}</script></html>`
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

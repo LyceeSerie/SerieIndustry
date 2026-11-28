@@ -1,4 +1,7 @@
 {
+  "brand": {
+    "name": "VRC BAND DB."
+  },
   "common": {
     "refresh": "再読込",
     "retry": "再試行",
