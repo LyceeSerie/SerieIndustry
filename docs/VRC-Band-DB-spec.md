@@ -845,3 +845,5 @@ YouTube埋め込みの枠と関連UIは、選択可能な本文内でも選択�
 参考：[Google公式予定テンプレート](https://developers.google.com/workspace/calendar/api/concepts/inviting-attendees-to-events)、[RFC 5545](https://www.rfc-editor.org/rfc/rfc5545)、[Apple iPhoneカレンダー設定](https://support.apple.com/en-euro/guide/iphone/ipha0d932e96/27/ios/27)。
 
 バンド詳細のアー写は、横長（幅＞高さ）なら全端末で16:9枠を解除し、横幅いっぱい・高さautoで画像本来の比率を表示する。縦長（高さ＞幅）はスマホ（幅760px以下）のみ枠を解除し、PCでは従来の枠表示とする。正方形は全端末で余白のある従来の枠表示とする。判定はBandImageのdimensionsイベントから取得し、BandVisualのnaturalPhotoオプションで詳細のみ有効にする。登録プレビューやランダム紹介には適用しない。ロゴの重ね位置は維持する。
+
+元サイトの共通メニューにはプライバシー・外部送信の項目を表示しない。privacyページ本体と、VRC BAND DB.運営情報・登録ページからのリンクは維持する。
