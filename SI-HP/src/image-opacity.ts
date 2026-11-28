@@ -24,7 +24,16 @@ export function isOpaqueImage(url: string): Promise<boolean> {
         finish(true)
       } catch { finish(false) }
     }
-    image.src = url
+    // Drive thumbnail redirects can fail anonymous CORS even when normal display succeeds.
+    let probeUrl = url
+    try {
+      const parsed = new URL(url)
+      const id = parsed.searchParams.get('id')
+      if (parsed.hostname === 'drive.google.com' && parsed.pathname === '/thumbnail' && id && /^[-\w]+$/.test(id)) {
+        probeUrl = `https://lh3.googleusercontent.com/d/${id}=w1600`
+      }
+    } catch { /* Other image sources retain their original URL. */ }
+    image.src = probeUrl
   })
   if (checks.size >= 128) checks.delete(checks.keys().next().value!)
   checks.set(url, check)
