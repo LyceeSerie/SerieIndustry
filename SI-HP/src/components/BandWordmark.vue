@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import wordmark from '../assets/VDBLogo.svg'
+import wordmark from '../assets/VBDLogo.svg'
 defineProps<{ header?: boolean }>()
 </script>
 <template><img class="band-wordmark" :class="{ 'header-wordmark': header }" :src="wordmark" alt="VR+C BAND DB." width="503.54" height="64.05"/></template>

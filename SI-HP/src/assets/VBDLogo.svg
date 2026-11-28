@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_レイヤー_1" data-name="レイヤー_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500.6 64.05">
+  <defs>
+    <style>
+      .cls-1 {
+        letter-spacing: -.07em;
+      }
+
+      .cls-1, .cls-2, .cls-3 {
+        font-family: Arial-Black, Arial;
+        font-size: 55px;
+        font-weight: 800;
+      }
+
+      .cls-1, .cls-4 {
+        fill: #284a35;
+      }
+
+      .cls-5, .cls-3 {
+        fill: #8a9f7c;
+      }
+
+      .cls-6 {
+        fill: #231815;
+      }
+    </style>
+  </defs>
+  <text class="cls-2" transform="translate(83.53 47.19)"><tspan class="cls-4" x="0" y="0">C BAND</tspan><tspan class="cls-6" x="235.28" y="0"> </tspan><tspan class="cls-5" x="253.62" y="0">DB.</tspan></text>
+  <text class="cls-3" transform="translate(65.96 47.19)"><tspan x="0" y="0">+</tspan></text>
+  <text class="cls-1" transform="translate(0 47.19)"><tspan x="0" y="0">VR</tspan></text>
+</svg>
