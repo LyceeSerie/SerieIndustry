@@ -3,6 +3,12 @@ import UiIcon from './UiIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { isOpaqueImage } from '../image-opacity'
 const props = defineProps<{ image: { url: string; source: string } | null; alt: string; compact?: boolean; blurredBackdrop?: boolean; opaqueBackdrop?: boolean }>()
+const emit = defineEmits<{ dimensions: [size: { width: number; height: number }] }>()
+function loaded(event: Event) {
+  const image = event.target as HTMLImageElement
+  emit('dimensions', { width: image.naturalWidth, height: image.naturalHeight })
+  void checkOpacity()
+}
 const failed = ref(false)
 const opaque = ref(false)
 const backdrop = computed(() => props.blurredBackdrop || (props.opaqueBackdrop && opaque.value))
@@ -17,7 +23,7 @@ async function checkOpacity() {
 <template>
   <div class="image-slot" :class="{ 'has-backdrop': backdrop && image && !failed }">
     <img v-if="backdrop && image && !failed" class="image-backdrop" :src="image.url" alt="" aria-hidden="true" loading="lazy" draggable="false" referrerpolicy="no-referrer">
-    <img v-if="image && !failed" :src="image.url" :alt="alt" loading="lazy" draggable="false" referrerpolicy="no-referrer" @load="checkOpacity" @error="failed = true">
+    <img v-if="image && !failed" :src="image.url" :alt="alt" loading="lazy" draggable="false" referrerpolicy="no-referrer" @load="loaded" @error="failed = true">
     <span v-else>{{ image ? `${alt}を読み込めません` : compact ? '画像なし' : `${alt}未登録` }}</span>
     <a v-if="image && failed && !compact" :href="image.source" target="_blank" rel="noopener noreferrer">元の画像を開く <UiIcon/></a>
   </div>
