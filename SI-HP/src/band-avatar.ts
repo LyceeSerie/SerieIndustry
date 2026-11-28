@@ -4,7 +4,11 @@ type AvatarBand = {
   links: { url: string }[]
   members?: { twitterId: string }[]
 }
-function xImage(id: string): Image | null {
+function xImage(value: string): Image | null {
+  const text = value.trim()
+  const match = /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/?(?:[?#][^\s]*)?$/i.exec(text)
+  const id = match ? match[1]! : text.replace(/^@/, '')
+  if (['home', 'explore', 'search', 'intent', 'share', 'i', 'settings', 'notifications', 'messages'].includes(id.toLowerCase())) return null
   if (!/^[a-zA-Z0-9_]{1,15}$/.test(id)) return null
   return { url: `https://unavatar.io/x/${encodeURIComponent(id)}?fallback=false`, source: `https://x.com/${id}` }
 }
