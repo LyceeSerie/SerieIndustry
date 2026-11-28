@@ -6,6 +6,8 @@ var BandReview = (function () {
   var uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var noticeFormatVersion = 10;
   var defaultVoteThreshold = 3;
+  var adminApproveWeight = 2;
+  function approvalWeight(votes) { return votes.filter(function (vote) { return vote.action === 'approve'; }).reduce(function (sum, vote) { return sum + (vote.role === 'admin' ? adminApproveWeight : 1); }, 0); }
   function fail(code) { throw new Error(code); }
   function canonical(title) {
     title = String(title || '').trim();
@@ -136,7 +138,7 @@ var BandReview = (function () {
     var operations=(record.noticeOperations||[]).filter(function(op){return op.revision===record.revision&&/^\d{10,25}$/.test(op.actorId||'')&&!(owners.length?owners.includes(op.actorId):registrant===op.actorId);});
     if(operations.length){var actions={add:'登録',update:'更新',approve:'承認',reject:'却下',delete:'掲載削除',restore:'復元',reopen:'却下取り消し・再審査',edit:'応急編集',transfer:'所有者の移譲'};payload.embeds[0].fields.push({name:'登録者以外の操作',value:operations.map(function(op){return (actions[op.action]||'操作')+'：<@'+op.actorId+'>';}).join('\n').slice(0,1024)});}
     var votes = record.votes || [];
-    payload.embeds[0].fields.push({ name: '審査票（管理人は1人で確定）', value: 'モデレーター承認：' + votes.filter(function (vote) { return vote.role === 'moderator' && vote.action === 'approve'; }).length + '/' + (record.approveThreshold || defaultVoteThreshold) + '\nモデレーター却下：' + votes.filter(function (vote) { return vote.role === 'moderator' && vote.action === 'reject'; }).length + '/' + (record.rejectThreshold || defaultVoteThreshold) });
+    payload.embeds[0].fields.push({ name: '審査票（承認：管理人2票・モデレーター1票／管理人の却下は即確定）', value: '承認：' + approvalWeight(votes) + '/' + (record.approveThreshold || defaultVoteThreshold) + '\nモデレーター却下：' + votes.filter(function (vote) { return vote.role === 'moderator' && vote.action === 'reject'; }).length + '/' + (record.rejectThreshold || defaultVoteThreshold) });
     var links = noticeLinks(text);
     if (links.length) {
       payload.embeds[0].fields.push({ name: 'リンク確認（本人・実在確認はリンク先で）', value: links.map(function (link) { return link.label + '：' + link.status; }).join('\n') });
@@ -209,8 +211,8 @@ var BandReview = (function () {
     }
     function syncPolicy() {
       store.all().filter(function (record) { return record.status === 'pending'; }).forEach(function (record) {
-        if (record.approveThreshold === approveThreshold && record.rejectThreshold === rejectThreshold) return;
-        record.approveThreshold = approveThreshold; record.rejectThreshold = rejectThreshold; record.noticeDirty = true;
+        if (record.approveThreshold === approveThreshold && record.rejectThreshold === rejectThreshold && record.adminApproveWeight === adminApproveWeight) return;
+        record.approveThreshold = approveThreshold; record.rejectThreshold = rejectThreshold; record.adminApproveWeight = adminApproveWeight; record.noticeDirty = true;
         store.save(record);
       });
     }
@@ -338,9 +340,9 @@ var BandReview = (function () {
       votes = votes.filter(function (vote) { return vote.actorId !== input.actorId; });
       votes.push({ actorId: input.actorId, action: input.action, role: input.actorRole, interactionId: input.interactionId });
       record.votes = votes; record.approveThreshold = approveThreshold; record.rejectThreshold = rejectThreshold;
-      var count = votes.filter(function (vote) { return vote.action === input.action && vote.role === 'moderator'; }).length;
+      var count = input.action === 'approve' ? approvalWeight(votes) : votes.filter(function (vote) { return vote.action === 'reject' && vote.role === 'moderator'; }).length;
       var threshold = input.action === 'approve' ? approveThreshold : rejectThreshold;
-      if (input.actorRole === 'admin' || count >= threshold) {
+      if ((input.action === 'reject' && input.actorRole === 'admin') || count >= threshold) {
         record.status = input.action === 'approve' ? 'approved' : 'rejected';
         record.reviewedBy = input.actorId; record.reviewedAt = now;
       }

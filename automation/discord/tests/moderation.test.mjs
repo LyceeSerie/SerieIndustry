@@ -100,7 +100,7 @@ function fixture() {
 }
 
 test('only the third distinct moderator approval can queue public data and dispatch Actions', async () => {
-  const { h, vote, call } = fixture()
+  const { h, vote, call } = fixture(); delete h.properties.MODERATOR_APPROVE_THRESHOLD
   for (const user of [1, 2]) {
     const { result } = await vote(user)
     assert.equal(result.ok, true); assert.equal(result.flush, false)
@@ -133,7 +133,7 @@ test('duplicate votes do not count twice; votes can change before quorum and old
 })
 
 test('common threshold is inherited; approve and reject overrides can be set independently', async () => {
-  const { h, vote } = fixture()
+  const { h, vote } = fixture(); delete h.properties.MODERATOR_APPROVE_THRESHOLD
   h.properties.MODERATOR_VOTE_THRESHOLD = '5'
   await vote(1)
   assert.equal(h.records()[0].approveThreshold, 5); assert.equal(h.records()[0].rejectThreshold, 5)
@@ -148,9 +148,10 @@ test('common threshold is inherited; approve and reject overrides can be set ind
   assert.throws(() => other.h.context.settings_(), /INVALID_VOTE_THRESHOLD/)
 })
 
-test('admin resolves in one vote; an answer edit resets votes and does not erase last approved content', async () => {
+test('admin plus a distinct moderator resolves approval; an answer edit resets votes and does not erase last approved content', async () => {
   const { h, vote, call } = fixture()
-  await vote(1)
+  delete h.properties.MODERATOR_APPROVE_THRESHOLD
+  await vote(2)
   const record = h.records()[0]
   await call({ action: 'approve', registrationId: record.id, revision: record.revision, messageId: record.messageId })
   assert.equal(h.records()[0].status, 'approved')
@@ -575,6 +576,7 @@ test('public metadata retains approved update time while a new form revision is 
 
 test('rejected notice offers admin-only reopen, resets votes and produces a fresh review without publishing',async()=>{
  const {h,vote,call,confirmation,actor}=fixture()
+ delete h.properties.MODERATOR_APPROVE_THRESHOLD
  await vote(1,'reject');await vote(2,'reject');await vote(3,'reject');await call({kind:'flush'})
  const rejected=h.records()[0],rev=rejected.revision,msg=rejected.messageId
  const button=h.context.BandReview.notice(rejected).components[0].components[0]
@@ -667,4 +669,17 @@ test('a genuinely obsolete review stays rejected and pending notification recove
   assert.equal(response.result.details.currentRevision,old.revision+1)
   assert.equal(h.records()[0].status,'pending')
   assert.equal(wakes,1)
+})
+
+test('production default needs admin two points plus another voter and refreshes old pending notices',async()=>{
+ const {h,call,vote}=fixture()
+ delete h.properties.MODERATOR_APPROVE_THRESHOLD
+ h.context.runMaintenance()
+ let record=h.records()[0]
+ let response=await call({action:'approve',registrationId:record.id,revision:record.revision,messageId:record.messageId})
+ assert.equal(response.result.ok,true);assert.equal(response.result.flush,false)
+ assert.equal(h.records()[0].status,'pending')
+ assert.equal(h.records()[0].approvedSnapshot,null)
+ await vote(2)
+ assert.equal(h.records()[0].status,'approved')
 })

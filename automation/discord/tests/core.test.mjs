@@ -11,11 +11,12 @@ const plain = value => JSON.parse(JSON.stringify(value))
 const snap = (name = 'テスト') => core.snapshot([
   { title: '活動名', value: name }, { title: '活動形態１', value: 'バンド' }, { title: 'メインジャンル', value: ['ロック', 'ポップ'] },
 ])
-function harness() {
+function harness(approveThreshold = 2) {
   const data = new Map()
   const state = { sends: [], patches: [], rows: null, dispatches: 0, failPublish: false, failDispatch: false, failSend: false }
   const store = { all: () => [...data.values()].map(plain), save: record => data.set(record.id, plain(record)) }
   const service = core.service(store, {
+    approveThreshold, // Workflow fixtures use two points; quorum tests explicitly use the production three.
     uuid: randomUUID, hash: value => createHash('sha256').update(value).digest('hex'),
     send(payload, key) { if (state.failSend) throw Error('network'); state.sends.push({ payload: plain(payload), key }); return '123456789012345678'; },
     patch(id, payload) { state.patches.push({ id, payload: plain(payload) }); },
@@ -248,7 +249,7 @@ test('notices show only other peoples operations and do not retain a stale admin
 })
 
 test('review notices identify multiple reviewers and replace an actors previous vote',()=>{
-  const h=harness();let record=h.submit();const command=h.command(record)
+  const h=harness(3);let record=h.submit();const command=h.command(record)
   h.service.decide({...command,actorRole:'moderator',actorId:'777777777777777777',interactionId:'100000000000000001'},'2026-11-22')
   record=h.service.decide({...command,actorRole:'moderator',actorId:'888888888888888888',interactionId:'100000000000000002'},'2026-11-22')
   record=h.service.decide({...command,actorRole:'moderator',actorId:'777777777777777777',action:'reject',interactionId:'100000000000000003'},'2026-11-22')
@@ -327,4 +328,25 @@ test('management duplicate check also protects the published name while a rename
   record=h.service.userSubmit({actorRole:'admin',actorId:admin,registrationId:record.id,revision:record.revision,submissionId:randomUUID(),band:{活動名:'審査中の新名'}},'later')
   for(const name of ['公開中の名前','審査中の新名'])assert.throws(()=>h.service.userSubmit({actorRole:'admin',actorId:admin,submissionId:randomUUID(),band:{活動名:name}},'now'),/DUPLICATE_BAND_NAME/)
   assert.doesNotThrow(()=>h.service.userSubmit({actorRole:'user',actorId:owner,submissionId:randomUUID(),band:{活動名:'公開中の名前'}},'now'))
+})
+
+test('admin approval counts as two points, combines with another voter and never duplicates',()=>{
+ for(const secondRole of ['moderator','admin']) {
+  const h=harness(3),record=h.submit(),input=h.command(record)
+  let result=h.service.decide(input,'now')
+  assert.equal(result.status,'pending');assert.equal(result.approvedSnapshot,null)
+  result=h.service.decide({...input,interactionId:'222222222222222223'},'later')
+  assert.equal(result.status,'pending');assert.equal(result.votes.length,1)
+  assert.match(core.notice(result).embeds[0].fields.find(field=>field.name.startsWith('審査票')).value,/承認：2\/3/)
+  result=h.service.decide({...input,actorRole:secondRole,actorId:'888888888888888888',interactionId:'222222222222222224'},'later')
+  assert.equal(result.status,'approved')
+ }
+})
+test('admin replacing their moderator approval has two points total and admin rejection remains immediate',()=>{
+ const h=harness(3),record=h.submit(),input=h.command(record)
+ h.service.decide({...input,actorRole:'moderator'},'now')
+ let result=h.service.decide({...input,interactionId:'222222222222222223'},'later')
+ assert.equal(result.status,'pending');assert.equal(result.votes.length,1)
+ result=h.service.decide({...input,action:'reject',interactionId:'222222222222222224'},'later')
+ assert.equal(result.status,'rejected')
 })
