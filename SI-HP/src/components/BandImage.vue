@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import UiIcon from './UiIcon.vue'
 import { ref, watch } from 'vue'
-const props = defineProps<{ image: { url: string; source: string } | null; alt: string; compact?: boolean }>()
+const props = defineProps<{ image: { url: string; source: string } | null; alt: string; compact?: boolean; blurredBackdrop?: boolean }>()
 const failed = ref(false)
 watch(() => props.image?.url, () => { failed.value = false })
 </script>
 <template>
-  <div class="image-slot">
+  <div class="image-slot" :class="{ 'has-backdrop': blurredBackdrop && image && !failed }">
+    <img v-if="blurredBackdrop && image && !failed" class="image-backdrop" :src="image.url" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">
     <img v-if="image && !failed" :src="image.url" :alt="alt" loading="lazy" referrerpolicy="no-referrer" @error="failed = true">
     <span v-else>{{ image ? `${alt}を読み込めません` : compact ? '画像なし' : `${alt}未登録` }}</span>
     <a v-if="image && failed && !compact" :href="image.source" target="_blank" rel="noopener noreferrer">元の画像を開く <UiIcon/></a>
@@ -14,4 +15,8 @@ watch(() => props.image?.url, () => { failed.value = false })
 </template>
 <style scoped>
 .image-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;background:var(--db-image-background);color:var(--db-text-image);font-size:11px;min-height:42px}.image-slot img{width:100%;height:100%;object-fit:contain;min-height:0}.image-slot a{color:var(--db-link);font-size:11px}
+/* Keep the foreground uncropped; only the decorative background fills the frame. */
+.image-slot.has-backdrop{position:relative;isolation:isolate}
+.image-slot.has-backdrop .image-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(14px) brightness(.55);transform:scale(1.15);z-index:-1;pointer-events:none}
+.image-slot.has-backdrop>img:not(.image-backdrop){position:relative;flex:0 0 100%;object-fit:contain}
 </style>

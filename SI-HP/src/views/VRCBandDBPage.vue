@@ -154,7 +154,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
           <section v-if="!browsing && !loading && !error" class="discovery" aria-label="ランダムバンド紹介">
             <h1>ランダムバンド紹介</h1>
             <BandCarousel :items="featured" :animated="appSettings.vrcBandDb.discoveryCarouselEnabled"><template #default="{ item: band, duplicate }"><button class="discovery-card" :tabindex="duplicate ? -1 : 0" @click="select(band)">
-              <BandImage class="discovery-image" :image="band.photo" :alt="band.name"/>
+              <BandImage blurred-backdrop class="discovery-image" :image="band.photo" :alt="band.name"/>
               <span class="discovery-source" :class="{ 'is-placeholder': band.registrationSource !== 'admin' }" :aria-hidden="band.registrationSource !== 'admin' ? true : undefined">運営登録</span>
               <strong>{{ band.name }}</strong><span v-if="band.updatedAt" class="band-updated">最終更新：{{ formatBandDate(band.updatedAt) }}</span><span>{{ band.genres.join('・') }}</span><span v-if="band.subgenres.length">{{ band.subgenres.join('・') }}</span>
             </button></template></BandCarousel>
