@@ -135,3 +135,13 @@ html:has(.band-db){background:var(--db-background);color-scheme:light}
   --db-logout-text: #963f3f;
   --db-logout-hover: #f7dddd;
 }
+
+/* Avoid accidental text highlighting while navigating; keep copy/edit surfaces selectable. */
+.band-db,.band-db *{-webkit-user-select:none;user-select:none}
+.registration.band-db,.registration.band-db *,.band-db .selectable-copy,.band-db .selectable-copy *,.band-db input[type="search"],.band-db input[type="text"],.band-db textarea,.band-db [contenteditable="true"]{-webkit-user-select:text;user-select:text}
+.band-db .navigation ::selection{background:transparent;color:inherit}
+.band-db:not(.registration) img,.band-db:not(.registration) .selectable-copy img{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.band-db:not(.registration) img::selection{background:transparent}
+
+.band-db .band-video,.band-db .band-video *,.band-db .selectable-copy .band-video,.band-db .selectable-copy .band-video *{-webkit-user-select:none;user-select:none}
+.band-db .band-video ::selection{background:transparent;color:inherit}

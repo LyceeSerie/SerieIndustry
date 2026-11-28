@@ -113,7 +113,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
       <a class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.discord" target="_blank" rel="noopener noreferrer" aria-label="Discordを開く（別タブ）" :title="t('navigation.discord')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5 5 6C3 10 2 14 3 18l4 2 2-3h6l2 3 4-2c1-4 0-8-2-12l-3-1-1 2H9Z"/><circle cx="8.5" cy="12" r="1"/><circle cx="15.5" cy="12" r="1"/><path d="M8 16c2 1 6 1 8 0"/></svg><span class="header-action-label">{{ t('navigation.discord') }}</span></a>
       <a class="register db-header-button db-header-button--icon-mobile" :href="formUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('common.openNewTab', {label:t('navigation.register')})" :title="t('navigation.register')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5v15h14v-7M15 4l5 5M10 14l1-5 7-7 5 5-7 7Z"/></svg><span class="header-action-label">{{ t('navigation.register') }}</span></a></div>
     </header>
-    <div class="notice" role="status"><strong v-if="isTest">テスト環境（架空データ）｜</strong><template v-if="loading">登録情報を読み込み中…</template><template v-else-if="error">{{ error }} <button @click="load">{{ t('common.retry') }}</button></template><template v-else>登録情報の取込日時：{{ updatedAt }}（日本時間）</template></div>
+    <div class="notice selectable-copy" role="status"><strong v-if="isTest">テスト環境（架空データ）｜</strong><template v-if="loading">登録情報を読み込み中…</template><template v-else-if="error">{{ error }} <button @click="load">{{ t('common.retry') }}</button></template><template v-else>登録情報の取込日時：{{ updatedAt }}（日本時間）</template></div>
     <button v-if="drawer" class="scrim" aria-label="検索条件を閉じる" @click="drawer = false"></button>
 
     <div class="workspace" :class="{ landing: !browsing, 'mobile-detail': browsing && !!selected }">
@@ -168,7 +168,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
           <ol class="instructions"><li v-for="(item, index) in guide.items" :key="index">{{ item.text }}<p v-for="(detail, detailIndex) in item.details" :key="detailIndex" class="instruction-detail">{{ detail }}</p></li></ol>
           </template>
         </template>
-        <article v-else>
+        <article class="selectable-copy" v-else>
           <div class="profile-heading"><span v-if="bandAvatar(selected) || selected.registrationSource === 'admin'" class="registration-avatar profile-avatar"><BandImage compact opaque-backdrop class="profile-icon" :image="bandAvatar(selected)" alt="アイコン"/><span v-if="selected.registrationSource === 'admin'" class="registration-source">運営登録</span></span><div class="profile-title"><p class="reading">{{ selected.reading }}</p><div class="profile-name-row"><h1>{{ selected.name }}</h1><BandRegistrationNotice :source="selected.registrationSource" @contact="teamModal?.openListingPolicy()"/></div><p class="english-name">{{ selected.englishName }}</p></div></div>
           <p v-if="selected.updatedAt" class="band-updated profile-updated">最終更新：<time :datetime="selected.updatedAt">{{ formatBandDate(selected.updatedAt) }}</time></p>
           <BandVisual :photo="selected.photo" :logo="selected.logo" :layout="selected.logoLayout"/>

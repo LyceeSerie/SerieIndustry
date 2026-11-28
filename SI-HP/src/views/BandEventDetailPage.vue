@@ -38,7 +38,7 @@ watch(event, value => {
 </script>
 <template>
  <div class="band-db event-detail"><header><a class="brand" :href="uiLinks.bandHome"><img :src="brandIcon" width="42" height="42" alt=""><BandWordmark header/></a><a :href="backUrl">カレンダーへ</a></header>
- <main><a class="back-link" :href="backUrl">‹ イベントカレンダーに戻る</a><p v-if="localPreview" class="preview-note">ローカル確認用・架空データ</p>
+ <main class="selectable-copy"><a class="back-link" :href="backUrl">‹ イベントカレンダーに戻る</a><p v-if="localPreview" class="preview-note">ローカル確認用・架空データ</p>
  <p v-if="!enabled">イベント詳細は現在ローカルで確認中です。</p><p v-else-if="loading" role="status">{{ t('calendar.loading') }}</p><div v-else-if="error" role="alert"><p>{{ error }}</p><button type="button" @click="refresh">{{ t('common.refresh') }}</button></div>
  <article v-else-if="event" class="detail-card"><div class="meta"><span class="place">{{ event.place }}</span><span v-if="!event.ownerBandId">{{ t('calendar.unlinked') }}</span><span v-if="ended" class="ended-badge">{{ t('calendar.ended') }}</span></div><h1>{{ event.title }}</h1><p v-if="event.subtitle" class="event-subtitle">{{ event.subtitle }}</p>
  <dl><div><dt>{{ t('labels.startsAt') }}</dt><dd><time :datetime="event.startsAt">{{ when(event.startsAt) }}</time></dd></div><div><dt>{{ t('labels.endsAt') }}</dt><dd><time :datetime="event.endsAt">{{ when(event.endsAt) }}</time></dd></div><div><dt>{{ t('labels.format') }}</dt><dd>{{ event.place }}</dd></div><div v-if="event.venueName"><dt>{{ t('labels.venue') }}</dt><dd><EventVenue :name="event.venueName" :url="event.venueUrl"/></dd></div></dl><p class="timezone">{{ t('calendar.timezone') }}</p>

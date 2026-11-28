@@ -16,8 +16,8 @@ async function checkOpacity() {
 </script>
 <template>
   <div class="image-slot" :class="{ 'has-backdrop': backdrop && image && !failed }">
-    <img v-if="backdrop && image && !failed" class="image-backdrop" :src="image.url" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">
-    <img v-if="image && !failed" :src="image.url" :alt="alt" loading="lazy" referrerpolicy="no-referrer" @load="checkOpacity" @error="failed = true">
+    <img v-if="backdrop && image && !failed" class="image-backdrop" :src="image.url" alt="" aria-hidden="true" loading="lazy" draggable="false" referrerpolicy="no-referrer">
+    <img v-if="image && !failed" :src="image.url" :alt="alt" loading="lazy" draggable="false" referrerpolicy="no-referrer" @load="checkOpacity" @error="failed = true">
     <span v-else>{{ image ? `${alt}を読み込めません` : compact ? '画像なし' : `${alt}未登録` }}</span>
     <a v-if="image && failed && !compact" :href="image.source" target="_blank" rel="noopener noreferrer">元の画像を開く <UiIcon/></a>
   </div>
