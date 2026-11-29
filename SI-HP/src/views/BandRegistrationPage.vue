@@ -415,7 +415,7 @@ onUnmounted(() => {
               <textarea v-else-if="key==='コメント'" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000"/>
               <input v-else :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000" :aria-describedby="fieldWarning(key)?`warning-${key}`:undefined">
               <template v-if="imageKeys.includes(key)"><p v-if="imageLinkWarning(current.band[key]||'')" class="input-warning" role="status">{{ imageWarningText(current.band[key]||'') }}</p><FileUploadButton class="upload" label="PNG画像を選択" accept="image/png" :disabled="busy" @change="upload(key,$event)"/><p v-if="limits[key]" class="hint">{{ limits[key]!.width }}×{{ limits[key]!.height }}px以内・{{ limits[key]!.bytes/1048576 }}MiB以内</p><p v-if="current.band[key]&&!bandImage(current.band[key],{localPreview:local})" class="error">画像を読み込めません。</p></template>
-              <BandImage v-if="key==='アイコン'&&previewAvatar" opaque-backdrop class="input-icon-preview" :image="previewAvatar" alt="アイコンのプレビュー"/>
+              <BandImage v-if="key==='アイコン'&&previewAvatar" opaque-backdrop purpose="icon" class="input-icon-preview" :image="previewAvatar" alt="アイコンのプレビュー"/>
               <template v-if="key==='YouTube動画URL'"><BandVideo v-if="videoId" :video-id="videoId"/><p v-else-if="current.band[key]" class="error">動画を読み込めません。YouTubeの動画URLを確認してください。</p></template>
             </div>
           </div>
@@ -423,7 +423,7 @@ onUnmounted(() => {
           <section v-if="section==='images'" class="layout-preview" aria-label="画像とロゴ配置のプレビュー">
             <h4>表示プレビュー</h4>
             <div class="layout-control"><label for="preview-logo-layout">ロゴ配置位置</label><select id="preview-logo-layout" v-model="current.band['ロゴ配置位置']"><option v-for="choice in C.defaults['ロゴ配置位置']" :key="choice">{{ choice }}</option><option v-if="current.band['ロゴ配置位置']&&!C.defaults['ロゴ配置位置']!.includes(current.band['ロゴ配置位置']!)" :value="current.band['ロゴ配置位置']">{{ current.band['ロゴ配置位置'] }}（既存値）</option></select></div>
-            <div class="preview-body"><div class="preview-heading"><BandImage v-if="previewAvatar" opaque-backdrop class="icon-preview" :image="previewAvatar" alt="アイコン"/><strong>{{ current.band['活動名']||'バンド名' }}</strong></div><BandVisual :photo="media.photo" :logo="media.logo" :layout="media.layout"/></div>
+            <div class="preview-body"><div class="preview-heading"><BandImage v-if="previewAvatar" opaque-backdrop purpose="icon" class="icon-preview" :image="previewAvatar" alt="アイコン"/><strong>{{ current.band['活動名']||'バンド名' }}</strong></div><BandVisual preview :photo="media.photo" :logo="media.logo" :layout="media.layout"/></div>
             <p v-if="!media.photo&&!media.logo" class="hint">画像を選択するかURLを入力すると、配置を確認できます。</p>
           </section>
           </section>

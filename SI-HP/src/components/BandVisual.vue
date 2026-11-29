@@ -2,7 +2,7 @@
 import BandImage from './BandImage.vue'
 import { ref, watch } from 'vue'
 type Image = {url:string;source:string}|null
-const props = defineProps<{photo:Image;logo:Image;layout?:string;naturalPhoto?:boolean}>()
+const props = defineProps<{photo:Image;logo:Image;layout?:string;naturalPhoto?:boolean;preview?:boolean}>()
 const orientation = ref<'landscape'|'portrait'|'square'>('square')
 watch(() => props.photo?.url, () => { orientation.value = 'square' })
 function photoDimensions(size: {width:number;height:number}) {
@@ -10,10 +10,10 @@ function photoDimensions(size: {width:number;height:number}) {
 }
 </script>
 <template>
-  <BandImage v-if="logo && (!layout || layout === 'separate' || !photo)" class="separate-logo" :image="logo" alt="バンドロゴ"/>
+  <BandImage v-if="logo && (!layout || layout === 'separate' || !photo)" class="separate-logo" purpose="logo" :image="logo" alt="バンドロゴ"/>
   <div v-if="photo" class="artist-visual" :class="{ 'natural-landscape': naturalPhoto && orientation === 'landscape', 'mobile-natural-portrait': naturalPhoto && orientation === 'portrait' }">
-    <BandImage class="profile-photo" :image="photo" alt="アー写" @dimensions="photoDimensions"/>
-    <BandImage v-if="logo && layout && layout !== 'separate'" class="overlay-logo" :class="layout" :image="logo" alt="バンドロゴ"/>
+    <BandImage class="profile-photo" :purpose="preview ? 'preview' : 'photo'" :image="photo" alt="アー写" @dimensions="photoDimensions"/>
+    <BandImage v-if="logo && layout && layout !== 'separate'" class="overlay-logo" purpose="logo" :class="layout" :image="logo" alt="バンドロゴ"/>
   </div>
 </template>
 <style scoped>

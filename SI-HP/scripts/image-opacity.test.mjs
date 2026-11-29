@@ -15,6 +15,8 @@ test('Drive opacity probe uses the CORS-compatible direct URL and preserves tran
   assert.equal(source,'https://lh3.googleusercontent.com/d/public_123=w1600')
   assert.equal(await isOpaqueImage('https://drive.google.com/thumbnail?id=public_123&sz=w1600'),true)
   assert.equal(loads,1)
+  assert.equal(await isOpaqueImage('https://drive.google.com/thumbnail?id=public_123&sz=w128'),true)
+  assert.equal(source,'https://lh3.googleusercontent.com/d/public_123=w128')
   alpha=0
   assert.equal(await isOpaqueImage('https://example.com/transparent.png'),false)
   assert.equal(source,'https://example.com/transparent.png')

@@ -30,7 +30,9 @@ export function isOpaqueImage(url: string): Promise<boolean> {
       const parsed = new URL(url)
       const id = parsed.searchParams.get('id')
       if (parsed.hostname === 'drive.google.com' && parsed.pathname === '/thumbnail' && id && /^[-\w]+$/.test(id)) {
-        probeUrl = `https://lh3.googleusercontent.com/d/${id}=w1600`
+        const requested = parsed.searchParams.get('sz') || 'w1600'
+        const size = /^w[1-9][0-9]{0,3}$/.test(requested) ? requested : 'w1600'
+        probeUrl = `https://lh3.googleusercontent.com/d/${id}=${size}`
       }
     } catch { /* Other image sources retain their original URL. */ }
     image.src = probeUrl
