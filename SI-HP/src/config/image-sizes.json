@@ -1,4 +1,8 @@
 {
+  "driveThumbnailResizePurposes": [
+    "card",
+    "photo"
+  ],
   "list": 128,
   "icon": 256,
   "card": 640,

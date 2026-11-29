@@ -3,14 +3,16 @@ import assert from 'node:assert/strict'
 import { imageDisplayUrl } from '../src/image-display.mjs'
 import widths from '../src/config/image-sizes.json' with { type: 'json' }
 
-test('Drive display images use purpose-specific widths and preserve their source URL', () => {
+test('only discovery thumbnails and detail artist photos are resized; icons, logos and previews keep alpha-safe source URLs', () => {
   const source = { source: 'https://drive.google.com/file/d/public_123/view', url: 'https://drive.google.com/thumbnail?id=public_123&sz=w1600' }
   const original = {...source}
   for (const purpose of ['list','icon','card','logo','preview','photo']) {
     const url = new URL(imageDisplayUrl(source.url,purpose))
     assert.equal(url.searchParams.get('id'),'public_123')
-    assert.equal(url.searchParams.get('sz'),`w${widths[purpose]}`)
+    assert.equal(url.searchParams.get('sz'),`w${['card','photo'].includes(purpose) ? widths[purpose] : 1600}`)
+    if (!['card','photo'].includes(purpose)) assert.equal(url.href,source.url)
   }
+  assert.deepEqual(widths.driveThumbnailResizePurposes,['card','photo'])
   assert.equal(widths.list,128);assert.equal(widths.icon,256);assert.equal(widths.card,640)
   assert.deepEqual(source,original)
   assert.equal(new URL(imageDisplayUrl(source.url)).searchParams.get('sz'),'w1600')
