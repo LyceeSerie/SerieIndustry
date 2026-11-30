@@ -32,6 +32,8 @@ test('actual modal opens before scrolling to the policy, focuses the heading and
  const script=parse(source).descriptor.scriptSetup.content.replace(/^import .*$/gm,'')
  const context=vm.createContext({ref:value=>({value}),nextTick:async()=>{calls.push('tick')},members:[],defineExpose(){}})
  const calls=[]
+ const dialogHelper=readFileSync(new URL('../src/use-native-dialog.ts',import.meta.url),'utf8').replace(/^import .*$/gm,'').replace('export function','function')
+ vm.runInContext(ts.transpileModule(dialogHelper,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,context)
  vm.runInContext(ts.transpileModule(script,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+'\nglobalThis.api={dialog,scrollArea,listingPolicySection,listingPolicyHeading,openListingPolicy};',context)
  const api=context.api
  api.dialog.value={open:false,scrollTop:60,showModal(){calls.push('open');this.open=true},getBoundingClientRect:()=>({top:100}),scrollTo(options){calls.push(['scroll',options.top])}}

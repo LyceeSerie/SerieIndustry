@@ -7,6 +7,9 @@ export function previewAllowed(enabled:boolean):boolean
 export function japanDate(value?:Date|string):string
 export function toJapanInput(value:Date|string):string
 export function fromJapanInput(value:string):string
+export function defaultEventEnd(starts:string):string
+export function defaultEventTimes(now?:Date):{starts:string;ends:string}
+export function eventDateRangeError(startsAt:string|Date,endsAt:string|Date):string
 export function normalizeEvent(value:unknown):LiveEvent
 export function eventsOnDay(events:LiveEvent[],day:string,places?:string[]):LiveEvent[]
 export function eventsForBand(events:LiveEvent[],id:string):LiveEvent[]

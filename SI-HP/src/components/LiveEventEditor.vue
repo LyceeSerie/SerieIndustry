@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { t } from '../i18n/ui-text.mjs'
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
-import {activeEvents,eventPlaces,eventsForBand,loadEvents,loadEventBands,savePreviewEvent,deletePreviewEvent,fromJapanInput,toJapanInput,japanDate,normalizeEvent,type LiveEvent,type EventBand} from '../band-events.mjs'
+import {activeEvents,eventPlaces,eventsForBand,loadEvents,loadEventBands,savePreviewEvent,deletePreviewEvent,fromJapanInput,toJapanInput,defaultEventEnd,defaultEventTimes,eventDateRangeError,normalizeEvent,type LiveEvent,type EventBand} from '../band-events.mjs'
 import {useEventClock} from '../use-event-clock'
 import LiveEventList from './LiveEventList.vue'
 const props=defineProps<{active?:boolean;bandId?:string;bandName:string;admin:boolean;localPreview:boolean;request?:(path:string,body?:unknown)=>Promise<any>}>()
 const emit=defineEmits<{notice:[value:{text:string;error:boolean}]}>()
 function report(text:string,error=false){emit('notice',{text,error})}
 const events=ref<LiveEvent[]>([]),directory=ref<EventBand[]>([]),loading=ref(true),saving=ref(false),editing=ref(''),query=ref(''),freeName=ref(''),unlinked=ref(false)
-const title=ref(''),subtitle=ref(''),place=ref('VRChat'),venueName=ref(''),venueUrl=ref(''),starts=ref(japanDate()+'T20:00'),ends=ref(japanDate()+'T23:00'),participants=ref<{bandId:string;name:string}[]>([])
+const initialTimes=defaultEventTimes()
+const title=ref(''),subtitle=ref(''),place=ref('VRChat'),venueName=ref(''),venueUrl=ref(''),starts=ref(initialTimes.starts),ends=ref(initialTimes.ends),participants=ref<{bandId:string;name:string}[]>([])
 const dateError=computed(()=>{
  if(!starts.value||!ends.value)return '';
- try{return Date.parse(fromJapanInput(ends.value))<=Date.parse(fromJapanInput(starts.value))?t('registration.eventEndAfterStart'):''}catch{return ''}
+ try{return eventDateRangeError(fromJapanInput(starts.value),fromJapanInput(ends.value))}catch{return ''}
 })
 function updateEndFromStart(){
- try{ends.value=toJapanInput(new Date(Date.parse(fromJapanInput(starts.value))+3*60*60*1000).toISOString())}catch{/* Keep the end time while the start input is incomplete. */}
+ try{ends.value=defaultEventEnd(starts.value)}catch{/* Keep the end time while the start input is incomplete. */}
 }
 const matches=computed(()=>{const text=query.value.trim().toLocaleLowerCase();return text?directory.value.filter(band=>[band.name,band.id].some(value=>value.toLocaleLowerCase().includes(text))&&!participants.value.some(item=>item.bandId===band.id)).slice(0,20):[]})
 const showEnded=ref(false)
@@ -23,7 +24,7 @@ const active=computed(()=>activeEvents(events.value,now.value))
 const listed=computed(()=>showEnded.value?events.value:active.value)
 const owned=computed(()=>props.admin?listed.value:props.bandId?listed.value.filter(event=>event.ownerBandId===props.bandId):[])
 const related=computed(()=>props.bandId?eventsForBand(active.value,props.bandId).filter(event=>!owned.value.some(item=>item.id===event.id)):[])
-function reset(){editing.value='';title.value='';subtitle.value='';place.value='VRChat';venueName.value='';venueUrl.value='';unlinked.value=false;starts.value=japanDate()+'T20:00';ends.value=japanDate()+'T23:00';participants.value=props.bandId?[{bandId:props.bandId,name:props.bandName}]:[];query.value='';freeName.value=''}
+function reset(){editing.value='';title.value='';subtitle.value='';place.value='VRChat';venueName.value='';venueUrl.value='';unlinked.value=false;const times=defaultEventTimes();starts.value=times.starts;ends.value=times.ends;participants.value=props.bandId?[{bandId:props.bandId,name:props.bandName}]:[];query.value='';freeName.value=''}
 function add(bandId:string,name:string){if(!name.trim())return;if(!participants.value.some(item=>bandId?item.bandId===bandId:!item.bandId&&item.name.toLocaleLowerCase()===name.trim().toLocaleLowerCase()))participants.value.push({bandId,name:name.trim()});query.value='';freeName.value=''}
 function edit(event:LiveEvent){editing.value=event.id;title.value=event.title;subtitle.value=event.subtitle||'';place.value=event.place;venueName.value=event.venueName||'';venueUrl.value=event.venueUrl||'';starts.value=toJapanInput(event.startsAt);ends.value=toJapanInput(event.endsAt);participants.value=event.participants.map(item=>({...item}));unlinked.value=!event.ownerBandId;report('選択したイベントを編集中です。')}
 function ownerId(){if(editing.value)return unlinked.value?'':events.value.find(item=>item.id===editing.value)?.ownerBandId||props.bandId||'';return unlinked.value?'':props.bandId||''}

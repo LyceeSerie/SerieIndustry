@@ -2,17 +2,17 @@
 import uiLinks from '../config/ui-links.json'
 import { t } from '../i18n/ui-text.mjs'
 import { nextTick, ref } from 'vue'
+import { useNativeDialog } from '../use-native-dialog'
 import XAvatar from './XAvatar.vue'
 import members from '../data/vrc-band-db-team.json'
 import recruitment from '../data/vrc-band-db-recruitment.json'
 import listingPolicy from '../data/vrc-band-db-listing-policy.json'
 
-const dialog = ref<HTMLDialogElement | null>(null)
+const { dialog, open, close, closeOutside } = useNativeDialog()
 const scrollArea = ref<HTMLElement | null>(null)
 const listingPolicySection = ref<HTMLElement | null>(null)
 const listingPolicyHeading = ref<HTMLElement | null>(null)
 const groups = [...new Set(members.map(member => member.classification))]
-function open() { if (dialog.value && !dialog.value.open) dialog.value.showModal() }
 async function openListingPolicy() {
   open()
   await nextTick()
@@ -22,13 +22,6 @@ async function openListingPolicy() {
   element.scrollTo({ top: Math.max(0, section.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop - 24), behavior: 'instant' })
 }
 defineExpose({ openListingPolicy })
-function close() { dialog.value?.close() }
-function closeOutside(event: MouseEvent) {
-  const element = dialog.value
-  if (!element || event.target !== element) return
-  const bounds = element.getBoundingClientRect()
-  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close()
-}
 </script>
 
 <template>
@@ -49,10 +42,10 @@ function closeOutside(event: MouseEvent) {
     </section>
     <section ref="listingPolicySection" class="team-listing-policy" aria-labelledby="team-listing-policy-title">
       <h3 ref="listingPolicyHeading" id="team-listing-policy-title" tabindex="-1">{{ listingPolicy.title }}</h3>
-      <p>{{ listingPolicy.description }}</p>
+      <p class="db-multiline">{{ listingPolicy.description }}</p>
       <div v-for="section in listingPolicy.sections" :key="section.title" class="listing-request">
         <h4>{{ section.title }}</h4>
-        <p>{{ section.message }}</p>
+        <p class="db-multiline">{{ section.message }}</p>
         <a :href="section.url" :target="section.url.startsWith('https:') ? '_blank' : undefined" rel="noopener noreferrer">{{ section.linkLabel }}</a>
       </div>
     </section>
@@ -70,7 +63,7 @@ function closeOutside(event: MouseEvent) {
 <style scoped>
 .team-privacy{border-top:1px solid var(--db-border-divider);padding-top:20px;margin-top:24px;font-size:13px}.team-privacy a{color:var(--db-link);text-decoration:underline;text-underline-offset:3px}
 
-.team-listing-policy{border-top:1px solid var(--db-border-divider);margin-top:28px;padding-top:24px}.team-listing-policy h3{font-size:15px;margin:0 0 12px}.team-listing-policy .listing-request{margin-left:8px}.team-listing-policy h4{font-size:13px;margin:18px 0 8px}.team-listing-policy p{font-size:13px;line-height:1.8;margin:0 0 12px;overflow-wrap:anywhere;white-space:pre-wrap}.team-listing-policy a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:10px 14px;border:1px solid var(--db-primary);border-radius:var(--db-radius-small);background:var(--db-primary);color:var(--db-surface-white);font-size:13px;line-height:1.5;text-align:center;text-decoration:none;overflow-wrap:anywhere}.team-listing-policy a:hover{background:var(--db-primary-hover);border-color:var(--db-primary-hover)}.team-listing-policy a:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:3px}
+.team-listing-policy{border-top:1px solid var(--db-border-divider);margin-top:28px;padding-top:24px}.team-listing-policy h3{font-size:15px;margin:0 0 12px}.team-listing-policy .listing-request{margin-left:8px}.team-listing-policy h4{font-size:13px;margin:18px 0 8px}.team-listing-policy p{font-size:13px;line-height:1.8;margin:0 0 12px;overflow-wrap:anywhere;}.team-listing-policy a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:10px 14px;border:1px solid var(--db-primary);border-radius:var(--db-radius-small);background:var(--db-primary);color:var(--db-surface-white);font-size:13px;line-height:1.5;text-align:center;text-decoration:none;overflow-wrap:anywhere}.team-listing-policy a:hover{background:var(--db-primary-hover);border-color:var(--db-primary-hover)}.team-listing-policy a:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:3px}
 
 .team-recruitment{border-top:1px solid var(--db-border-divider);margin-top:28px;padding-top:24px}.team-recruitment h3{font-size:15px;margin:0 0 12px}.team-recruitment ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 16px}.team-recruitment li{border:1px solid var(--db-border-control);border-radius:var(--db-radius-tag);padding:5px 12px;font-size:12px}.team-recruitment p{font-size:13px;line-height:1.8;margin:0 0 18px;overflow-wrap:anywhere}.team-recruitment .recruitment-contact{display:inline-flex;align-items:center;gap:12px;background:var(--db-primary);color:var(--db-surface-white);text-decoration:none;border-radius:var(--db-radius-small);padding:10px 14px;font-size:12px}.recruitment-contact:hover{background:var(--db-primary-hover)}
 .team-trigger{background:var(--db-surface-muted);color:var(--db-text);border:1px solid var(--db-border-control);white-space:nowrap}.team-dialog{position:fixed;inset:0;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 48px);margin:auto;padding:24px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-dialog);background:var(--db-surface);color:var(--db-text);overflow:hidden;box-shadow:0 12px 48px var(--db-modal-shadow)}.team-scroll{max-height:calc(100dvh - 98px);overflow:auto;margin-right:-24px;padding-right:24px}.team-dialog::backdrop{background:var(--db-modal-backdrop)}.team-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.team-heading h2{margin:0;font-size:20px}.team-dialog .team-close{background:transparent;color:var(--db-text);display:grid;place-items:center;width:36px;height:36px;border:0;padding:6px}.team-close svg{width:24px;height:24px}.team-group{margin-top:24px}.team-group h3{margin:0 0 12px;font-size:13px;color:var(--db-text-secondary)}.team-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.team-member{display:flex;align-items:center;gap:10px;min-width:0}.team-member>div{min-width:0;overflow-wrap:anywhere}.team-avatar{display:grid;place-items:center;width:48px;height:48px;flex-shrink:0;overflow:hidden;border-radius:var(--db-radius-circle);background:var(--db-control-hover);color:var(--db-text-control)}.team-avatar img{width:100%;height:100%;object-fit:cover}.team-avatar svg{width:40px;height:40px}.team-member strong{font-size:14px}.team-member p{margin:4px 0 0;color:var(--db-text-muted);font-size:12px}@media(max-width:760px){.team-trigger{}.team-dialog{padding:20px}.team-scroll{max-height:calc(100dvh - 90px);margin-right:-20px;padding-right:20px}}

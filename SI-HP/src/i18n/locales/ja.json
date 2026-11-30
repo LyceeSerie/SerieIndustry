@@ -111,8 +111,7 @@
       "cookie": "ログイン状態の維持と安全な操作のためにCookieを使用します。",
       "privacy": "プライバシー・外部送信について",
       "login": "Discordでログイン",
-      "preview": "登録画面を開く（テスト）",
-      "back": "元の画面に戻る"
+      "preview": "登録画面を開く（テスト）"
     },
     "discordUpdates": "Discordで更新のお知らせなどを配信しています。",
     "imageLinkWarnings": {

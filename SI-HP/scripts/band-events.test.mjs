@@ -1,8 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import Papa from 'papaparse'
+import {defaultEventEnd,defaultEventTimes,eventDateRangeError} from '../src/band-events.mjs'
 import {specEventSamples,refreshFixtureFields,weeksInMonth,chooseCalendarDate,eventFixtureKey,expandedEventSamples,mergeEventSamples,calendarEvents,activeEvents,weekDays,monthDays,moveCalendar,layoutDayEvents,eventDetailsUrl,eventPlaces,eventColumns,normalizeEvent,eventsOnDay,eventsForBand,fromJapanInput,toJapanInput,japanDate,sampleEvents,parseEventCsv,loadEvents,savePreviewEvent,deletePreviewEvent} from '../src/band-events.mjs'
 const base={id:'event-1',ownerBandId:'band-1',title:'ライブ',place:'VRChat',startsAt:'2026-11-22T20:00:00+09:00',endsAt:'2026-11-22T21:00:00+09:00',participants:[{bandId:'band-1',name:'登録バンド'},{bandId:'',name:'ゲスト'}]}
+test('editor defaults and three-hour duration share JST arithmetic across day and year boundaries',()=>{
+ assert.deepEqual(defaultEventTimes(new Date('2026-11-30T16:00:00Z')),{starts:'2026-12-01T20:00',ends:'2026-12-01T23:00'})
+ assert.equal(defaultEventEnd('2026-11-30T22:00'),'2026-12-01T01:00')
+ assert.equal(defaultEventEnd('2026-12-31T23:30'),'2027-01-01T02:30')
+ assert.equal(defaultEventEnd('2028-02-28T23:00'),'2028-02-29T02:00')
+ assert.throws(()=>defaultEventEnd('2026-02-30T20:00'))
+ assert.throws(()=>defaultEventEnd(''))
+ assert.match(eventDateRangeError(base.startsAt,base.startsAt),/終了日時/)
+ assert.match(eventDateRangeError(base.startsAt,'2026-11-21T21:00+09:00'),/終了日時/)
+ assert.equal(eventDateRangeError(base.startsAt,base.endsAt),'')
+})
 test('JST inputs roundtrip and invalid dates are rejected',()=>{
  assert.equal(fromJapanInput('2026-11-22T20:00'),'2026-11-22T11:00:00.000Z');assert.equal(toJapanInput(fromJapanInput('2026-11-22T20:00')),'2026-11-22T20:00');assert.equal(japanDate('2026-11-22T16:00:00Z'),'2026-11-23')
  for(const value of ['','2026-02-30T20:00','2026-11-22T24:30','2026-11-22'])assert.throws(()=>fromJapanInput(value))

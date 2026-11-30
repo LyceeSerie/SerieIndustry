@@ -16,7 +16,7 @@ test('operation log remains visible outside either tab and band save still submi
   const logs = []
   function walk(node, ancestors = []) {
     if (node.type === 1) {
-      if (node.props.some(prop => prop.type === 6 && prop.name === 'class' && prop.value?.content === 'save-notice')) logs.push({ node, ancestors })
+      if (node.props.some(prop => prop.type === 6 && prop.name === 'class' && prop.value?.content.split(/\s+/).includes('save-notice'))) logs.push({ node, ancestors })
       for (const child of node.children) walk(child, [...ancestors, node])
     } else for (const child of node.children || []) walk(child, ancestors)
   }
@@ -55,6 +55,7 @@ test('live editor forwards load, save validation and delete errors to the shared
     assert.deepEqual(notices.at(-1), { text: '保存先に接続できません', error: true })
     await editor.save()
     assert.equal(notices.at(-1).error, true)
+    editor.reset()
     editor.title.value = 'テスト'
     await editor.save()
     assert.deepEqual(notices.at(-1), { text: '保存先に接続できません', error: true })
@@ -80,4 +81,26 @@ test('hidden event tab defers loading and preserves input without refetching on 
     props.bandId = 'third'; await Vue.nextTick(); assert.equal(calls, 1)
     props.active = true; await Vue.nextTick(); assert.equal(calls, 2)
   } finally { scope.stop() }
+})
+
+test('event edits preserve saved end times, while start changes set a three-hour end and invalid dates do not send',async()=>{
+  const component=liveEditorComponent(),scope=Vue.effectScope(),notices=[]
+  let calls=0
+  try{
+    const editor=scope.run(()=>component.setup({bandId:'band',bandName:'バンド',admin:false,localPreview:false,request:async()=>{calls++;return {}}},{expose(){},emit:(_event,value)=>notices.push(value)}))
+    const saved={id:'event',ownerBandId:'band',title:'ライブ',place:'VRChat',startsAt:'2026-12-31T20:00:00+09:00',endsAt:'2026-12-31T21:00:00+09:00',participants:[{bandId:'band',name:'バンド'}]}
+    editor.events.value=[saved]
+    editor.edit(saved)
+    assert.equal(editor.ends.value,'2026-12-31T21:00')
+    editor.starts.value='2026-12-31T23:30'
+    editor.updateEndFromStart()
+    assert.equal(editor.ends.value,'2027-01-01T02:30')
+    editor.ends.value='2026-12-31T21:00'
+    await editor.save()
+    assert.equal(calls,0)
+    assert.match(notices.at(-1).text,/終了日時は開始日時より後/)
+    editor.starts.value=''
+    editor.updateEndFromStart()
+    assert.equal(editor.ends.value,'2026-12-31T21:00')
+  }finally{scope.stop()}
 })

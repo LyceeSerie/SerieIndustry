@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { useNativeDialog } from '../use-native-dialog';
 import RegistrationIntro from './RegistrationIntro.vue';
 import { t } from '../i18n/ui-text.mjs';
 defineProps<{ registrationUrl:string; localPreview:boolean }>();
-const dialog=ref<HTMLDialogElement|null>(null);
-function open(){if(!dialog.value?.open)dialog.value?.showModal()}
-function close(){dialog.value?.close()}
-function closeOutside(event:MouseEvent){
-  if(event.target!==dialog.value||!dialog.value)return;
-  const bounds=dialog.value.getBoundingClientRect();
-  if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)close();
-}
+const {dialog,open,close,closeOutside}=useNativeDialog();
 defineExpose({open});
 </script>
 <template>

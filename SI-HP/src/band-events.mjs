@@ -1,4 +1,6 @@
 import Papa from 'papaparse'
+import eventEditorSettings from './config/event-editor.json' with { type: 'json' }
+import { t } from './i18n/ui-text.mjs'
 export const eventPlaces=['VRChat','Cluster','リアル','その他']
 export const eventStorageKey='vbd-live-events-preview-v1'
 export const eventFixtureKey='vbd-live-events-fixtures-v5'
@@ -11,6 +13,18 @@ export function fromJapanInput(value){
  const date=new Date(value+':00+09:00');if(!Number.isFinite(date.getTime())||toJapanInput(date)!==value)throw Error('日時を確認してください。')
  return date.toISOString()
 }
+/** Editor inputs are Japanese local time, independently of the browser's time zone. */
+export function defaultEventEnd(starts){
+ return toJapanInput(new Date(Date.parse(fromJapanInput(starts))+eventEditorSettings.defaultDurationHours*3600000))
+}
+export function defaultEventTimes(now=new Date()){
+ const starts=japanDate(now)+'T'+eventEditorSettings.defaultStartTime
+ return {starts,ends:defaultEventEnd(starts)}
+}
+export function eventDateRangeError(startsAt,endsAt){
+ const start=Date.parse(startsAt),end=Date.parse(endsAt)
+ return !Number.isFinite(start)||!Number.isFinite(end)||end<=start?t('registration.eventEndAfterStart'):''
+}
 export function normalizeEvent(input){
  const text=value=>String(value??'').trim(),title=text(input.title)
  if(!title||title.length>150)throw Error('イベント名は150文字以内で入力してください。')
@@ -19,7 +33,7 @@ export function normalizeEvent(input){
  if(!eventPlaces.includes(input.place))throw Error('形態を選択してください。')
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(input.startsAt||'')||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(input.endsAt||''))throw Error('タイムゾーンを含む日時が必要です。')
  const start=new Date(input.startsAt),end=new Date(input.endsAt)
- if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start)throw Error('終了日時は開始日時より後にしてください。')
+ const dateError=eventDateRangeError(start,end);if(dateError)throw Error(dateError)
  const venueName=text(input.venueName),rawUrl=text(input.venueUrl);let venueUrl=''
  if(venueName.length>150)throw Error('場所名は150文字以内で入力してください。')
  if(rawUrl){if(!venueName)throw Error('場所リンクを設定する場合は場所名を入力してください。');if(rawUrl.length>2048)throw Error('場所リンクは2048文字以内で入力してください。');let url;try{url=new URL(rawUrl)}catch{throw Error('場所リンクにはhttp/httpsのURLを入力してください。')}if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error('場所リンクには認証情報を含まないhttp/httpsのURLを入力してください。');venueUrl=url.href}
