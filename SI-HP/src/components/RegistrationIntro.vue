@@ -20,6 +20,7 @@ defineEmits<{ preview: [] }>();
 </template>
 
 <style scoped>
+.intro-card p{white-space:pre-line}
 .registration-intro.is-modal{min-height:0;padding:0;background:transparent}.is-modal .intro-card{border:0;border-radius:0}
 .registration-intro{min-height:100dvh;box-sizing:border-box;display:grid;place-items:center;padding:32px 20px;background:var(--db-background);color:var(--db-text);font-family:Arial,sans-serif}.intro-card{box-sizing:border-box;width:100%;max-width:560px;padding:32px;background:var(--db-surface-white);border:1px solid var(--db-border-divider);border-radius:var(--db-radius-dialog)}.intro-card :deep(.band-wordmark){max-width:100%}h1{font-size:22px;margin:28px 0 16px}p{line-height:1.8}.login-explanation{margin:24px 0;padding:4px 18px;border-left:3px solid var(--db-border-control)}.privacy-note{font-size:12px;color:var(--db-text-secondary)}a{color:var(--db-link)}.login-button{box-sizing:border-box;display:flex;justify-content:center;align-items:center;min-height:46px;width:100%;margin-top:24px;padding:12px 16px;border:1px solid var(--db-discord-border);border-radius:var(--db-radius-control);background:var(--db-discord-background);color:var(--db-discord-text);font:inherit;text-decoration:none;cursor:pointer}.login-button:hover{background:var(--db-discord-hover)}.back-link{display:block;width:fit-content;margin:20px auto 0;font-size:13px}a:focus-visible,button:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:3px}@media(max-width:480px){.intro-card{padding:24px}.registration-intro{padding:20px 12px}}
 </style>
