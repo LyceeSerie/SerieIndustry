@@ -10,6 +10,7 @@ import { createBandNavigation, readBandNavigation } from '../band-navigation.mjs
 import BandLiveEvents from '../components/BandLiveEvents.vue'
 import BandOptionalTags from '../components/BandOptionalTags.vue'
 import BandTeamModal from '../components/BandTeamModal.vue'
+import RegistrationIntroModal from '../components/RegistrationIntroModal.vue'
 import BandRegistrationNotice from '../components/BandRegistrationNotice.vue'
 import BandImage from '../components/BandImage.vue'
 import BandWordmark from '../components/BandWordmark.vue'
@@ -34,6 +35,7 @@ const formUrl = import.meta.env.MODE === 'test' && ['127.0.0.1', 'localhost', '[
   ? '/VRCBandDB/register'
   : appSettings.vrcBandDb.registrationMode === 'discord' ? appSettings.vrcBandDb.registrationUrl : legacyFormUrl
 const teamModal = ref<InstanceType<typeof BandTeamModal> | null>(null)
+const registrationModal = ref<InstanceType<typeof RegistrationIntroModal> | null>(null)
 const bands = ref<Band[]>([])
 const loading = ref(true)
 const error = ref('')
@@ -113,7 +115,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
       <button class="brand" :aria-label="t('navigation.home')" @click="home"><img class="brand-icon" :src="brandIcon" alt="" width="48" height="48"/><BandWordmark header class="brand-text"/></button>
       <div class="header-actions"><button v-if="musicEnabled" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :aria-label="t('music.title')" :title="t('music.title')" @click="musicPlayer?.openQueue()"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg><span class="header-action-label">{{ t('music.title') }}</span></button><a v-if="showLiveEvents" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.events" :aria-label="t('navigation.events')" :title="t('navigation.events')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18"/></svg><span class="header-action-label">{{ t('navigation.events') }}</span></a><BandTeamModal ref="teamModal"/>
       <a class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.discord" target="_blank" rel="noopener noreferrer" aria-label="Discordを開く（別タブ）" :title="t('navigation.discord')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5 5 6C3 10 2 14 3 18l4 2 2-3h6l2 3 4-2c1-4 0-8-2-12l-3-1-1 2H9Z"/><circle cx="8.5" cy="12" r="1"/><circle cx="15.5" cy="12" r="1"/><path d="M8 16c2 1 6 1 8 0"/></svg><span class="header-action-label">{{ t('navigation.discord') }}</span></a>
-      <a class="register db-header-button db-header-button--icon-mobile" :href="formUrl" target="_blank" rel="noopener noreferrer" :aria-label="t('common.openNewTab', {label:t('navigation.register')})" :title="t('navigation.register')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5v15h14v-7M15 4l5 5M10 14l1-5 7-7 5 5-7 7Z"/></svg><span class="header-action-label">{{ t('navigation.register') }}</span></a></div>
+      <a class="register db-header-button db-header-button--icon-mobile" :href="formUrl" @click.prevent="registrationModal?.open()" aria-haspopup="dialog" :aria-label="t('navigation.register')" :title="t('navigation.register')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5v15h14v-7M15 4l5 5M10 14l1-5 7-7 5 5-7 7Z"/></svg><span class="header-action-label">{{ t('navigation.register') }}</span></a></div>
     </header>
     <div class="notice selectable-copy" role="status"><strong v-if="isTest">テスト環境（架空データ）｜</strong><template v-if="loading">登録情報を読み込み中…</template><template v-else-if="error">{{ error }} <button @click="load">{{ t('common.retry') }}</button></template><template v-else>登録情報の取込日時：{{ updatedAt }}（日本時間）</template></div>
     <button v-if="drawer" class="scrim" aria-label="検索条件を閉じる" @click="drawer = false"></button>
@@ -188,6 +190,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
         </article>
       </main>
     </div>
+    <RegistrationIntroModal ref="registrationModal" :registration-url="formUrl" :local-preview="isTest"/>
     <BandMusicPlayer v-if="musicEnabled" ref="musicPlayer" :bands="bands" :search-results="results" :test-mode="isTest" @playing="inlineVideoVersion++" @select="selectMusicBand" @visibility="musicOpen=$event"/>
   </div>
 </template>

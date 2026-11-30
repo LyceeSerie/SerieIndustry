@@ -57,6 +57,7 @@ export type Me = {
     termsVersion?: string;
 };
 export type PreviewWindow = Window & {
+    VBD_LOGIN_ENTRY?: boolean;
     VBD_PREVIEW_API?: (path: string, body?: unknown) => Promise<any>;
     VBD_PREVIEW_OUTPUT?: (core: typeof C, band: Band, options?: {
         admin: boolean;

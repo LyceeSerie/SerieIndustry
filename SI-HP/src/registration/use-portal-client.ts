@@ -18,7 +18,7 @@ export function usePortalClient(previewRequest?: PortalRequest) {
   let cooldownTimer: ReturnType<typeof setTimeout> | undefined
   const roleLimitMessage = computed(() => {
     const retryAt = new Date(roleBlockedUntil.value).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })
-    return `Discordの管理権限確認が制限されています。再試行の目安：${retryAt}（日本時間）。個人用では自分のバンドを編集できます。`
+    return `Discordの管理権限確認が制限されています。再試行の目安：${retryAt}（日本時間）。個人用では登録したバンドを編集できます。`
   })
 
   watch(roleBlockedUntil, until => {

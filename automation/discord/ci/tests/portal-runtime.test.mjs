@@ -23,6 +23,13 @@ test('actual Worker bundle handles OAuth, private editor, CSRF and image stream 
     },
   }]}))
   try{
+    const entry=await runtime.dispatchFetch(origin+'/VRCBandDB/register',{redirect:'manual'})
+    assert.equal(entry.status,200)
+    const entryHtml=await entry.text()
+    assert.match(entryHtml,/window\.VBD_LOGIN_ENTRY=true/)
+    assert.ok(entryHtml.indexOf('window.VBD_LOGIN_ENTRY=true')<entryHtml.indexOf('mount('))
+    const privateApi=await runtime.dispatchFetch(origin+'/api/me')
+    assert.equal((await privateApi.json()).code,'LOGIN_REQUIRED')
     const start=await runtime.dispatchFetch(origin+'/auth/login',{redirect:'manual'})
     assert.equal(start.status,302)
     const location=new URL(start.headers.get('Location')),oauthCookie=start.headers.get('Set-Cookie').split(';')[0]

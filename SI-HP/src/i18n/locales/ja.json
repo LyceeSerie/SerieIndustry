@@ -102,6 +102,17 @@
     "or": "OR"
   },
   "registration": {
+    "intro": {
+      "title": "バンド登録・編集",
+      "description": "登録したバンドの情報や画像、ライブ予定を登録・編集できます。",
+      "identity": "DiscordのユーザーID・ユーザー名・表示名のみを取得し、マイページへのログイン時に利用者を識別するために使用します。",
+      "review": "バンド情報は、運営の承認後に公開されます。",
+      "cookie": "ログイン状態の維持と安全な操作のためにCookieを使用します。",
+      "privacy": "プライバシー・外部送信について",
+      "login": "Discordでログイン",
+      "preview": "登録画面を開く（テスト）",
+      "back": "元の画面に戻る"
+    },
     "discordUpdates": "Discordで更新のお知らせなどを配信しています。",
     "imageLinkWarnings": {
       "discord": "Discordの添付画像リンクは有効期限があり、後から表示できなくなります。画像アップロード（Google Driveへ保存）、または期限のない公開画像URLへの変更をおすすめします。保存は可能です。",
@@ -115,7 +126,8 @@
     "save": "登録・変更を保存",
     "addBand": "バンド追加",
     "registeredBands": "登録済みバンド",
-    "myBands": "自分のバンド",
+    "myBands": "登録したバンド",
+    "personalDescription": "登録したバンドの情報を登録・編集できます。",
     "errors": {
       "BUSY_RETRY": "別の処理で混み合っています。少し待ってから再読み込みしてください。",
       "STALE_EVENT": "イベントが更新されています。再読み込みして確認してください。",

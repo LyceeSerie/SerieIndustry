@@ -170,11 +170,13 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
     }
     if(url.pathname==='/register'&&request.method==='GET')return redirect('/VRCBandDB/register'+url.search)
     if(['/VRCBandDB/register','/VRCBandDB/register/'].includes(url.pathname)&&request.method==='GET') {
+      let loginEntry=false
       try{await session(request,env)}catch{
         try{await pendingLogin(request,env);return redirect(loginResumePath)}catch{}
-        return redirect('/auth/login')
+        if(url.searchParams.get('start')==='1')return redirect('/auth/login')
+        loginEntry=true
       }
-      const page=editorHtml.replaceAll('運営登録JSONエディター','バンド登録・編集').replace('<script id="editor-core">','<script>window.VBD_PORTAL=true;</script><script id="editor-core">')
+      const page=editorHtml.replace('<script',`<script>window.VBD_LOGIN_ENTRY=${loginEntry};</script><script`).replaceAll('運営登録JSONエディター','バンド登録・編集').replace('<script id="editor-core">','<script>window.VBD_PORTAL=true;</script><script id="editor-core">')
       return new Response(page,{headers:{...headers,'Content-Type':'text/html;charset=utf-8'}})
     }
     const user=await session(request,env)

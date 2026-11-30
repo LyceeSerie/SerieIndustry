@@ -11,6 +11,25 @@ const env={PORTAL_ENABLED:'true',DISCORD_CLIENT_SECRET:'oauth-test-secret',PORTA
 async function login() { const value={uid,sid:randomUUID(),csrf:randomUUID(),exp:Date.now()+3600000};return {...value,cookie:'__Host-vbd_session='+await seal(value,env.PORTAL_SESSION_SECRET,'session')} }
 function request(path,user,body,extra={}) { return new Request('https://portal.test'+path,{method:body===undefined?'GET':'POST',headers:{Cookie:user?.cookie||'',...(body===undefined?{}:{Origin:'https://portal.test','X-CSRF-Token':user.csrf,'Content-Type':'application/json'}),...extra},body:body===undefined?undefined:JSON.stringify(body)}) }
 const noIO=()=>{throw Error('unexpected I/O')}
+
+test('registration entry explains login without contacting Discord or GAS; authenticated users skip it',async()=>{
+  const html='<html><script>boot()</script></html>'
+  for(const user of [undefined,await login()]){
+    const response=await handlePortal(request('/VRCBandDB/register',user),env,{},html,noIO)
+    assert.equal(response.status,200)
+    assert.equal(response.headers.get('Location'),null)
+    assert.match(response.headers.get('Cache-Control'),/no-store/)
+    const page=await response.text()
+    assert.ok(page.includes(`window.VBD_LOGIN_ENTRY=${!user};`))
+    assert.ok(page.indexOf('VBD_LOGIN_ENTRY')<page.indexOf('boot()'))
+  }
+  const start=await handlePortal(request('/VRCBandDB/register?start=1'),env,{},html,noIO)
+  assert.equal(start.status,302)
+  assert.equal(start.headers.get('Location'),'/auth/login')
+  const authenticated=await handlePortal(request('/VRCBandDB/register?start=1',await login()),env,{},html,noIO)
+  assert.equal(authenticated.status,200)
+  assert.match(await authenticated.text(),/VBD_LOGIN_ENTRY=false/)
+})
 test('image stream is sent once and Google result redirects are fetched as GET without a body',async()=>{
   const calls=[],request=new Request('https://portal.test/api/upload',{method:'POST',body:'image-json'})
   const data=await forwardUpload(request,env,async(url,options)=>{

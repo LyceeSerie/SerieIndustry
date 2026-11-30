@@ -2,6 +2,7 @@
 import { t } from '../i18n/ui-text.mjs';
 import uiLinks from '../config/ui-links.json';
 import UiIcon from '../components/UiIcon.vue';
+import RegistrationIntro from '../components/RegistrationIntro.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { editor as C, readingKey, namedKeys, imageKeys, labels, sections } from '../registration/schema';
 import terms from 'virtual:registration-terms';
@@ -21,6 +22,12 @@ import { hasDuplicateSavedBand, makeDraft, outputDraft, serializeDraft } from '.
 import type { Band, Draft, Me, PreviewWindow } from '../registration/types';
 const preview = window as PreviewWindow;
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) && !!preview.VBD_PREVIEW_API;
+const loginEntry = ref((local && new URLSearchParams(location.search).get('start') !== '1') || preview.VBD_LOGIN_ENTRY === true);
+function openPreviewEditor() {
+    if (!local) return;
+    loginEntry.value = false;
+    void load();
+}
 const drafts = ref<Draft[]>([]);
 const active = ref(0);
 const admin = ref(false);
@@ -343,7 +350,7 @@ watch(active, () => {
     ownerInput.value = '';
 });
 onMounted(() => {
-    void load();
+    if (!loginEntry.value) void load();
     window.addEventListener('beforeunload', unload);
     window.addEventListener('pointerdown', closeDraftMenu);
     window.addEventListener('keydown', menuKey);
@@ -358,13 +365,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="registration band-db" :aria-busy="loggingOut">
+  <RegistrationIntro v-if="loginEntry" :local-preview="local" @preview="openPreviewEditor"/>
+  <div v-else class="registration band-db" :aria-busy="loggingOut">
     <div v-if="loggingOut" class="logout-overlay" role="status" aria-live="polite"><p>ログアウトしています…</p></div>
     <ImageCropDialog v-if="cropUpload" :file="cropUpload.file" :label="cropUpload.key" :limit="cropUpload.limit" @cancel="cancelCrop" @confirm="uploadCropped"/>
     <div :inert="loggingOut">
     <header><h1>{{ t('brand.name') }}｜{{ admin?'バンド管理':'バンド登録・編集' }}</h1><span class="mode">{{ admin?'管理用':canManage?'個人用':'通常用' }}</span>
       <div v-if="canManage" class="mode-switch" role="group" aria-label="利用モード"><button type="button" :aria-pressed="admin" :disabled="busy||roleBlockedUntil>0" @click="switchMode('admin')">{{ t('registration.adminMode') }}</button><button type="button" :aria-pressed="!admin" :disabled="busy" @click="switchMode('user')">{{ t('registration.personalMode') }}</button></div>
-      <p>{{ admin?'登録済みバンドの編集と運営登録ができます。':'自分のバンドを登録・編集できます。' }}変更は承認後に公開されます。</p>
+      <p>{{ admin?'登録済みバンドの編集と運営登録ができます。':t('registration.personalDescription') }}変更は承認後に公開されます。</p>
       <p class="privacy-link">ログイン状態の維持と安全な操作のためにCookieを使用します。<br><a :href="local?'/#/privacy':'https://serieindustry.com/#/privacy'" target="_blank" rel="noopener noreferrer">プライバシー・外部送信について（別タブ）</a></p>
       <div class="header-account-area"><p class="discord-announcement" id="discord-updates">{{ t('registration.discordUpdates') }}</p><div class="header-account-actions"><a class="account-action discord-action" :href="uiLinks.discord" target="_blank" rel="noopener noreferrer" aria-describedby="discord-updates" :aria-label="t('common.openNewTab',{label:t('navigation.discord')})">{{ t('navigation.discord') }} <UiIcon/></a><button class="account-action logout-action" type="button" :disabled="busy" @click="logout">{{ loggingOut?'ログアウト中…':t('common.logout') }}</button></div></div>
       <div v-if="roleBlockedUntil>0" class="role-limit" role="status"><p>{{ roleLimitMessage }}</p><button v-if="requestedMode!=='user'" type="button" :disabled="busy" @click="openPersonalMode">{{ t('registration.openPersonal') }}</button></div>
@@ -377,7 +385,7 @@ onUnmounted(() => {
       <button class="primary" :disabled="!accepted||busy" @click="consent">同意して登録画面へ進む</button>
     </section>
     <main v-else-if="current">
-      <aside class="card"><h2>{{ admin?'登録済みバンド':'自分のバンド' }}（{{ drafts.length }}）</h2>
+      <aside class="card"><h2>{{ admin?t('registration.registeredBands'):t('registration.myBands') }}（{{ drafts.length }}）</h2>
         <ol><li v-for="(draft,index) in drafts" :key="draft.id||index" class="draft-row" @contextmenu="openDraftMenu($event,draft)">
           <button class="draft-select" :aria-current="active===index" :disabled="busy" @click="active=index" @keydown.shift.f10.prevent="openDraftMenu($event,draft)">{{ draft.band['活動名']||'新規バンド' }}<span v-if="admin" class="source-badge" :class="{managed:draft.registrationSource==='admin'||!draft.id}">{{ sourceLabel(draft) }}</span><span v-if="!draft.id" class="draft-status">{{ t('common.unregistered') }}</span></button>
           <button v-if="!draft.id" class="draft-remove" type="button" :disabled="busy" :aria-label="`未登録の${draft.band['活動名']||'新規バンド'}を削除`" title="未登録のバンドを削除" @click="removeUnsaved(draft)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
