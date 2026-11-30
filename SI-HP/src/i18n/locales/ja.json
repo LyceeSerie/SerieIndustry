@@ -2,6 +2,12 @@
   "brand": {
     "name": "VRC BAND DB."
   },
+  "poster": {
+    "download": "画像を保存",
+    "title": "ポスター",
+    "open": "ポスターを開く",
+    "message": "掲載していただけるワールドや場所を募集中です。"
+  },
   "common": {
     "refresh": "再読込",
     "retry": "再試行",

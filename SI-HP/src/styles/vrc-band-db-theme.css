@@ -139,6 +139,20 @@ html:has(.band-db){background:var(--db-background);color-scheme:light}
 /* Avoid accidental text highlighting while navigating; keep copy/edit surfaces selectable. */
 /* JSON/message/user text: preserve newlines without interpreting HTML. Opt in per text block. */
 .band-db .db-multiline{white-space:pre-wrap;overflow-wrap:anywhere}
+/* Keep scrollbars inside the rounded shell; use both classes for every native modal. */
+.band-db .db-modal-frame{
+  --db-modal-scroll-inset:12px;
+  max-height:calc(100dvh - var(--db-modal-viewport-gap,32px));
+  padding:0;
+  overflow:hidden;
+}
+.band-db .db-modal-scroll{
+  box-sizing:border-box;
+  max-height:calc(100dvh - var(--db-modal-viewport-gap,32px) - 2px - 2 * var(--db-modal-scroll-inset));
+  margin-block:var(--db-modal-scroll-inset);
+  padding:max(0px,calc(var(--db-modal-content-padding,24px) - var(--db-modal-scroll-inset))) var(--db-modal-content-padding,24px);
+  overflow:auto;
+}
 .band-db,.band-db *{-webkit-user-select:none;user-select:none}
 .registration.band-db,.registration.band-db *,.band-db .selectable-copy,.band-db .selectable-copy *,.band-db input[type="search"],.band-db input[type="text"],.band-db textarea,.band-db [contenteditable="true"]{-webkit-user-select:text;user-select:text}
 .band-db .navigation ::selection{background:transparent;color:inherit}
