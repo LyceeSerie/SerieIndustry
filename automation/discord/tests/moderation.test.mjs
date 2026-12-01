@@ -596,10 +596,10 @@ test('rejected notice offers admin-only reopen, resets votes and produces a fres
 })
 
 test('reopen maintains last approved snapshot and rejects stale, expired and wrong-channel requests',async()=>{
- const {h,call,confirmation}=fixture();let record=h.records()[0]
+ const {h,call,vote,confirmation}=fixture();let record=h.records()[0]
  await call({action:'approve',registrationId:record.id,revision:record.revision,messageId:record.messageId});await call({kind:'flush'})
  h.context.onBandFormSubmit({source:h.form,response:h.setResponse('response1','却下する更新')});record=h.records()[0]
- await call({action:'reject',registrationId:record.id,revision:record.revision,messageId:record.messageId});await call({kind:'flush'});record=h.records()[0]
+ await call({action:'reject',registrationId:record.id,revision:record.revision,messageId:record.messageId});await vote(2,'reject');await call({kind:'flush'});record=h.records()[0]
  const preview={kind:'admin_reopen_preview',registrationId:record.id,revision:record.revision,messageId:record.messageId}
  assert.equal((await call(preview,{channel:'123123123123123123'})).result.code,'WRONG_DESTINATION')
  assert.equal((await call({...preview,revision:record.revision-1})).result.code,'STALE_REOPEN')
@@ -613,8 +613,8 @@ test('reopen maintains last approved snapshot and rejects stale, expired and wro
 
 
 test('band-reopen slash preview resolves latest rejected revision in command channel and confirmation binds channel',async()=>{
- const {h,call,admin,confirmation}=fixture();let record=h.records()[0]
- await call({action:'reject',registrationId:record.id,revision:record.revision,messageId:record.messageId});await call({kind:'flush'})
+ const {h,call,vote,admin,confirmation}=fixture();let record=h.records()[0]
+ await call({action:'reject',registrationId:record.id,revision:record.revision,messageId:record.messageId});await vote(2,'reject');await call({kind:'flush'})
  const ticket=confirmation((await admin('admin_reopen_preview')).result)
  assert.equal((await call({kind:'admin_reopen',...ticket})).result.code,'INVALID_DELETE_CONFIRMATION')
  assert.equal((await admin('admin_reopen',ticket)).result.ok,true)
@@ -682,4 +682,22 @@ test('production default needs admin two points plus another voter and refreshes
  assert.equal(h.records()[0].approvedSnapshot,null)
  await vote(2)
  assert.equal(h.records()[0].status,'approved')
+})
+
+
+test('vote replies and notices report identical weighted counts for admins and moderators',async()=>{
+ const {h,call,vote}=fixture()
+ delete h.properties.MODERATOR_APPROVE_THRESHOLD
+ const record=h.records()[0],input={registrationId:record.id,revision:record.revision,messageId:record.messageId}
+ let reply=(await call({...input,action:'approve'})).result
+ assert.match(reply.message,/承認 2\/3、却下 0\/3/)
+ reply=(await call({...input,action:'approve'})).result
+ assert.match(reply.message,/すでに投票済み/)
+ assert.match(reply.message,/承認 2\/3、却下 0\/3/)
+ reply=(await call({...input,action:'reject'})).result
+ assert.match(reply.message,/承認 0\/3、却下 2\/3/)
+ assert.equal(h.records()[0].status,'pending')
+ assert.match(h.context.BandReview.notice(h.records()[0]).embeds[0].fields.find(field=>field.name.startsWith('審査票')).value,/承認 0\/3、却下 2\/3/)
+ await vote(2,'reject')
+ assert.equal(h.records()[0].status,'rejected')
 })

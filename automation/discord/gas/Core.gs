@@ -4,10 +4,11 @@ var BandReview = (function () {
   var fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL'];
   var metadata = ['_registrationId', '_approvedRevision', '_reviewStatus'];
   var uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  var noticeFormatVersion = 10;
+  var noticeFormatVersion = 11;
   var defaultVoteThreshold = 3;
-  var adminApproveWeight = 2;
-  function approvalWeight(votes) { return votes.filter(function (vote) { return vote.action === 'approve'; }).reduce(function (sum, vote) { return sum + (vote.role === 'admin' ? adminApproveWeight : 1); }, 0); }
+  var adminVoteWeight = 2;
+  function voteWeight(votes, action) { return votes.filter(function (vote) { return vote.action === action; }).reduce(function (sum, vote) { return sum + (vote.role === 'admin' ? adminVoteWeight : 1); }, 0); }
+  function reviewSummary(record) { return '承認 ' + voteWeight(record.votes || [], 'approve') + '/' + (record.approveThreshold || defaultVoteThreshold) + '、却下 ' + voteWeight(record.votes || [], 'reject') + '/' + (record.rejectThreshold || defaultVoteThreshold); }
   function fail(code) { throw new Error(code); }
   function canonical(title) {
     title = String(title || '').trim();
@@ -138,7 +139,7 @@ var BandReview = (function () {
     var operations=(record.noticeOperations||[]).filter(function(op){return op.revision===record.revision&&/^\d{10,25}$/.test(op.actorId||'')&&!(owners.length?owners.includes(op.actorId):registrant===op.actorId);});
     if(operations.length){var actions={add:'登録',update:'更新',approve:'承認',reject:'却下',delete:'掲載削除',restore:'復元',reopen:'却下取り消し・再審査',edit:'応急編集',transfer:'所有者の移譲'};payload.embeds[0].fields.push({name:'登録者以外の操作',value:operations.map(function(op){return (actions[op.action]||'操作')+'：<@'+op.actorId+'>';}).join('\n').slice(0,1024)});}
     var votes = record.votes || [];
-    payload.embeds[0].fields.push({ name: '審査票（承認：管理人2票・モデレーター1票／管理人の却下は即確定）', value: '承認：' + approvalWeight(votes) + '/' + (record.approveThreshold || defaultVoteThreshold) + '\nモデレーター却下：' + votes.filter(function (vote) { return vote.role === 'moderator' && vote.action === 'reject'; }).length + '/' + (record.rejectThreshold || defaultVoteThreshold) });
+    payload.embeds[0].fields.push({ name: '審査票（承認・却下：管理人2票・モデレーター1票）', value: reviewSummary(record) });
     var links = noticeLinks(text);
     if (links.length) {
       payload.embeds[0].fields.push({ name: 'リンク確認（本人・実在確認はリンク先で）', value: links.map(function (link) { return link.label + '：' + link.status; }).join('\n') });
@@ -211,8 +212,8 @@ var BandReview = (function () {
     }
     function syncPolicy() {
       store.all().filter(function (record) { return record.status === 'pending'; }).forEach(function (record) {
-        if (record.approveThreshold === approveThreshold && record.rejectThreshold === rejectThreshold && record.adminApproveWeight === adminApproveWeight) return;
-        record.approveThreshold = approveThreshold; record.rejectThreshold = rejectThreshold; record.adminApproveWeight = adminApproveWeight; record.noticeDirty = true;
+        if (record.approveThreshold === approveThreshold && record.rejectThreshold === rejectThreshold && record.adminApproveWeight === adminVoteWeight && record.adminRejectWeight === adminVoteWeight) return;
+        record.approveThreshold = approveThreshold; record.rejectThreshold = rejectThreshold; record.adminApproveWeight = adminVoteWeight; record.adminRejectWeight = adminVoteWeight; record.noticeDirty = true;
         store.save(record);
       });
     }
@@ -340,9 +341,9 @@ var BandReview = (function () {
       votes = votes.filter(function (vote) { return vote.actorId !== input.actorId; });
       votes.push({ actorId: input.actorId, action: input.action, role: input.actorRole, interactionId: input.interactionId });
       record.votes = votes; record.approveThreshold = approveThreshold; record.rejectThreshold = rejectThreshold;
-      var count = input.action === 'approve' ? approvalWeight(votes) : votes.filter(function (vote) { return vote.action === 'reject' && vote.role === 'moderator'; }).length;
+      var count = voteWeight(votes, input.action);
       var threshold = input.action === 'approve' ? approveThreshold : rejectThreshold;
-      if ((input.action === 'reject' && input.actorRole === 'admin') || count >= threshold) {
+      if (count >= threshold) {
         record.status = input.action === 'approve' ? 'approved' : 'rejected';
         record.reviewedBy = input.actorId; record.reviewedAt = now;
       }
@@ -471,7 +472,7 @@ var BandReview = (function () {
     return !['admin','user'].includes(record.source) && String(record.responseId).indexOf('admin:') !== 0
       && !(record.ownershipVersion > 0 || ['user','admin'].includes(record.ownershipType));
   }
-  return { usesFormResponse:usesFormResponse,fields: fields, metadata: metadata, pngInfo: pngInfo, registrationSource:registrationSource,publicHeaders: publicHeaders, youtubeVideoId: youtubeVideoId, snapshot: snapshot, command: command, publicRows: publicRows, notice: notice, noticeFormatVersion: noticeFormatVersion, defaultVoteThreshold: defaultVoteThreshold, service: service };
+  return { reviewSummary:reviewSummary,usesFormResponse:usesFormResponse,fields: fields, metadata: metadata, pngInfo: pngInfo, registrationSource:registrationSource,publicHeaders: publicHeaders, youtubeVideoId: youtubeVideoId, snapshot: snapshot, command: command, publicRows: publicRows, notice: notice, noticeFormatVersion: noticeFormatVersion, defaultVoteThreshold: defaultVoteThreshold, service: service };
 })();
 
 

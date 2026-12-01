@@ -585,7 +585,7 @@ function doPost(event) {
       if (record.revision === input.revision && record.messageId === input.messageId && ['approved', 'rejected'].includes(record.status)) return { ok: true, flush: ['queued', 'failed'].includes(record.publishStatus), message: 'すでに' + (record.status === 'approved' ? '承認' : '却下') + '済みです。審査結果の変更や重複した投票は行いません。' };
       var alreadyVoted = (record.votes || []).some(function (vote) { return vote.actorId === input.actorId && vote.action === input.action && vote.role === input.actorRole; });
       record = service.decide(input, new Date().toISOString());
-      return { ok: true, flush: ['queued', 'failed'].includes(record.publishStatus), message: record.status === 'pending' ? (alreadyVoted ? 'すでに投票済みです。票数は変わりません。' : '投票を記録しました。') + 'モデレーター承認 ' + record.votes.filter(function (vote) { return vote.role === 'moderator' && vote.action === 'approve'; }).length + '/' + record.approveThreshold + '、却下 ' + record.votes.filter(function (vote) { return vote.role === 'moderator' && vote.action === 'reject'; }).length + '/' + record.rejectThreshold + '。定足数に達するまで公開更新は行いません。' : (record.status === 'approved' ? '承認しました。公開処理を予約しました。完了はGitHub Actionsで確認してください。' : '却下しました。前回の承認済み内容がある場合は、その掲載を維持します。') };
+      return { ok: true, flush: ['queued', 'failed'].includes(record.publishStatus), message: record.status === 'pending' ? (alreadyVoted ? 'すでに投票済みです。票数は変わりません。' : '投票を記録しました。') + BandReview.reviewSummary(record) + '。定足数に達するまで公開更新は行いません。' : (record.status === 'approved' ? '承認しました。公開処理を予約しました。完了はGitHub Actionsで確認してください。' : '却下しました。前回の承認済み内容がある場合は、その掲載を維持します。') };
     });
     // Login and reads never create notifications. Avoid a second global lock
     // and a GitHub wake-up check for these high-frequency portal requests.

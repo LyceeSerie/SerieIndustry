@@ -337,16 +337,19 @@ test('admin approval counts as two points, combines with another voter and never
   assert.equal(result.status,'pending');assert.equal(result.approvedSnapshot,null)
   result=h.service.decide({...input,interactionId:'222222222222222223'},'later')
   assert.equal(result.status,'pending');assert.equal(result.votes.length,1)
-  assert.match(core.notice(result).embeds[0].fields.find(field=>field.name.startsWith('審査票')).value,/承認：2\/3/)
+  assert.match(core.notice(result).embeds[0].fields.find(field=>field.name.startsWith('審査票')).value,/承認 2\/3/)
   result=h.service.decide({...input,actorRole:secondRole,actorId:'888888888888888888',interactionId:'222222222222222224'},'later')
   assert.equal(result.status,'approved')
  }
 })
-test('admin replacing their moderator approval has two points total and admin rejection remains immediate',()=>{
+test('admin replacing their vote has two points total for either decision',()=>{
  const h=harness(3),record=h.submit(),input=h.command(record)
  h.service.decide({...input,actorRole:'moderator'},'now')
  let result=h.service.decide({...input,interactionId:'222222222222222223'},'later')
  assert.equal(result.status,'pending');assert.equal(result.votes.length,1)
  result=h.service.decide({...input,action:'reject',interactionId:'222222222222222224'},'later')
+ assert.equal(result.status,'pending')
+ assert.match(core.reviewSummary(result),/承認 0\/3、却下 2\/3/)
+ result=h.service.decide({...input,action:'reject',actorRole:'moderator',actorId:'888888888888888888',interactionId:'222222222222222225'},'later')
  assert.equal(result.status,'rejected')
 })
