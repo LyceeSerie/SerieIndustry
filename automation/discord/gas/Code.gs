@@ -860,9 +860,12 @@ function userEventOperation_(input,cfg,store){
  var owned=store.all().filter(function(record){return record.status!=='deleted'&&(record.ownerUserIds||[]).includes(input.actorId);});
  if(!owned.length)throw Error('NO_OWNED_BAND');
  if(input.kind==='user_event_start'){
-  if(!Number.isSafeInteger(input.placeIndex)||input.placeIndex<0||input.placeIndex>3||!Number.isSafeInteger(input.page)||input.page<1)throw Error('INVALID_EVENT');
+  if(!Number.isSafeInteger(input.page)||input.page<1||input.page>1000000)throw Error('INVALID_EVENT');
+  if(input.expires!=null&&(!Number.isSafeInteger(input.expires)||input.expires*1000<Date.now()||input.expires*1000>Date.now()+16*60000))throw Error('USER_EVENT_EXPIRED');
   var total=Math.max(1,Math.ceil(owned.length/25)),page=Math.min(input.page,total),expires=Math.floor(Date.now()/1000)+900;
-  return {ok:true,flush:false,message:'ライブ予定を登録するバンドを選択してください（'+page+'/'+total+'）。日時は日本時間です。画面の有効期限は15分です。',components:[{type:1,components:[{type:3,custom_id:'live:pick:'+input.placeIndex+':'+input.actorId+':'+expires,placeholder:'自分に紐づくバンドを選択',min_values:1,max_values:1,options:owned.slice((page-1)*25,page*25).map(function(record){return {label:String((record.approvedSnapshot||record.snapshot)['活動名']).slice(0,100),value:record.id,description:'ID: '+record.id};})}]}]};
+  var result={ok:true,flush:false,message:'ライブ予定を登録するバンドを選択してください（'+page+'/'+total+'）。日時は日本時間です。画面の有効期限は15分です。',components:[{type:1,components:[{type:3,custom_id:'live:pick:0:'+input.actorId+':'+expires,placeholder:'自分に紐づくバンドを選択',min_values:1,max_values:1,options:owned.slice((page-1)*25,page*25).map(function(record){return {label:String((record.approvedSnapshot||record.snapshot)['活動名']).slice(0,100),value:record.id,description:'ID: '+record.id};})}]}]};
+  if(total>1)result.components.push({type:1,components:[{type:2,style:2,label:'前のページ',disabled:page<=1,custom_id:'live:page:'+Math.max(1,page-1)+':'+input.actorId+':'+expires},{type:2,style:2,label:'次のページ',disabled:page>=total,custom_id:'live:page:'+Math.min(total,page+1)+':'+input.actorId+':'+expires}]});
+  return result;
  }
  if(!Number.isSafeInteger(input.expires)||input.expires*1000<Date.now()||input.expires*1000>Date.now()+16*60000)throw Error('USER_EVENT_EXPIRED');
  var band=owned.find(function(record){return record.id===input.bandId;});

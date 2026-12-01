@@ -278,9 +278,10 @@ export async function handleRequest(request, env, ctx, fetchImpl = fetch) {
     try {
       const action=userEventAction(interaction,env)
       if(action.modal)return response(action.modal)
+      if(action.immediate)return response(action.immediate)
       const command={...action,actorRole:'user',actorId:interaction.member.user.id,interactionId:interaction.id,guildId:interaction.guild_id,channelId:interaction.channel_id,requestId:await managementRequestId(interaction.id,'user-event')}
       ctx.waitUntil(finish(interaction,command,env,fetchImpl))
-      return response({type:5,data:{flags:64}})
+      return interaction.type===3?response({type:6}):response({type:5,data:{flags:64}})
     } catch(error){return ephemeral(error.message)}
   }
   if (!actorRole) return denyAccess('OPERATOR_ROLE_REQUIRED', '運営ロールを確認できませんでした。管理人コマンドに必要なロール：' + adminRoleHint + '\n同じ名前の別ロールやDiscordの「管理者」権限だけでは、このロールの代わりにはなりません。ロール付与直後ならコマンドを新しく実行してください。')
