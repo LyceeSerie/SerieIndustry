@@ -3,6 +3,9 @@
     "name": "VRC BAND DB."
   },
   "share": {
+    "heading": "このバンドを共有",
+    "x": "X（Twitter）",
+    "copyShort": "URLをコピー",
     "short": "共有",
     "copy": "共有リンクをコピー",
     "copied": "コピーしました。",

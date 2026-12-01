@@ -45,3 +45,5 @@ AI検索向けにも、読み取れる本文、明確な見出し、通常URL、
 
 DBの対象説明は「VRChatやClusterなど、VRで活動するバンド・アーティスト」とし、VRChatだけに限定しない。検索条件の活動プラットフォームでVRChat・Cluster等を選べる現実装に合わせる。公開一覧本文・description・OGP・構造化データ・SPAの既定説明はseo.jsonのbandDescriptionから共通反映する。
 バンド詳細の最終更新表示と同じ行の右側に、コピーSVG付きの小さな「共有」ボタンを置く。独立した行は設けない。アクセシブル名とツールチップは「共有リンクをコピー」とする。コピー対象は共有専用URL /VRCBandDB/share/登録ID/ とし、URL生成をsrc/band-public-url.mjsで静的ページ生成・SPAのcanonical・共有ボタン間で共通化する。ローカルテストは現在のホスト、本番はseo.jsonのoriginを使用する。コピー失敗時は手動コピー可能な読取専用入力欄を表示する。共有専用HTMLは静的OGP（アー写を優先）を返し、ブラウザーではJavaScriptのlocation.replaceで /#/VRCBandDB?band=登録ID に自動遷移する。JavaScript無効時はバンド画面へのリンクを表示する。共有ページはnoindexでサイトマップに含めず、検索用紹介ページは従来どおり維持する。SNS側の既存キャッシュや画像配信元のアクセス制限によって画像の反映が遅延・失敗する場合がある。
+
+共有ボタンはメニューを開く方式とする。最終更新行の右側の位置・高さを維持し、共有SVG＋「共有」から「X（Twitter）」「URLをコピー」を表示する。枠外クリック・Escape・フォーカス離脱で閉じ、バンド変更時も閉じる。Xは投稿画面を開くだけで自動投稿しない。投稿本文はバンド名、改行、#VRC_BAND_DBとし、共有専用URLも付ける。URL生成はband-public-url.mjsのbandXShareUrlへ集約する。
