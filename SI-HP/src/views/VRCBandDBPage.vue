@@ -4,6 +4,7 @@ import { t } from '../i18n/ui-text.mjs'
 import { applyBandMetadata } from '../seo'
 import UiIcon from '../components/UiIcon.vue'
 import BandShareLink from '../components/BandShareLink.vue'
+import { useVisibleScrollHeight } from '../use-visible-scroll-height'
 import '../styles/vrc-band-db-theme.css'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -38,6 +39,8 @@ const formUrl = import.meta.env.MODE === 'test' && ['127.0.0.1', 'localhost', '[
 const teamModal = ref<InstanceType<typeof BandTeamModal> | null>(null)
 const registrationModal = ref<InstanceType<typeof RegistrationIntroModal> | null>(null)
 const bands = ref<Band[]>([])
+const listPane = ref<HTMLElement|null>(null)
+useVisibleScrollHeight(listPane)
 const loading = ref(true)
 const error = ref('')
 const updatedAt = ref('')
@@ -148,7 +151,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 
           <button type="button" class="mobile-search-submit" @click="showResults">{{ t('search.showResults') }} <span>{{ results.length }}件</span></button>
         </aside>
-        <section class="list-pane" :aria-label="t('search.results')">
+        <section ref="listPane" class="list-pane" :aria-label="t('search.results')">
           <div class="pane-heading list-heading"><h2>{{ t('search.results') }}</h2><span aria-live="polite">{{ results.length }} 件</span><button type="button" class="mobile-filter-button" @click="drawer=true">検索条件</button><button v-if="selected" type="button" class="mobile-expand-list" aria-label="バンド一覧を広げる" title="バンド一覧を広げる" @click="showResults"><UiIcon name="menu"/></button></div>
           <button v-for="band in results" :key="band.id" class="band-row" :class="{ active: selected === band }" :aria-pressed="selected === band" :aria-label="band.name" :title="band.name" @click="select(band)"><BandImage compact opaque-backdrop purpose="list" class="list-image" :image="bandAvatar(band)" :alt="`${band.name}のアイコン`"/><span class="list-band-heading"><span v-if="band.registrationSource === 'admin'" class="registration-source">運営登録</span><strong>{{ band.name }}</strong><span v-if="band.updatedAt" class="list-updated">最終更新：{{ formatBandDate(band.updatedAt) }}</span></span></button>
           <p v-if="!loading && !error && !results.length" class="muted">{{ bands.length ? '条件に合うバンドがありません。検索条件を変更してください。' : '登録情報はまだありません。' }}</p>
@@ -252,7 +255,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
  .band-db .mobile-filter-button{display:block;margin-left:auto;border:1px solid var(--db-border-control);padding:8px 10px;font-size:12px}
  .list-heading{gap:10px}.list-heading h2{white-space:nowrap}.list-heading>span{white-space:nowrap}
  .workspace.mobile-detail{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;background:linear-gradient(to right,var(--db-surface-muted) 0 63px,var(--db-border-divider) 63px 64px,var(--db-background) 64px)}
- .mobile-detail .list-pane{grid-column:1;position:sticky;top:0;max-height:100dvh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;scrollbar-gutter:auto;overscroll-behavior:contain;padding:6px 0 6px 6px;border-right:0;background:transparent}
+ .mobile-detail .list-pane{grid-column:1;position:sticky;top:0;max-height:min(100dvh,var(--db-visible-list-height,100dvh));overflow-y:auto;overflow-x:hidden;scrollbar-width:none;scrollbar-gutter:auto;overscroll-behavior:contain;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px)) 6px;border-right:0;background:transparent}
  .mobile-detail>.detail{grid-column:2;padding:22px 14px;min-width:0;overflow-wrap:anywhere}
  .band-db .mobile-detail .list-pane::-webkit-scrollbar{display:none;width:0;height:0}
  .band-db .mobile-detail .list-pane .list-heading{display:block;width:100%;padding:0 6px 0 0;margin:0 0 4px}
