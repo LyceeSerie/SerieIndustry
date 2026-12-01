@@ -3,6 +3,7 @@ import uiLinks from '../config/ui-links.json'
 import { t } from '../i18n/ui-text.mjs'
 import { applyBandMetadata } from '../seo'
 import UiIcon from '../components/UiIcon.vue'
+import BandShareLink from '../components/BandShareLink.vue'
 import '../styles/vrc-band-db-theme.css'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -174,7 +175,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
         </template>
         <article class="selectable-copy" v-else>
           <div class="profile-heading"><span v-if="bandAvatar(selected) || selected.registrationSource === 'admin'" class="registration-avatar profile-avatar"><BandImage compact opaque-backdrop purpose="icon" class="profile-icon" :image="bandAvatar(selected)" alt="アイコン"/><span v-if="selected.registrationSource === 'admin'" class="registration-source">運営登録</span></span><div class="profile-title"><p class="reading">{{ selected.reading }}</p><div class="profile-name-row"><h1>{{ selected.name }}</h1><BandRegistrationNotice :source="selected.registrationSource" @contact="teamModal?.openListingPolicy()"/></div><p class="english-name">{{ selected.englishName }}</p></div></div>
-          <p v-if="selected.updatedAt" class="band-updated profile-updated">最終更新：<time :datetime="selected.updatedAt">{{ formatBandDate(selected.updatedAt) }}</time></p>
+          <div class="profile-meta"><p v-if="selected.updatedAt" class="band-updated profile-updated">最終更新：<time :datetime="selected.updatedAt">{{ formatBandDate(selected.updatedAt) }}</time></p><BandShareLink :band-id="selected.id" :local-preview="isTest"/></div>
           <BandVisual natural-photo :photo="selected.photo" :logo="selected.logo" :layout="selected.logoLayout"/>
           <BandVideo :key="`${selected.id}:${inlineVideoVersion}`" :video-id="selected.youtubeVideoId"><template v-if="musicEnabled" #actions><button type="button" class="db-header-button db-header-button--muted" @click="musicPlayer?.enqueue(selected)">{{ t('music.add') }}</button></template></BandVideo>
           <template v-if="selected.activeTime"><h2>{{ t('labels.activeHours') }}</h2><p class="comment db-multiline">{{ selected.activeTime }}</p></template>
@@ -196,6 +197,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 </template>
 
 <style scoped>
+.profile-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px}.profile-meta .profile-updated{display:inline-flex;align-items:center;min-height:var(--db-profile-meta-height);margin:0;flex-shrink:0;font-size:var(--db-profile-meta-font-size);line-height:20px}.profile-meta :deep(.band-share){margin-left:auto}
 @media(max-width:480px){.db-header.has-music .brand-text{display:none}}
 
 .has-music-player{padding-bottom:520px}@media(max-width:760px){.has-music-player{padding-bottom:520px}}

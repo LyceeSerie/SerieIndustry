@@ -2,6 +2,13 @@
   "brand": {
     "name": "VRC BAND DB."
   },
+  "share": {
+    "short": "共有",
+    "copy": "共有リンクをコピー",
+    "copied": "コピーしました。",
+    "failed": "コピーできませんでした。下のリンクを選択してコピーしてください。",
+    "url": "共有リンク"
+  },
   "poster": {
     "download": "画像を保存",
     "title": "ポスター",

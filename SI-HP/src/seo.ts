@@ -1,4 +1,5 @@
 import settings from './config/seo.json'
+import { bandPublicPath } from './band-public-url.mjs'
 import { t } from './i18n/ui-text.mjs'
 const config = { ...settings, bandName: t('brand.name') }
 type PageMetadata = {title:string;description:string;path?:string;image?:string;noindex?:boolean}
@@ -21,6 +22,6 @@ export function applyPageMetadata(page: PageMetadata) {
   } else { canonical?.remove(); document.head.querySelector('meta[property="og:url"]')?.remove() }
 }
 export function applyBandMetadata(band?: {id:string;name:string;comment?:string;photo?:{url:string}|null}|null) {
-  applyPageMetadata({title:band?`${band.name}｜${config.bandName}`:config.bandName,description:band?(band.comment?.trim().replace(/\s+/g,' ').slice(0,150)||`${band.name}のバンド・アーティスト情報。`)+`｜${config.bandName}`:config.bandDescription,path:band?`/VRCBandDB/bands/${encodeURIComponent(band.id)}/`:'/VRCBandDB/',image:band?.photo?.url})
+  applyPageMetadata({title:band?`${band.name}｜${config.bandName}`:config.bandName,description:band?(band.comment?.trim().replace(/\s+/g,' ').slice(0,150)||`${band.name}のバンド・アーティスト情報。`)+`｜${config.bandName}`:config.bandDescription,path:band?bandPublicPath(band.id):'/VRCBandDB/',image:band?.photo?.url})
 }
 export { config as seoConfig }
