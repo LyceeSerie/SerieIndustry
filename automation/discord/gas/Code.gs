@@ -54,6 +54,8 @@ function settings_() {
   });
   ['FORM_ID', 'REVIEW_SPREADSHEET_ID', 'PUBLIC_SPREADSHEET_ID'].forEach(function (key) { googleId_(key, p[key]); });
   if (p.ENABLED !== 'true') throw new Error('INTEGRATION_DISABLED');
+  p.DISCORD_EVENT_CHANNEL_ID = p.DISCORD_EVENT_CHANNEL_ID || '1577166092034379797';
+  if (!/^\d{10,25}$/.test(p.DISCORD_EVENT_CHANNEL_ID)) throw new Error('INVALID_EVENT_CHANNEL');
   p.DISCORD_COMMAND_CHANNEL_ID = p.DISCORD_COMMAND_CHANNEL_ID || '1572821384353288252';
   if (!/^\d{10,25}$/.test(p.DISCORD_COMMAND_CHANNEL_ID)) throw new Error('INVALID_COMMAND_CHANNEL');
   p.MODERATOR_VOTE_THRESHOLD = p.MODERATOR_VOTE_THRESHOLD || String(BandReview.defaultVoteThreshold);
@@ -562,6 +564,7 @@ function doPost(event) {
     var input = verifyEnvelope_(envelope, cfg, local ? cfg.LOCAL_NOTIFY_SECRET : cfg.GAS_HMAC_SECRET); // No sheet reads/writes before authentication.
     result = locked_(function () {
       var store = repository_(cfg); store.reserveNonce(envelope.timestamp, envelope.nonce); var service = runtime_(cfg, store);
+      if (['user_event_start','user_event_save'].includes(input.kind)) return userEventOperation_(input,cfg,store);
       var admin = ['admin_reopen_preview','admin_reopen','admin_assign_owner', 'admin_add', 'admin_info', 'admin_preview', 'admin_delete', 'admin_restore_preview', 'admin_restore', 'admin_edit_start', 'admin_edit_field', 'admin_edit_save'].includes(input.kind) || typeof input.kind==='string'&&input.kind.indexOf('admin_manage_')===0;
       if (input.guildId !== cfg.DISCORD_GUILD_ID || !(['admin_reopen_preview','admin_reopen'].includes(input.kind)?[cfg.DISCORD_CHANNEL_ID,cfg.DISCORD_COMMAND_CHANNEL_ID]:[admin?cfg.DISCORD_COMMAND_CHANNEL_ID:cfg.DISCORD_CHANNEL_ID]).includes(input.channelId)) throw new Error('WRONG_DESTINATION');
       if (input.kind && input.kind.indexOf('portal_') === 0) return portalOperation_(input, cfg, store, service, upload);
@@ -589,7 +592,7 @@ function doPost(event) {
     });
     // Login and reads never create notifications. Avoid a second global lock
     // and a GitHub wake-up check for these high-frequency portal requests.
-    var portalNeedsWake = !input.kind || input.kind.indexOf('portal_') !== 0 || ['portal_save', 'portal_delete', 'portal_assign_owner'].includes(input.kind);
+    var portalNeedsWake = !['user_event_start','user_event_save'].includes(input.kind) && (!input.kind || input.kind.indexOf('portal_') !== 0 || ['portal_save', 'portal_delete', 'portal_assign_owner'].includes(input.kind));
     var reviewNeedsWake = !result.ok && ['STALE_REVIEW','NOTIFICATION_PENDING','WRONG_REVIEW_MESSAGE'].includes(result.code) && result.details && result.details.notificationPending;
     if ((result.ok || reviewNeedsWake) && !local && portalNeedsWake) {
       try { locked_(function () { wakeNotificationActions_(cfg, repository_(cfg)); }); }
@@ -597,7 +600,7 @@ function doPost(event) {
     }
   } catch (error) {
     var busy = error && error.message === 'BUSY_RETRY';
-    var editErrors = {DUPLICATE_BAND_NAME:'同じ活動名のバンドが既に登録されています。新規追加せず、既存データを確認してください。',STALE_REOPEN:'却下状態・版・通知が変更されています。最新の却下済み通知の「再承認」から確認し直してください。掲載削除済みの場合はband-restoreを使用してください。',INVALID_EVENT:'イベントの入力内容・日時・参加バンドを確認してください。',EVENT_NOT_FOUND:'イベントが見つかりません。',STALE_EVENT:'イベントが更新または削除されています。再読み込みして確認してください。',EVENT_DISABLED:'イベント登録は停止中です。',EVENT_CONFIGURATION:'イベントシートの接続設定を確認してください。',EVENT_SCHEMA_MISMATCH:'イベント公開シートの列が一致していません。', INVALID_READING:'ひらがなで入力してください。', PORTAL_DAILY_LIMIT:'本日の保存回数の上限です。', PORTAL_DISABLED:'本人登録は停止中です。', PORTAL_FORBIDDEN:'このバンドの編集権限がありません。', PORTAL_INVALID_REQUEST:'入力を確認してください。', PORTAL_BAND_LIMIT:'管理できるバンド数の上限です。', PORTAL_CONSENT_REQUIRED:'登録時の同意事項をご確認ください。画面を再読み込みして同意後に進んでください。', PORTAL_SESSION_EXPIRED:'ログインし直してください。', UPLOAD_DAILY_LIMIT:'本日の画像送信上限です。', UPLOAD_PENDING:'前回の画像保存を確認中です。運営へ連絡してください。', UPLOAD_CONFIGURATION:'画像保存先が設定されていません。', INVALID_IMAGE:'画像の容量・寸法を確認してください。', INVALID_PNG:'PNG画像を確認してください。', INVALID_YOUTUBE_URL: 'YouTube動画URLにhttpsの動画URLを入力してください。チャンネルURL・iframeコードは使用できません。', INVALID_IMPORT: 'JSONの項目名・文字列型・1〜20件の配列を確認し、修正して再実行してください。', STALE_OWNERSHIP:'所有者情報が更新されています。再読み込みして確認してください。', STALE_EDIT: '最新状態が変わったため保存していません。band-editから開き直してください。', INVALID_EDIT_TICKET: '編集画面の期限が切れたか無効です。band-editから開き直してください。', EDIT_UNAVAILABLE: 'この登録は編集できません。登録IDと削除状態を確認してください。', MISSING_BAND_NAME: '活動名は空欄にできません。', INVALID_EDIT: '編集内容の文字数・項目を確認してください。', ANSWER_TOO_LONG: '登録全体の文字数上限を超えるため保存していません。', NOT_FOUND: '登録IDが見つかりません。管理人がband-infoで確認してください。', FORM_RESPONSE_READ_FAILED: '元フォームの回答を読み取れません。管理人がフォームの回答とGAS実行アカウントの権限を確認してください。', STALE_VOTE: '以前の投票リクエストです。最新の通知で現在の投票先を確認し、変更したい場合だけ再操作してください。', INVALID_DELETE_CONFIRMATION: '削除・復元・再審査の確認が期限切れ、または無効です。対応するコマンドから確認画面を開き直してください。', STALE_DELETE: '登録が更新されています。band-infoで現在の状態を確認し、削除する場合はband-deleteを再実行してください。', STALE_RESTORE: '登録が更新されています。band-infoで削除状態を確認し、復元する場合はband-restoreを再実行してください。', ROLE_REQUIRED: '運営ロールが必要です。管理人またはモデレーターロールを確認してください。', ADMIN_REQUIRED: '管理人専用の操作です。管理人に実行を依頼してください。', WRONG_DESTINATION: '操作チャンネルが設定と一致しません。通知チャンネルと管理人用チャンネルの設定を確認してください。', INTEGRATION_DISABLED: 'GAS連携が停止しています。管理人がENABLEDを確認してください。', INVALID_SIGNATURE: '署名を検証できません。管理人がGASとWorkerのGAS_HMAC_SECRETを一致させてください。', INVALID_ENVELOPE: 'リクエストの形式または有効期限が無効です。GASとWorkerの配置を確認して再操作してください。', REPLAY: '処理済みのリクエストです。現在の状態を確認してDiscordから再操作してください。' };
+    var editErrors = {NO_OWNED_BAND:'このアカウントに紐づくバンドがありません。登録または編集権の移譲を依頼してください。',USER_EVENT_EXPIRED:'入力画面の期限が切れています。/live-add から開き直してください。',USER_EVENT_FORBIDDEN:'現在このバンドを所有していません。',DUPLICATE_BAND_NAME:'同じ活動名のバンドが既に登録されています。新規追加せず、既存データを確認してください。',STALE_REOPEN:'却下状態・版・通知が変更されています。最新の却下済み通知の「再承認」から確認し直してください。掲載削除済みの場合はband-restoreを使用してください。',INVALID_EVENT:'イベントの入力内容・日時・参加バンドを確認してください。',EVENT_NOT_FOUND:'イベントが見つかりません。',STALE_EVENT:'イベントが更新または削除されています。再読み込みして確認してください。',EVENT_DISABLED:'イベント登録は停止中です。',EVENT_CONFIGURATION:'イベントシートの接続設定を確認してください。',EVENT_SCHEMA_MISMATCH:'イベント公開シートの列が一致していません。', INVALID_READING:'ひらがなで入力してください。', PORTAL_DAILY_LIMIT:'本日の保存回数の上限です。', PORTAL_DISABLED:'本人登録は停止中です。', PORTAL_FORBIDDEN:'このバンドの編集権限がありません。', PORTAL_INVALID_REQUEST:'入力を確認してください。', PORTAL_BAND_LIMIT:'管理できるバンド数の上限です。', PORTAL_CONSENT_REQUIRED:'登録時の同意事項をご確認ください。画面を再読み込みして同意後に進んでください。', PORTAL_SESSION_EXPIRED:'ログインし直してください。', UPLOAD_DAILY_LIMIT:'本日の画像送信上限です。', UPLOAD_PENDING:'前回の画像保存を確認中です。運営へ連絡してください。', UPLOAD_CONFIGURATION:'画像保存先が設定されていません。', INVALID_IMAGE:'画像の容量・寸法を確認してください。', INVALID_PNG:'PNG画像を確認してください。', INVALID_YOUTUBE_URL: 'YouTube動画URLにhttpsの動画URLを入力してください。チャンネルURL・iframeコードは使用できません。', INVALID_IMPORT: 'JSONの項目名・文字列型・1〜20件の配列を確認し、修正して再実行してください。', STALE_OWNERSHIP:'所有者情報が更新されています。再読み込みして確認してください。', STALE_EDIT: '最新状態が変わったため保存していません。band-editから開き直してください。', INVALID_EDIT_TICKET: '編集画面の期限が切れたか無効です。band-editから開き直してください。', EDIT_UNAVAILABLE: 'この登録は編集できません。登録IDと削除状態を確認してください。', MISSING_BAND_NAME: '活動名は空欄にできません。', INVALID_EDIT: '編集内容の文字数・項目を確認してください。', ANSWER_TOO_LONG: '登録全体の文字数上限を超えるため保存していません。', NOT_FOUND: '登録IDが見つかりません。管理人がband-infoで確認してください。', FORM_RESPONSE_READ_FAILED: '元フォームの回答を読み取れません。管理人がフォームの回答とGAS実行アカウントの権限を確認してください。', STALE_VOTE: '以前の投票リクエストです。最新の通知で現在の投票先を確認し、変更したい場合だけ再操作してください。', INVALID_DELETE_CONFIRMATION: '削除・復元・再審査の確認が期限切れ、または無効です。対応するコマンドから確認画面を開き直してください。', STALE_DELETE: '登録が更新されています。band-infoで現在の状態を確認し、削除する場合はband-deleteを再実行してください。', STALE_RESTORE: '登録が更新されています。band-infoで削除状態を確認し、復元する場合はband-restoreを再実行してください。', ROLE_REQUIRED: '運営ロールが必要です。管理人またはモデレーターロールを確認してください。', ADMIN_REQUIRED: '管理人専用の操作です。管理人に実行を依頼してください。', WRONG_DESTINATION: '操作チャンネルが設定と一致しません。通知チャンネルと管理人用チャンネルの設定を確認してください。', INTEGRATION_DISABLED: 'GAS連携が停止しています。管理人がENABLEDを確認してください。', INVALID_SIGNATURE: '署名を検証できません。管理人がGASとWorkerのGAS_HMAC_SECRETを一致させてください。', INVALID_ENVELOPE: 'リクエストの形式または有効期限が無効です。GASとWorkerの配置を確認して再操作してください。', REPLAY: '処理済みのリクエストです。現在の状態を確認してDiscordから再操作してください。' };
     var editCode = error && Object.prototype.hasOwnProperty.call(editErrors, error.message) ? error.message : '';
     result = { ok: false, retryable: busy, code: busy ? 'BUSY_RETRY' : editCode || 'OPERATION_REJECTED', message: busy ? '別の操作を処理中です。完了後に通知の状態を確認してください。' : editCode ? editErrors[editCode] : '操作を確定できません。最新版・設定・審査状態を確認してください。' };
     var kind = error && ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError'].includes(error.name) ? error.name : 'Error';
@@ -846,4 +849,26 @@ function managementCommand_(input,cfg,store,service,upload){
     return {ok:true,flush:false,message:'イベント一覧：'+events.length+'件（'+listed.page+'/'+listed.pages+'）\n'+listed.items.map(function(event){return '\n'+clean(event.title)+' / '+event.place+'\nID: '+event.id+' / 版: '+event.revision+'\n'+new Date(event.startsAt).toISOString()+'（UTC）';}).join('\n')};
   }
   throw new Error('PORTAL_INVALID_REQUEST');
+}
+
+
+// Signed Discord registration uses ownership checks, never management-role privileges.
+function userEventOperation_(input,cfg,store){
+ if(input.guildId!==cfg.DISCORD_GUILD_ID||input.channelId!==cfg.DISCORD_EVENT_CHANNEL_ID)throw Error('WRONG_DESTINATION');
+ if(input.actorRole!=='user'||!/^\d{10,25}$/.test(input.actorId||'')||!/^\d{10,25}$/.test(input.interactionId||''))throw Error('USER_EVENT_FORBIDDEN');
+ if(cfg.EVENTS_ENABLED!=='true')throw Error('EVENT_DISABLED');
+ var owned=store.all().filter(function(record){return record.status!=='deleted'&&(record.ownerUserIds||[]).includes(input.actorId);});
+ if(!owned.length)throw Error('NO_OWNED_BAND');
+ if(input.kind==='user_event_start'){
+  if(!Number.isSafeInteger(input.placeIndex)||input.placeIndex<0||input.placeIndex>3||!Number.isSafeInteger(input.page)||input.page<1)throw Error('INVALID_EVENT');
+  var total=Math.max(1,Math.ceil(owned.length/25)),page=Math.min(input.page,total),expires=Math.floor(Date.now()/1000)+900;
+  return {ok:true,flush:false,message:'ライブ予定を登録するバンドを選択してください（'+page+'/'+total+'）。日時は日本時間です。画面の有効期限は15分です。',components:[{type:1,components:[{type:3,custom_id:'live:pick:'+input.placeIndex+':'+input.actorId+':'+expires,placeholder:'自分に紐づくバンドを選択',min_values:1,max_values:1,options:owned.slice((page-1)*25,page*25).map(function(record){return {label:String((record.approvedSnapshot||record.snapshot)['活動名']).slice(0,100),value:record.id,description:'ID: '+record.id};})}]}]};
+ }
+ if(!Number.isSafeInteger(input.expires)||input.expires*1000<Date.now()||input.expires*1000>Date.now()+16*60000)throw Error('USER_EVENT_EXPIRED');
+ var band=owned.find(function(record){return record.id===input.bandId;});
+ if(!band)throw Error('USER_EVENT_FORBIDDEN');
+ var book=SpreadsheetApp.openById(cfg.REVIEW_SPREADSHEET_ID),name=(band.approvedSnapshot||band.snapshot)['活動名'];
+ var event=Object.assign({},input.event,{id:'',ownerBandId:band.id,participants:[{bandId:band.id,name:name}]});
+ var result=managementEvents_({kind:'portal_event_save',actorId:input.actorId,portalAdmin:false,requestId:input.requestId,event:event},cfg,book,store);
+ return {ok:true,flush:false,message:'ライブ予定を登録しました。イベントカレンダーに反映されます。\nイベント名: '+result.event.title+'\n登録元: '+name+'\nID: '+result.event.id+'\nサブタイトルや参加バンドの追加・変更はWeb登録画面から行えます。',components:[]};
 }

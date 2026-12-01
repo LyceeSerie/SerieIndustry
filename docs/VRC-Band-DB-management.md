@@ -98,3 +98,4 @@ mainへマージすると既存のDeploy Discord integrationがGAS・Workerを�
 ## 検証
 
 サイト・通知・審査・登録の277テスト、CI／workerdの10テスト、16コマンドのschema検証、GASとWorkerのdry-runが成功。新コマンドは署名済みDiscordリクエストから実際のGASコードまで通すテストで、承認待ち・版競合・重複送信・画像保存・イベント公開／削除・所有権・権限制限を確認した。本番のDiscord API・Drive・シートへの変更は未実施。
+`/live-add` は一般利用者も使用できる本人用のライブ予定登録コマンドです。管理チャンネルではなく専用チャンネル1577166092034379797で使用します。[利用・設定手順](VRC-Band-DB-discord-live-events.md)を参照してください。

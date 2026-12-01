@@ -1,3 +1,4 @@
+import { liveAddCommand } from '../worker/src/user-events.mjs'
 import { managementCommands } from '../worker/src/management.mjs'
 export const commands = ['band-info', 'band-delete', 'band-restore', 'band-edit'].map(name => ({
   type: 1, name,
@@ -15,7 +16,7 @@ commands.push({type:1,name:'band-owner',description:'【管理人専用】バン
 
 commands.push({type:1,name:'band-reopen',description:'【管理人専用】却下を取り消し、承認待ち通知を再送します（確認あり）',default_member_permissions:null,options:[{type:3,name:'id',description:'却下済みの登録ID',required:true,min_length:36,max_length:36}]})
 
-commands.push(...managementCommands)
+commands.push(...managementCommands,liveAddCommand)
 
 export async function registerCommands(config, fetchImpl = fetch, log = console.log, wait = ms => new Promise(resolve => setTimeout(resolve,ms))) {
   const headers = { Authorization: 'Bot ' + config.token, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/LyceeSerie/SerieIndustry, 1.0.0)' }

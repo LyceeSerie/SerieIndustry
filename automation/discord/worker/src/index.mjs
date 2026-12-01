@@ -1,5 +1,6 @@
 import { managementCommandNames, parseManagementCommand, prepareManagementCommand, managementRequestId } from './management.mjs'
 import { forwardUpload } from './gas-transport.mjs'
+import { isUserEvent, userEventAction } from './user-events.mjs'
 const enc = new TextEncoder()
 const MAX_BODY = 65536
 const snowflake = value => typeof value === 'string' && /^\d{10,25}$/.test(value)
@@ -96,6 +97,9 @@ async function finish(interaction, command, env, fetchImpl) {
   let replyEmbeds = []
   let replyFile = null
   const errors = {
+    NO_OWNED_BAND:'このアカウントに紐づくバンドがありません。バンドを登録するか、運営に編集権の移譲を依頼してください。',
+    USER_EVENT_EXPIRED:'入力画面の期限が切れています。/live-add から開き直してください。',
+    USER_EVENT_FORBIDDEN:'このバンドの登録権限がありません。現在の所有者を確認してください。',
     INVALID_EVENT:'イベント名・形態・開始終了日時・参加バンド・場所リンクを確認してください。',
     EVENT_NOT_FOUND:'イベントIDが見つかりません。event-listで確認してください。',
     STALE_EVENT:'イベントが更新または削除されています。event-infoで最新のJSONと版を取得してください。',
@@ -196,7 +200,7 @@ async function finish(interaction, command, env, fetchImpl) {
             if (snowflake(detail.currentMessageId)) message += '\n現在の通知：https://discord.com/channels/' + env.DISCORD_GUILD_ID + '/' + env.DISCORD_CHANNEL_ID + '/' + detail.currentMessageId
           }
         }
-        if (data.ok && ['admin_preview', 'admin_restore_preview', 'admin_reopen_preview', 'admin_edit_start', 'admin_edit_field'].includes(command.kind) && Array.isArray(data.components)) replyComponents = data.components
+        if (data.ok && ['user_event_start','admin_preview', 'admin_restore_preview', 'admin_reopen_preview', 'admin_edit_start', 'admin_edit_field'].includes(command.kind) && Array.isArray(data.components)) replyComponents = data.components
         if (data.ok && command.kind === 'admin_edit_field' && Array.isArray(data.embeds)) replyEmbeds = data.embeds
         break
       } catch (error) {
@@ -270,6 +274,15 @@ export async function handleRequest(request, env, ctx, fetchImpl = fetch) {
     return ephemeral('[' + reason + ']\n' + message)
   }
   const adminRoleHint = (env.ADMIN_ROLE_IDS || '').split(',').map(s => s.trim()).filter(snowflake).map(role => `<@&${role}>（ID: ${role}）`).join(' / ')
+  if (isUserEvent(interaction)) {
+    try {
+      const action=userEventAction(interaction,env)
+      if(action.modal)return response(action.modal)
+      const command={...action,actorRole:'user',actorId:interaction.member.user.id,interactionId:interaction.id,guildId:interaction.guild_id,channelId:interaction.channel_id,requestId:await managementRequestId(interaction.id,'user-event')}
+      ctx.waitUntil(finish(interaction,command,env,fetchImpl))
+      return response({type:5,data:{flags:64}})
+    } catch(error){return ephemeral(error.message)}
+  }
   if (!actorRole) return denyAccess('OPERATOR_ROLE_REQUIRED', '運営ロールを確認できませんでした。管理人コマンドに必要なロール：' + adminRoleHint + '\n同じ名前の別ロールやDiscordの「管理者」権限だけでは、このロールの代わりにはなりません。ロール付与直後ならコマンドを新しく実行してください。')
   let action
   if (interaction.type === 2) {

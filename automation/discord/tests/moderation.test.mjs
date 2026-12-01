@@ -208,7 +208,7 @@ test('guild command registration verifies bot identity, upserts only named comma
     requests.push({ url, options })
     return options.method === 'GET' ? Response.json({ id: config.applicationId, bot: true }) : Response.json({ id: '333333333333333333', name: JSON.parse(options.body).name })
   }, line => logs.push(line))
-  const expectedNames=['band-info','band-delete','band-restore','band-edit','band-add','band-owner','band-reopen','band-list','band-users','band-export','band-save','band-upload','event-list','event-info','event-save','event-delete']
+  const expectedNames=['band-info','band-delete','band-restore','band-edit','band-add','band-owner','band-reopen','band-list','band-users','band-export','band-save','band-upload','event-list','event-info','event-save','event-delete','live-add']
   assert.deepEqual(requests.map(item => item.options.method), ['GET', ...expectedNames.map(()=> 'POST')])
   assert.deepEqual(requests.slice(1).map(item => JSON.parse(item.options.body).name), expectedNames)
   assert.deepEqual(JSON.parse(requests[1].options.body).options.map(option => [option.name, option.required]), [['id', false], ['name', false], ['page', false]])

@@ -925,3 +925,7 @@ src/image-display.mjsは認識済みDrive thumbnail URLのszだけを変更す�
 バンド詳細の最終更新表示と同じ行の右側に小さな「共有」ボタンを表示する。各バンドのアー写をOGPで参照し、クリック時は通常のバンド画面へ自動遷移する共有専用URLをコピーする。実装・URL仕様はVRC-Band-DB-seo.mdを参照。
 
 バンド詳細の最終更新と共有ボタンは、共通テーマの--db-profile-meta-height（28px）・--db-profile-meta-font-size（12px）に揃え、同じ行で上下中央に配置する。
+
+### Discordでの本人用ライブ予定登録
+チャンネル1577166092034379797の/live-addで、本人に紐づくバンドを選択してライブ予定を登録できる。ロール制限はなく、所有権・指定チャンネル・Discord署名をWorkerとGASで検証する。保存先はWeb登録と共通。仕様・反映手順は[VRC-Band-DB-discord-live-events.md](VRC-Band-DB-discord-live-events.md)を参照。
+日本時間の変換・初期日時・形態はsrc/event-input.mjsへ切り出し、band-events.mjsから既存の関数を再公開する。Discordのコマンド登録や通知プログラムから利用する際にCSV解析用ライブラリを必要としない構成とする。
