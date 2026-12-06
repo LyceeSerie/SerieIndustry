@@ -56,15 +56,17 @@ onBeforeUnmount(() => {
 <template>
   <div class="layout">
     <main class="main-content">
-      <router-link to="/" class="logo-link">
-        <img src="/logo.png" class="logo" />
-      </router-link>
-      <div ref="titleRef" class="page-title">{{ pageName }}</div>
+      <header class="site-header">
+        <router-link to="/" class="logo-link">
+          <img src="/logo.png" class="logo" alt="Serie Industry" />
+        </router-link>
+        <div ref="titleRef" class="page-title">{{ pageName }}</div>
+        <SideMenu />
+      </header>
       <div class="page-content" :style="{ marginLeft: leftMargin }">
         <router-view />
       </div>
     </main>
-    <SideMenu />
   </div>
 </template>
 
@@ -85,6 +87,10 @@ onBeforeUnmount(() => {
   justify-content: flex-start;
   align-items: center;
   background-color: #fff;
+}
+
+.site-header {
+  display: contents;
 }
 
 .logo-link {
@@ -126,14 +132,6 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 
-SideMenu {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 200px;
-  height: 100%;
-}
-
 /* スマホ用: 幅 768px 以下 */
 @media (max-width: 768px) {
   .layout {
@@ -143,23 +141,56 @@ SideMenu {
   .main-content {
     flex-direction: column;
     justify-content: flex-start;
-    align-items: center;
-    align-items: flex-start;
+    align-items: stretch;
     position: relative;
     min-height: 0;
     overflow: hidden;
   }
 
-  .page-title {
+  .site-header {
     position: relative;
-    left: auto;
-    top: 30px;
-    transform: none;
-    margin: 16px 0;
-    font-size: 2em;
-    text-align: center;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 6em minmax(0, 1fr) 6em;
+    align-items: center;
+    flex: 0 0 8em;
+    box-sizing: border-box;
     width: 100%;
-    flex-shrink: 0;
+    height: 8em;
+    padding: 1em;
+    background: #fff;
+  }
+
+  .logo-link {
+    position: static;
+    z-index: auto;
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    width: 6em;
+    height: 6em;
+  }
+
+  .logo {
+    display: block;
+    max-width: 100%;
+    height: 6em;
+    object-fit: contain;
+  }
+
+  .page-title {
+    position: static;
+    left: auto;
+    top: auto;
+    transform: none;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+    overflow: hidden;
+    font-size: clamp(1rem, 5vw, 2em);
+    text-align: center;
+    text-overflow: ellipsis;
+    z-index: auto;
   }
 
   .page-content {
@@ -171,11 +202,5 @@ SideMenu {
     flex: 1;
   }
 
-  SideMenu {
-    position: relative;
-    width: 100%;
-    height: auto;
-    order: 1;
-  }
 }
 </style>
