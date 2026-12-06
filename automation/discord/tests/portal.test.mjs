@@ -628,3 +628,21 @@ test('cached management reads never authorize writes after the real admin role i
   assert.equal((await (await handlePortal(request('/api/me?mode=admin',user),config,{},'',fetcher)).json()).role,'user')
   assert.equal(roleCalls,3)
 })
+
+
+test('registration suggestions expose only approved public tag fields, never other pending data or ownership metadata',async()=>{
+ const {h,call,session}=backend();await session()
+ h.context.onBandFormSubmit({source:h.form,response:h.setResponse('public-tag','公開バンド')})
+ h.context.onBandFormSubmit({source:h.form,response:h.setResponse('private-tag','PRIVATE_NAME_SENTINEL')})
+ const store=h.context.repository_(h.context.settings_())
+ const published=store.all().find(record=>record.snapshot['活動名']==='公開バンド')
+ published.approvedSnapshot={...published.snapshot,'サブジャンル':'公開ジャンル','属性':'公開属性','募集パート':'ドラム','バンドメンバー':'ギター | 公開名','秘密':'PRIVATE_SECRET_SENTINEL'}
+ published.snapshot['サブジャンル']='PRIVATE_PENDING_SENTINEL';published.ownerUserIds=['PRIVATE_OWNER_SENTINEL'];store.save(published)
+ const pending=store.all().find(record=>record.snapshot['活動名']==='PRIVATE_NAME_SENTINEL');pending.snapshot['属性']='PRIVATE_TAG_SENTINEL';store.save(pending)
+ const data=await call({})
+ assert.equal(data.records.length,0)
+ assert.equal(data.suggestionBands.length,1)
+ assert.equal(data.suggestionBands[0]['サブジャンル'],'公開ジャンル')
+ assert.deepEqual(Object.keys(data.suggestionBands[0]).sort(),['サブジャンル','属性','募集パート','バンドメンバー'].sort())
+ assert.doesNotMatch(JSON.stringify(data.suggestionBands),/PRIVATE_/)
+})

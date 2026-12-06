@@ -188,7 +188,7 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
       const managed=role==='admin'
       const canManage=personal?user.canManage===true:managed
       const data=await portalGas(env,{...base,portalAdmin:managed,kind:'portal_list'},fetchImpl)
-      const response=json({ok:true,userId:user.uid,role:managed?'admin':'user',canManage,csrf:user.csrf,records:data.records,eventsEnabled:data.eventsEnabled===true,...(managed?{users:data.users||[]}:{}),consentRequired:data.consentRequired===true,termsVersion:data.termsVersion,limits:IMAGE_LIMITS})
+      const response=json({ok:true,userId:user.uid,role:managed?'admin':'user',canManage,csrf:user.csrf,records:data.records,suggestionBands:data.suggestionBands||[],eventsEnabled:data.eventsEnabled===true,...(managed?{users:data.users||[]}:{}),consentRequired:data.consentRequired===true,termsVersion:data.termsVersion,limits:IMAGE_LIMITS})
       if(!personal)response.headers.append('Set-Cookie',cookie('__Host-vbd_session',await seal({...user,canManage},env.PORTAL_SESSION_SECRET,'session'),Math.max(0,Math.floor((user.exp-Date.now())/1000))))
       return response
     }

@@ -14,6 +14,16 @@ async function bundledModule(path) {
 const drafts = await bundledModule('../src/registration/drafts.ts')
 const { sections, editor } = await bundledModule('../src/registration/schema.ts')
 
+test('dynamic tag choices load as selected checkboxes and deselect without retaining a hidden free-text duplicate',()=>{
+ const draft=drafts.makeDraft({'活動名':'候補テスト','サブジャンル':'ポストロック, 自由入力','属性':'独自属性'},{},{'サブジャンル':['ポストロック'],'属性':['独自属性']})
+ assert.deepEqual(draft.tags['サブジャンル'],['ポストロック'])
+ assert.deepEqual(draft.extras['サブジャンル'],['自由入力'])
+ assert.deepEqual(draft.tags['属性'],['独自属性'])
+ assert.deepEqual(draft.extras['属性'],[])
+ draft.tags['サブジャンル']=[]
+ assert.equal(drafts.serializeDraft(draft)['サブジャンル'],'自由入力')
+})
+
 test('explicit form groups cover all fields exactly once including the adjacent logo placement control', () => {
   const fields = [...sections.flatMap(section => section.fields), 'ロゴ配置位置']
   assert.equal(new Set(fields).size, fields.length)

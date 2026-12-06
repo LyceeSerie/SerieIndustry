@@ -36,6 +36,7 @@ export type PortalUser = {
     displayName: string;
 };
 export type Me = {
+    suggestionBands?: Band[];
     eventsEnabled?: boolean;
     users?: PortalUser[];
     role?: string;

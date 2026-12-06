@@ -9,6 +9,9 @@ import { editor as C, readingKey, namedKeys, imageKeys, labels, sections } from 
 import terms from 'virtual:registration-terms';
 import LiveEventEditor from '../components/LiveEventEditor.vue';
 import BandImage from '../components/BandImage.vue';
+import SuggestionInput from '../components/SuggestionInput.vue';
+import { registrationSuggestions } from '../registration/suggestions.mjs';
+import defaultMemberParts from '../config/member-parts.json';
 import { bandAvatar } from '../band-avatar';
 import BandVisual from '../components/BandVisual.vue';
 import BandVideo from '../components/BandVideo.vue';
@@ -30,6 +33,9 @@ function openPreviewEditor() {
     void load();
 }
 const drafts = ref<Draft[]>([]);
+const fieldChoices = ref<Record<string,string[]>>({...C.defaults});
+const partChoices = ref<string[]>([...defaultMemberParts,...(C.defaults['募集パート']||[])]);
+function makeFormDraft(band:Band,meta:Partial<Draft>={}){return makeDraft(band,meta,fieldChoices.value)}
 const active = ref(0);
 const admin = ref(false);
 const loaded = ref(false);
@@ -103,6 +109,9 @@ async function load() {
     try {
         const data: Me = await api('/api/me?mode=' + requestedMode.value);
         csrf.value = data.csrf;
+        const suggestions=registrationSuggestions([...(data.suggestionBands||[]),...data.records.map(record=>record.band)]);
+        fieldChoices.value={...C.defaults,...suggestions.choices,'属性':[...new Set([...(C.defaults['属性']||[]),...(suggestions.choices['属性']||[])])]};
+        partChoices.value=[...new Set([...defaultMemberParts,...(C.defaults['募集パート']||[]),...suggestions.parts])];
         limits.value = data.limits;
         eventsEnabled.value = local || data.eventsEnabled === true;
         admin.value = data.role === 'admin';
@@ -111,7 +120,7 @@ async function load() {
         registeredUsers.value = data.users || [];
         serverVersion = data.termsVersion || terms.version;
         consentRequired.value = data.consentRequired === true;
-        drafts.value = data.records.length ? data.records.map(record => makeDraft(record.band, record)) : [makeDraft({})];
+        drafts.value = data.records.length ? data.records.map(record => makeFormDraft(record.band, record)) : [makeFormDraft({})];
         drafts.value.forEach(draft => baselines.set(draft, draftText(draft)));
         active.value = 0;
         ownerInput.value = '';
@@ -219,7 +228,7 @@ const videoId = computed(() => C.videoId(current.value?.band['YouTube動画URL']
 function addBand() {
     if (busy.value)
         return;
-    const blank = drafts.value.findIndex(draft => !draft.id && draftText(draft) === draftText(makeDraft({})));
+    const blank = drafts.value.findIndex(draft => !draft.id && draftText(draft) === draftText(makeFormDraft({})));
     if (blank >= 0) {
         active.value = blank;
         message('未入力の新規バンドを表示しました。');
@@ -227,7 +236,7 @@ function addBand() {
     }
     if (!admin.value && drafts.value.length >= 10)
         return;
-    drafts.value.push(makeDraft({}));
+    drafts.value.push(makeFormDraft({}));
     active.value = drafts.value.length - 1;
 }
 function removeFromList(draft: Draft) {
@@ -237,7 +246,7 @@ function removeFromList(draft: Draft) {
     const selected = current.value;
     drafts.value.splice(index, 1);
     if (!drafts.value.length) {
-        drafts.value.push(makeDraft({}));
+        drafts.value.push(makeFormDraft({}));
         baselines.set(drafts.value[0]!, draftText(drafts.value[0]!));
     }
     const retained = selected && drafts.value.indexOf(selected);
@@ -248,7 +257,7 @@ function removeUnsaved(draft: Draft) {
     draftMenu.value = null;
     if (busy.value || draft.id)
         return;
-    if (draftText(draft) !== draftText(makeDraft({})) && !confirm(`未登録の「${draft.band['活動名'] || '新規バンド'}」を削除しますか？入力内容は失われます。`))
+    if (draftText(draft) !== draftText(makeFormDraft({})) && !confirm(`未登録の「${draft.band['活動名'] || '新規バンド'}」を削除しますか？入力内容は失われます。`))
         return;
     removeFromList(draft);
     message('未登録のバンドを一覧から削除しました。');
@@ -279,7 +288,7 @@ async function importBands(event: Event) {
     try {
         if (file.size > 65536)
             throw Error('64KiB以内のJSONを選んでください。');
-        const added = C.parseImport(await file.text()).map(band => makeDraft(band));
+        const added = C.parseImport(await file.text()).map(band => makeFormDraft(band));
         const start = drafts.value.length;
         drafts.value.push(...added);
         active.value = start;
@@ -410,16 +419,16 @@ onUnmounted(() => {
               <label :for="`field-${key}`">{{ labels[key]||key }} <span v-if="requiredFields.includes(key)" class="required" aria-hidden="true">*</span><span v-if="fieldWarning(key)" :id="`warning-${key}`" class="input-warning" role="status">{{ fieldWarning(key) }}</span></label>
               <template v-if="key==='バンドメンバー'">
                 <fieldset v-for="(member,index) in current.members" :key="index" class="member"><legend>メンバー {{ index+1 }}</legend>
-                  <label>パート<input v-model="member.part" maxlength="1000"></label><label>名前 <span class="required">*</span><input v-model="member.name" required maxlength="1000"></label><label>XのID・プロフィールURL<input v-model="member.account" maxlength="1000"></label><button type="button" @click="current.members.splice(index,1)">{{ t('common.remove') }}</button>
+                  <SuggestionInput v-model="member.part" :options="partChoices" label="パート"/><label>名前 <span class="required">*</span><input v-model="member.name" required maxlength="1000"></label><label>XのID・プロフィールURL<input v-model="member.account" maxlength="1000"></label><button type="button" @click="current.members.splice(index,1)">{{ t('common.remove') }}</button>
                 </fieldset><button type="button" @click="current.members.push({part:'',name:'',account:''})">＋ メンバー追加</button>
               </template>
               <template v-else-if="C.multiple.includes(key)||key==='サブジャンル'">
-                <div v-if="C.defaults[key]" class="checks" role="group" :aria-label="labels[key]||key" :aria-required="requiredFields.includes(key)"><label v-for="choice in C.defaults[key]" :key="choice"><input v-model="current.tags[key]" type="checkbox" :value="choice">{{ choice }}</label></div>
-                <div v-for="(_item,index) in current.extras[key]" :key="index" class="item-row"><label>{{ key }} {{ index+1 }}<input v-model="current.extras[key]![index]" maxlength="1000"></label><button type="button" @click="current.extras[key]!.splice(index,1)">{{ t('common.remove') }}</button></div>
+                <div v-if="fieldChoices[key]" class="checks" role="group" :aria-label="labels[key]||key" :aria-required="requiredFields.includes(key)"><label v-for="choice in fieldChoices[key]" :key="choice"><input v-model="current.tags[key]" type="checkbox" :value="choice">{{ choice }}</label></div>
+                <div v-for="(_item,index) in current.extras[key]" :key="index" class="item-row"><SuggestionInput v-if="key==='募集パート'" v-model="current.extras[key]![index]!" :options="partChoices" :label="`${key} ${index+1}`"/><label v-else>{{ key }} {{ index+1 }}<input v-model="current.extras[key]![index]" maxlength="1000"></label><button type="button" @click="current.extras[key]!.splice(index,1)">{{ t('common.remove') }}</button></div>
                 <button v-if="key==='サブジャンル'||C.otherAllowed.includes(key)" type="button" @click="current.extras[key]!.push('')">{{ key==='募集パート'?'＋ 募集パート（自由入力）':`＋ ${key}を追加` }}</button>
                 <p v-if="C.multiple.includes(key)" class="hint">複数選択できます。</p>
               </template>
-              <select v-else-if="C.defaults[key]" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)"><option value="">未設定</option><option v-for="choice in C.defaults[key]" :key="choice">{{ choice }}</option><option v-if="current.band[key]&&!C.defaults[key]!.includes(current.band[key]!)" :value="current.band[key]">{{ current.band[key] }}（既存値）</option></select>
+              <select v-else-if="fieldChoices[key]" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)"><option value="">未設定</option><option v-for="choice in fieldChoices[key]" :key="choice">{{ choice }}</option><option v-if="current.band[key]&&!fieldChoices[key]!.includes(current.band[key]!)" :value="current.band[key]">{{ current.band[key] }}（既存値）</option></select>
               <div v-else-if="namedKeys.includes(key)" class="named-link"><label>タイトル<input v-model="current.links[key]!.title" maxlength="1000" :aria-label="`${key} タイトル`"></label><label>{{ t('labels.links') }}<input v-model="current.links[key]!.url" type="text" inputmode="url" maxlength="3000" placeholder="https://" :aria-label="`${key} リンク`"></label></div>
               <textarea v-else-if="key==='コメント'" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000"/>
               <input v-else :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000" :aria-describedby="fieldWarning(key)?`warning-${key}`:undefined">
@@ -445,6 +454,8 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.item-row :deep(.suggestion-input){flex:1}
+
 .registration-brand-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}.registration-brand-row h1{margin:0}.registration-brand-link{display:block;flex-shrink:0;margin-right:-32px}@media(max-width:760px){.registration-brand-link{margin-right:-20px}}@media(max-width:400px){.registration-brand-link{margin-right:-16px}}.registration-brand-link:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:5px;border-radius:var(--db-radius-small)}
 .editor-title-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px;margin:16px 0}.editor-title-row h2{margin:0}.editor-title-row .required-note{margin:0;font-size:12px;white-space:nowrap}.header-account-area{margin-top:20px;padding-top:16px;border-top:1px solid var(--db-border-divider)}.header-account-actions{display:flex;align-items:center;justify-content:space-between;gap:16px}.header-account-area .discord-announcement{margin:0 0 12px;color:var(--db-text-secondary);font-size:13px;line-height:1.7}.registration header .account-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:112px;padding:9px 14px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);background:var(--db-surface-white);color:var(--db-text);text-decoration:none;font-size:14px;line-height:24px;white-space:nowrap}.registration header .discord-action{background:var(--db-discord-background);border-color:var(--db-discord-border);color:var(--db-discord-text)}.registration header .discord-action:hover{background:var(--db-discord-hover)}.registration header .logout-action{background:var(--db-logout-background);border-color:var(--db-logout-border);color:var(--db-logout-text)}.registration header .logout-action:hover:not(:disabled){background:var(--db-logout-hover)}.account-action:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:3px}.logout-action{flex-shrink:0;margin-left:auto}.privacy-link a{color:var(--db-link);text-decoration:underline;text-underline-offset:3px}
 

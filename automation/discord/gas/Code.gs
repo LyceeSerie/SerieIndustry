@@ -787,7 +787,28 @@ function managementUpload_(input,cfg,book,upload){
   return {ok:true,url:imageUrl};
 }
 
-function managementBandList_(input,cfg,store,book){return Object.assign({ok:true,eventsEnabled:cfg.EVENTS_ENABLED==='true',records:store.all().filter(function(record){return record.status!=='deleted'&&(input.portalAdmin===true||(record.ownerUserIds||[]).includes(input.actorId));}).map(function(record){return Object.assign({id:record.id,revision:record.revision,status:record.status,band:BandReview.snapshot(BandReview.fields.map(function(key){return {title:key,value:record.snapshot[key]||''};}))},input.portalAdmin===true?{ownerUserIds:record.ownerUserIds||[],ownershipVersion:record.ownershipVersion||0,ownershipAudit:(record.ownershipAudit||[]).slice(-5),registrationSource:BandReview.registrationSource(record),ownershipType:record.ownershipType||((record.ownerUserIds||[]).length?'user':record.source==='admin'?'admin':'unassigned')}:{});})},input.portalAdmin===true?{users:managementUsers_(book)}:{});}
+// Suggestions are public field values only; do not expose other users' pending snapshots.
+function publicRegistrationSuggestionBands_(records){
+ return records.filter(function(record){return record.status!=='deleted'&&record.approvedSnapshot;}).map(function(record){
+  var band={};
+  ['サブジャンル','属性','募集パート','バンドメンバー'].forEach(function(key){band[key]=record.approvedSnapshot[key]||'';});
+  return band;
+ });
+}
+function managementBandList_(input,cfg,store,book){
+ var records=store.all(),managed=input.portalAdmin===true;
+ var result={ok:true,eventsEnabled:cfg.EVENTS_ENABLED==='true',suggestionBands:publicRegistrationSuggestionBands_(records)};
+ result.records=records.filter(function(record){return record.status!=='deleted'&&(managed||(record.ownerUserIds||[]).includes(input.actorId));}).map(function(record){
+  var item={id:record.id,revision:record.revision,status:record.status,band:BandReview.snapshot(BandReview.fields.map(function(key){return {title:key,value:record.snapshot[key]||''};}))};
+  if(managed)Object.assign(item,{
+   ownerUserIds:record.ownerUserIds||[],ownershipVersion:record.ownershipVersion||0,ownershipAudit:(record.ownershipAudit||[]).slice(-5),
+   registrationSource:BandReview.registrationSource(record),ownershipType:record.ownershipType||((record.ownerUserIds||[]).length?'user':record.source==='admin'?'admin':'unassigned')
+  });
+  return item;
+ });
+ if(managed)result.users=managementUsers_(book);
+ return result;
+}
 
 // Transport-neutral management services. The web session and signed Discord interaction
 // are authenticated separately before reaching these operations.

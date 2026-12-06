@@ -2,7 +2,7 @@ import { editor as C, namedKeys } from './schema'
 import { splitNamedLink, joinNamedLink } from '../band-media.mjs'
 import type { Band, Draft } from './types'
 
-export function makeDraft(band: Band, meta: Partial<Draft> = {}): Draft {
+export function makeDraft(band: Band, meta: Partial<Draft> = {}, suggestedChoices:Record<string,string[]> = {}): Draft {
   const full = { ...C.blank(), ...band }
   const tags: Draft['tags'] = {}
   const extras: Draft['extras'] = {}
@@ -10,7 +10,7 @@ export function makeDraft(band: Band, meta: Partial<Draft> = {}): Draft {
 
   for (const key of [...C.multiple, 'サブジャンル']) {
     const values = C.tagItems(full[key] || '', key)
-    const choices = C.defaults[key] || []
+    const choices = suggestedChoices[key] || C.defaults[key] || []
     tags[key] = values.filter(value => choices.includes(value))
     extras[key] = values.filter(value => !choices.includes(value))
   }
