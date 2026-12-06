@@ -1,6 +1,6 @@
 <!-- Menu.vue -->
 <template>
-  <aside class="side-menu" :class="{ open: menuOpen }">
+  <aside class="side-menu" :class="{ open: menuOpen, 'desktop-on-mobile': desktopOnMobile }">
     <button
       class="menu-toggle"
       type="button"
@@ -14,8 +14,6 @@
         <path v-else d="M4 6h16M4 12h16M4 18h16" />
       </svg>
     </button>
-
-    <button v-if="menuOpen" class="menu-scrim" type="button" aria-label="メニューを閉じる" @click="closeMenu" />
 
     <nav id="site-navigation" class="menu-panel" aria-label="サイトメニュー">
       <ul>
@@ -32,9 +30,15 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+
+withDefaults(defineProps<{ desktopOnMobile?: boolean }>(), {
+  desktopOnMobile: false
+})
 
 const menuOpen = ref(false)
+const route = useRoute()
 const closeMenu = () => { menuOpen.value = false }
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') closeMenu()
@@ -42,6 +46,7 @@ const handleKeydown = (event: KeyboardEvent) => {
 
 onMounted(() => window.addEventListener('keydown', handleKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
+watch(() => route.fullPath, closeMenu)
 </script>
 
 <style scoped>
@@ -55,8 +60,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
   box-sizing: border-box;
 }
 
-.menu-toggle,
-.menu-scrim {
+.menu-toggle {
   display: none;
 }
 
@@ -119,52 +123,42 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
     outline-offset: 3px;
   }
 
-  .menu-scrim {
+  .menu-panel {
     position: fixed;
     inset: 0;
-    z-index: 0;
-    display: block;
+    z-index: 1;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100vw;
     height: 100vh;
     height: 100dvh;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .menu-panel {
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    z-index: 1;
-    box-sizing: border-box;
-    width: min(280px, calc(100vw - 2em));
-    max-height: calc(100dvh - 8em);
-    padding: 10px;
+    max-height: none;
+    padding: 8em 2em 2em;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 0;
     border-radius: 0;
     background: #fff;
     box-shadow: none;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(-8px);
     pointer-events: none;
-    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+    transition: opacity 0.2s ease, visibility 0.2s;
   }
 
   .side-menu.open .menu-panel {
     opacity: 1;
     visibility: visible;
-    transform: translateY(0);
     pointer-events: auto;
   }
 
   .menu-panel ul {
-    margin: 0;
-    text-align: left;
-    font-size: 1.1rem;
+    width: min(100%, 360px);
+    margin: auto;
+    text-align: center;
+    font-size: clamp(1.25rem, 3vh, 1.75rem);
   }
 
   .menu-panel li {
@@ -173,14 +167,61 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown))
 
   .menu-panel a {
     display: block;
-    padding: 14px 16px;
-    border-radius: 8px;
+    padding: 12px 16px;
+    border-radius: 0;
   }
 
   .menu-panel a:hover,
   .menu-panel a:focus-visible,
   .menu-panel a.router-link-active {
     background: #eee;
+  }
+
+  .side-menu.desktop-on-mobile {
+    position: absolute;
+    top: 0;
+    right: 0;
+    justify-self: auto;
+    width: 200px;
+    height: 100vh;
+    height: 100dvh;
+    padding: 2%;
+  }
+
+  .desktop-on-mobile .menu-toggle {
+    display: none;
+  }
+
+  .desktop-on-mobile .menu-panel {
+    position: static;
+    inset: auto;
+    display: block;
+    width: auto;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .desktop-on-mobile .menu-panel ul {
+    margin: 1em 0;
+    text-align: right;
+    font-size: large;
+  }
+
+  .desktop-on-mobile .menu-panel li {
+    margin-bottom: 1em;
+  }
+
+  .desktop-on-mobile .menu-panel a {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
   }
 }
 </style>

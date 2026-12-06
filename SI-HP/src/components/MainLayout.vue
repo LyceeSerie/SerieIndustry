@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
           <img src="/logo.png" class="logo" alt="Serie Industry" />
         </router-link>
         <div ref="titleRef" class="page-title">{{ pageName }}</div>
-        <SideMenu />
+        <SideMenu :desktop-on-mobile="route.name === 'Top'" />
       </header>
       <div class="page-content" :style="{ marginLeft: leftMargin }">
         <router-view />
