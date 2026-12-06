@@ -930,3 +930,5 @@ src/image-display.mjsは認識済みDrive thumbnail URLのszだけを変更す�
 チャンネル1577166092034379797の/live-addで、本人に紐づくバンドを選択してライブ予定を登録できる。ロール制限はなく、所有権・指定チャンネル・Discord署名をWorkerとGASで検証する。保存先はWeb登録と共通。仕様・反映手順は[VRC-Band-DB-discord-live-events.md](VRC-Band-DB-discord-live-events.md)を参照。
 日本時間の変換・初期日時・形態はsrc/event-input.mjsへ切り出し、band-events.mjsから既存の関数を再公開する。Discordのコマンド登録や通知プログラムから利用する際にCSV解析用ライブラリを必要としない構成とする。
 スマホのバンド詳細横に表示するアイコン一覧は、100dvhをそのまま高さにせず、一覧上端からVisualViewport下端までの表示可能高を上限とする。use-visible-scroll-height.tsで画面スクロール・リサイズ・モバイルのブラウザーUI伸縮に追従し、更新はrequestAnimationFrameでまとめる。末尾にはセーフエリア分の余白を確保する。通常の一覧表示とPCのレイアウトは維持する。
+
+アイコン（一覧・詳細・登録プレビュー）の表示候補がない場合、または候補画像の読込失敗時は、BandImage共通の色付き円を表示する。「画像なし」等の文字は表示しない。色は共通テーマの--db-avatar-backgroundを使う。既存の画像候補の優先順位は維持し、アー写・ロゴの未登録／読込失敗表示は変更しない。
