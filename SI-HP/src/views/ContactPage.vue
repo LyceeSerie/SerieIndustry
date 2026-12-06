@@ -2,7 +2,7 @@
   <div class="contact-page">
 
     <div class="contact-grid">
-      <ContactCard icon="https://about.x.com/content/dam/about-twitter/x/brand-toolkit/logo-black.png.twimg.2560.png"
+      <ContactCard icon="https://cdn.simpleicons.org/x/000000"
         title="Twitter" id="@zerry_furai" url="https://x.com/zerry_furai" />
 
       <ContactCard
