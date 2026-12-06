@@ -72,6 +72,8 @@ onBeforeUnmount(() => {
 .layout {
   display: flex;
   height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   width: 100vw;
   position: relative;
 }
@@ -136,7 +138,6 @@ SideMenu {
 @media (max-width: 768px) {
   .layout {
     flex-direction: column; /* 縦並び */
-    height: 100%;
   }
 
   .main-content {
@@ -145,6 +146,8 @@ SideMenu {
     align-items: center;
     align-items: flex-start;
     position: relative;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .page-title {
@@ -156,12 +159,16 @@ SideMenu {
     font-size: 2em;
     text-align: center;
     width: 100%;
+    flex-shrink: 0;
   }
 
   .page-content {
     margin-left: 0;
     margin-right: 0;
     width: 100%;
+    height: auto;
+    min-height: 0;
+    flex: 1;
   }
 
   SideMenu {

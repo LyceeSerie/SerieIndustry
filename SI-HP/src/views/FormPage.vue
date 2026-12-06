@@ -9,32 +9,20 @@
 
 <style scoped>
 .form-container {
-  height: 300vh;
-  overflow: auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
-  justify-content: left;
+  justify-content: flex-start;
   padding: 30px 0 0 0;
-  -webkit-overflow-scrolling: touch;
 }
 
 iframe {
-  width: 640px;
+  width: min(640px, 100%);
+  height: 100%;
+  min-height: 0;
   border: none;
-}
-
-/* Chrome, Edge, Safari */
-.form-container::-webkit-scrollbar {
-  display: none;
-}
-
-@media (max-width: 768px) {
-  iframe {
-    width: 100vw;
-    height: auto;
-  }
-
-  .form-container::-webkit-scrollbar {
-    display: flex;
-  }
 }
 </style>
