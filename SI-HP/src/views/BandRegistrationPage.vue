@@ -22,6 +22,7 @@ import { useBandOwnership } from '../registration/use-band-ownership';
 import { imageLinkWarning } from '../registration/image-link-warning';
 import { useImageUpload } from '../registration/use-image-upload';
 import { usePortalClient } from '../registration/use-portal-client';
+import { draftStore, clearSessionDrafts, editableDraft } from '../registration/session-drafts';
 import { hasDuplicateSavedBand, makeDraft, outputDraft, serializeDraft } from '../registration/drafts';
 import type { Band, Draft, Me, PreviewWindow } from '../registration/types';
 const preview = window as PreviewWindow;
@@ -54,6 +55,7 @@ async function openPersonalMode() {
         return;
     if (dirty.value && !confirm('未保存の入力があります。破棄して個人用に切り替えますか？'))
         return;
+    recoveryStore?.clear();
     busy.value = true;
     const previous = requestedMode.value;
     requestedMode.value = 'user';
@@ -92,6 +94,16 @@ const requiredFields = computed(() => admin.value ? ['活動名'] : C.required);
 let serverVersion = '';
 const limits = ref<Me['limits']>({});
 const baselines = new WeakMap<object, string>();
+type Recovery = { entries: { id?:string; revision?:number; content:Pick<Draft,'band'|'tags'|'extras'|'members'|'links'> }[]; active:number; tab:string };
+let recoveryStore: ReturnType<typeof draftStore> | undefined;
+let restoring = false;
+function persistDrafts() {
+    if (!loaded.value || restoring || !recoveryStore) return;
+    const entries = drafts.value.filter(draft => baselines.get(draft) !== draftText(draft)).map(draft => ({id:draft.id,revision:draft.revision,content:editableDraft(draft)}));
+    if (entries.length) {
+        if (!recoveryStore.write({entries,active:active.value,tab:editorTab.value})) message('一時保存できませんでした。画面を閉じる前に登録・変更を保存してください。',true);
+    } else recoveryStore.clear();
+}
 const draftText = (draft: Draft) => JSON.stringify([draft.band, draft.tags, draft.extras, draft.members, draft.links]);
 function refreshDirty() {
     dirty.value = drafts.value.some(draft => baselines.get(draft) !== draftText(draft));
@@ -107,6 +119,7 @@ function message(text: string, isError = false) {
 }
 async function load() {
     try {
+        restoring = true;
         const data: Me = await api('/api/me?mode=' + requestedMode.value);
         csrf.value = data.csrf;
         const suggestions=registrationSuggestions([...(data.suggestionBands||[]),...data.records.map(record=>record.band)]);
@@ -123,14 +136,34 @@ async function load() {
         drafts.value = data.records.length ? data.records.map(record => makeFormDraft(record.band, record)) : [makeFormDraft({})];
         drafts.value.forEach(draft => baselines.set(draft, draftText(draft)));
         active.value = 0;
+        recoveryStore = data.userId || local ? draftStore(sessionStorage, `${local?'test':'live'}:${data.userId || 'preview'}:${admin.value?'admin':'user'}:bands`) : undefined;
+        const recovery = recoveryStore?.read<Recovery>();
+        if (!data.records.length && recovery?.entries.some(item => !item.id)) drafts.value = [];
+        let restored = 0, skipped = 0;
+        for (const item of recovery?.entries || []) {
+            if (!item.content || !item.content.band || !item.content.tags || !item.content.extras || !Array.isArray(item.content.members) || !item.content.links) continue;
+            if (item.id) {
+                const target = drafts.value.find(draft => draft.id === item.id && draft.status !== 'deleted');
+                if (!target || target.revision !== item.revision) { skipped++; continue; }
+                Object.assign(target, editableDraft(item.content)); restored++;
+            } else { drafts.value.push({...makeFormDraft({}),...editableDraft(item.content)}); restored++; }
+        }
+        if (!drafts.value.length) { const blank=makeFormDraft({});drafts.value=[blank];baselines.set(drafts.value[0]!,draftText(blank)); }
+        if (restored && recovery) {
+            active.value = Math.min(Math.max(0,recovery.active || 0),drafts.value.length-1);
+            editorTab.value = recovery.tab === 'events' ? 'events' : 'band';
+        }
         ownerInput.value = '';
         loaded.value = true;
-        dirty.value = false;
+        restoring = false;
+        refreshDirty();
+        persistDrafts();
         document.title = `${t('brand.name')}｜${admin.value ? 'バンド管理' : 'バンド登録・編集'}`;
-        message(consentRequired.value ? '初回登録の前に、同意事項をご確認ください。' : '');
+        message(restored ? '未保存の入力を復元しました。内容を確認して保存してください。' : skipped ? '一時保存後に登録情報が更新・削除されたため、その入力は復元しませんでした。' : consentRequired.value ? '初回登録の前に、同意事項をご確認ください。' : '');
         return true;
     }
     catch (e) {
+        restoring = false;
         message((e as Error).message, true);
         return false;
     }
@@ -140,6 +173,7 @@ async function switchMode(mode: string) {
         return;
     if (dirty.value && !confirm('未保存の入力があります。破棄してモードを切り替えますか？'))
         return;
+    recoveryStore?.clear();
     const previous = requestedMode.value;
     busy.value = true;
     requestedMode.value = mode;
@@ -200,6 +234,7 @@ async function save() {
         draft.registrationSource = saved.registrationSource;
         baselines.set(draft, draftText(draft));
         refreshDirty();
+        persistDrafts();
         message(local ? 'このブラウザ内に保存しました。公開データへの送信は行っていません。' : '保存しました。承認後に公開されます。');
     }
     catch (e) {
@@ -335,6 +370,8 @@ async function logout() {
     closeDraftMenu();
     try {
         await api('/api/logout', {});
+        clearSessionDrafts(sessionStorage);
+        recoveryStore = undefined;
         dirty.value = false;
         location.href = '/auth/logged-out';
     }
@@ -345,18 +382,23 @@ async function logout() {
     }
 }
 function unload(event: BeforeUnloadEvent) {
+    persistDrafts();
     if (dirty.value) {
         event.preventDefault();
         event.returnValue = '';
     }
 }
 watch(drafts, () => {
-    if (loaded.value)
+    if (loaded.value) {
         refreshDirty();
+        persistDrafts();
+    }
 }, {
     deep: true, flush: 'sync'
 });
+watch(editorTab, persistDrafts);
 watch(active, () => {
+    persistDrafts();
     ownerInput.value = '';
 });
 onMounted(() => {
@@ -446,7 +488,7 @@ onUnmounted(() => {
           </section>
           </section>
         </fieldset>
-      </form><LiveEventEditor :active="editorTab==='events'" @notice="message($event.text,$event.error)" v-if="eventsEnabled" :request="api" v-show="editorTab==='events'" :band-id="current.id" :band-name="current.band['活動名']||'新規バンド'" :admin="admin" :local-preview="local"/><div class="save-bar"><p v-if="notice" class="save-notice db-multiline" role="status" aria-live="polite" :class="{error}">{{ notice }}</p><button v-if="editorTab==='band'" form="band-registration-form" class="primary save" :disabled="busy" type="submit">{{ busy?'処理中…':'登録・変更を保存' }}</button></div></div>
+      </form><LiveEventEditor :recovery-key="loginId ? `${local?'test':'live'}:${loginId}:${admin?'admin':'user'}:events:${current.id||active}` : undefined" :active="editorTab==='events'" @notice="message($event.text,$event.error)" v-if="eventsEnabled" :request="api" v-show="editorTab==='events'" :band-id="current.id" :band-name="current.band['活動名']||'新規バンド'" :admin="admin" :local-preview="local"/><div class="save-bar"><p v-if="notice" class="save-notice db-multiline" role="status" aria-live="polite" :class="{error}">{{ notice }}</p><button v-if="editorTab==='band'" form="band-registration-form" class="primary save" :disabled="busy" type="submit">{{ busy?'処理中…':'登録・変更を保存' }}</button></div></div>
     </main>
     <div v-if="draftMenu" ref="menuElement" class="draft-menu" role="menu" :style="{left:`${draftMenu.x}px`,top:`${draftMenu.y}px`}" @pointerdown.stop><button role="menuitem" type="button" @click="removeUnsaved(draftMenu.draft)">未登録のバンドを削除</button></div>
   </div>

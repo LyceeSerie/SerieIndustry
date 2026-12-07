@@ -28,6 +28,8 @@ test('operation log remains visible outside either tab and band save still submi
   assert.match(source, /@notice="message\(\$event.text,\$event.error\)"/)
 })
 
+const sessionDrafts = {}; new Function('exports', ts.transpileModule(read('../src/registration/session-drafts.ts'), {compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(sessionDrafts)
+
 function liveEditorComponent() {
   const descriptor = parse(read('../src/components/LiveEventEditor.vue')).descriptor
   const script = compileScript(descriptor, { id: 'event-log-test', genDefaultAs: 'Component' }).content
@@ -35,6 +37,7 @@ function liveEditorComponent() {
   const imports = {
     vue: { ...Vue, onMounted() {}, onUnmounted() {} },
     '../band-events.mjs': events,
+    '../registration/session-drafts': sessionDrafts,
     '../i18n/ui-text.mjs': messages,
     '../use-event-clock': { useEventClock: () => Vue.ref(Date.now()) },
     './LiveEventList.vue': {},
@@ -103,4 +106,22 @@ test('event edits preserve saved end times, while start changes set a three-hour
     editor.updateEndFromStart()
     assert.equal(editor.ends.value,'2026-12-31T21:00')
   }finally{scope.stop()}
+})
+
+
+test('event draft survives repeated form recreation and cancel clears recovery', async()=>{
+ const original=globalThis.sessionStorage,values=new Map()
+ globalThis.sessionStorage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)}
+ const props={recoveryKey:'test:user:events:band',bandId:'band',bandName:'バンド',admin:false,localPreview:false}
+ let scope=Vue.effectScope()
+ try{
+  let editor=scope.run(()=>liveEditorComponent().setup(props,{expose(){},emit(){}}))
+  editor.restoreInput();editor.title.value='未保存イベント';editor.subtitle.value='改行\n説明';await Vue.nextTick();scope.stop()
+  for(let i=0;i<2;i++){
+   scope=Vue.effectScope();editor=scope.run(()=>liveEditorComponent().setup(props,{expose(){},emit(){}}));editor.restoreInput()
+   assert.equal(editor.title.value,'未保存イベント');assert.equal(editor.subtitle.value,'改行\n説明')
+   if(i===0)scope.stop()
+  }
+  editor.reset();assert.equal(values.size,0)
+ }finally{scope.stop();globalThis.sessionStorage=original}
 })
