@@ -175,6 +175,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
       </div>
       <main ref="detailPane" class="detail">
         <template v-if="!selected">
+          <div :class="{'landing-content':!browsing}">
           <div class="db-logo"><BandWordmark class="landing-wordmark"/></div>
           <section v-if="!browsing && !loading && !error" class="discovery" aria-label="ランダムバンド紹介">
             <h1>ランダムバンド紹介</h1>
@@ -184,13 +185,14 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
               <strong>{{ band.name }}</strong><span v-if="band.updatedAt" class="band-updated">最終更新：{{ formatBandDate(band.updatedAt) }}</span><span>{{ band.genres.join('・') }}</span><span v-if="band.subgenres.length">{{ band.subgenres.join('・') }}</span>
             </button></template></BandCarousel>
             <p v-if="!featured.length">登録情報はまだありません。</p>
-            <button class="browse-button" @click="browse">検索・一覧を開く</button><p class="muted"><a href="/VRCBandDB/">バンド・アーティストの公開一覧</a></p>
+            <button class="browse-button" @click="browse">検索・一覧を開く</button>
           </section>
           <p v-if="!loading && !error && navigationState.bandId" role="status">指定されたバンドが見つかりません。検索・一覧から選び直してください。</p>
           <template v-if="browsing">
           <h2>{{ guide.title }}</h2>
           <ol class="instructions"><li v-for="(item, index) in guide.items" :key="index">{{ item.text }}<p v-for="(detail, detailIndex) in item.details" :key="detailIndex" class="instruction-detail">{{ detail }}</p></li></ol>
           </template>
+          </div>
         </template>
         <article class="selectable-copy" v-else>
           <div class="profile-heading"><span class="registration-avatar profile-avatar"><BandImage compact opaque-backdrop purpose="icon" class="profile-icon" :image="bandAvatar(selected)" alt="アイコン"/><span v-if="selected.registrationSource === 'admin'" class="registration-source">運営登録</span></span><div class="profile-title"><p class="reading">{{ selected.reading }}</p><div class="profile-name-row"><h1>{{ selected.name }}</h1><BandRegistrationNotice :source="selected.registrationSource" @contact="teamModal?.openListingPolicy()"/></div><p class="english-name">{{ selected.englishName }}</p></div></div>
@@ -291,8 +293,10 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
  :global(body:has(.band-db)){min-width:0}
  :global(body:has(.band-db .navigation.open)){overflow:hidden}
 }
-.search-pane,.list-pane{scrollbar-width:none;scrollbar-gutter:auto}
-.band-db .search-pane::-webkit-scrollbar,.band-db .list-pane::-webkit-scrollbar{display:none;width:0;height:0}
+.search-pane,.list-pane,.workspace.landing>.detail{scrollbar-width:none;scrollbar-gutter:auto}
+.band-db .search-pane::-webkit-scrollbar,.band-db .list-pane::-webkit-scrollbar,.band-db .workspace.landing>.detail::-webkit-scrollbar{display:none;width:0;height:0}
+:global(html:has(.workspace.landing)),:global(body:has(.workspace.landing)){scrollbar-width:none}
+:global(html:has(.workspace.landing)::-webkit-scrollbar),:global(body:has(.workspace.landing)::-webkit-scrollbar){display:none;width:0;height:0}
 /* Keep desktop panes within the viewport; each pane owns its scroll. */
 @media(min-width:761px){
   .band-db{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -302,6 +306,16 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
   .navigation{min-height:0;overflow:hidden}
   .search-pane,.list-pane,.detail{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
 }
+
+/* The landing screen ends at the viewport edge without an inner scroll area. */
+.band-db:has(>.workspace.landing){height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:clip}
+.band-db:has(>.workspace.landing)>.db-header,.band-db:has(>.workspace.landing)>.notice{flex-shrink:0}
+.band-db>.workspace.landing{flex:1;min-height:0;overflow:clip}
+.band-db .workspace.landing>.detail{height:100%;min-height:0;overflow:clip;display:flex;flex-direction:column;justify-content:center;padding-block:0}
+.landing-content{flex:none;width:100%}
+.workspace.landing .db-logo{margin-top:0}
+.band-db .workspace.landing .browse-button{margin-bottom:0}
+:global(html:has(.workspace.landing)),:global(body:has(.workspace.landing)){height:100dvh;min-height:0;overflow:clip}
 
 </style>
 
