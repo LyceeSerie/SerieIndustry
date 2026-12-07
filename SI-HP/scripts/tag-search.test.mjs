@@ -24,10 +24,20 @@ test('tag searches preserve other conditions, accumulate multi-select fields and
  const attributes=tagSearchFilters('attribute','VSinger',original)
  assert.deepEqual(attributes.attributes,['VTuber','VSinger'])
  assert.equal(attributes.query,'バンド');assert.equal(attributes.genreMode,'OR');assert.equal(attributes.genre,'ロック')
- assert.deepEqual(tagSearchFilters('attribute','VTuber',original).attributes,['VTuber'])
+ assert.deepEqual(tagSearchFilters('attribute','VTuber',original).attributes,[])
  assert.deepEqual(tagSearchFilters('platform','Cluster',original).platforms,['VRChat','Cluster'])
  assert.deepEqual(tagSearchFilters('recruitingPart','ドラム',original).recruitingParts,['ドラム'])
  assert.equal(tagSearchFilters('genre','メタル',original).genre,'メタル')
  assert.equal(tagSearchFilters('status','hiatus',original).status,'hiatus')
  assert.deepEqual(original.attributes,['VTuber']);assert.deepEqual(original.platforms,['VRChat'])
+})
+
+
+test('clicking an active tag toggles only that condition off and preserves every other field',()=>{
+ for(const [field,value] of [['genre','ロック'],['sub','ポストロック'],['type','バンド'],['style','オリジナル'],['status','hiatus'],['platform','VRChat'],['attribute','VTuber'],['recruitingPart','ドラム']]){
+  const original={...tagSearchFilters('attribute','インスト'),query:'テスト',genreMode:'OR'}
+  const added=tagSearchFilters(field,value,original)
+  const removed=tagSearchFilters(field,value,added)
+  assert.deepEqual(removed,original,field)
+ }
 })

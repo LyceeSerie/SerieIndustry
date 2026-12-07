@@ -16,8 +16,8 @@ const { descriptor } = parse(source)
 const render = new Function('Vue', compile(descriptor.template.content, { mode: 'function' }).code)(Vue)
 const tagSource=parse(readFileSync(new URL('../src/components/BandTagButton.vue',import.meta.url),'utf8')).descriptor
 const tagRender=new Function('Vue',compile(tagSource.template.content,{mode:'function'}).code)(Vue)
-const TagComponent=Vue.defineComponent({props:['tag'],emits:['select'],setup:()=>({t}),render:tagRender})
-const Component = Vue.defineComponent({ props: ['title', 'tags', 'showHeading','searchable'], components:{BandTagButton:TagComponent}, emits:['select'], render })
+const TagComponent=Vue.defineComponent({props:['tag','selected'],emits:['select'],setup:()=>({t}),render:tagRender})
+const Component = Vue.defineComponent({ props: ['title', 'tags', 'showHeading','searchable','selectedTags'], components:{BandTagButton:TagComponent}, emits:['select'], render })
 const bands = parseBands(Papa.unparse(fixtureValues))
 test('searchable tag groups render keyboard-operable buttons with a descriptive search label',async()=>{
  const html=await renderToString(Vue.h(Component,{title:'属性',tags:['VTuber'],searchable:true}))
@@ -45,3 +45,10 @@ for (const [code, hasAttributes, hasParts] of [
     }
   })
 }
+
+
+test('selected optional tags expose their pressed state from the current search conditions',async()=>{
+ const html=await renderToString(Vue.h(Component,{title:'属性',tags:['VTuber','インスト'],searchable:true,selectedTags:['VTuber']}))
+ assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1)
+ assert.equal((html.match(/aria-pressed="false"/g)||[]).length,1)
+})

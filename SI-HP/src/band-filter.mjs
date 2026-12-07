@@ -19,9 +19,12 @@ export function tagSearchFilters(field,value,current={}){
   const filters={query:'',type:'',style:'',platforms:[],genre:'',sub:'',status:'',genreMode:'AND',recruitingParts:[],attributes:[],...current}
   const scalar={genre:'genre',sub:'sub',type:'type',style:'style',status:'status'}
   const multiple={platform:'platforms',attribute:'attributes'}
-  if(Object.hasOwn(scalar,field))filters[scalar[field]]=value
-  else if(Object.hasOwn(multiple,field))filters[multiple[field]]=[...new Set([...(filters[multiple[field]]||[]),value])]
-  else if(field==='recruitingPart')filters.recruitingParts=[value]
+  if(Object.hasOwn(scalar,field))filters[scalar[field]]=filters[scalar[field]]===value?'':value
+  else if(Object.hasOwn(multiple,field)){
+    const items=filters[multiple[field]]||[]
+    filters[multiple[field]]=items.includes(value)?items.filter(item=>item!==value):[...items,value]
+  }
+  else if(field==='recruitingPart')filters.recruitingParts=filters.recruitingParts.includes(value)?[]:[value]
   else throw Error('Unknown band tag field')
   return filters
 }
