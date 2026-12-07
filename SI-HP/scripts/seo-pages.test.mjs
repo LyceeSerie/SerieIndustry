@@ -4,7 +4,7 @@ import {createSeoPages,seoPages} from './seo-pages.mjs'
 const id='c75abe62-62ec-437b-840a-1ac75e3d9c5f'
 const band={id,name:'テスト & バンド',reading:'てすと',englishName:'Test Band',types:['バンド'],styles:['オリジナル'],platforms:['VRChat'],genres:['ロック'],subgenres:['ポストロック'],attributes:['インスト'],recruitingParts:['ベース'],activityLabel:'活動中',activeTime:'夜',comment:'一行目\n二行目',members:[{part:'Gt',name:'メンバー'}],links:[{label:'X',url:'https://x.com/example_band'}],photo:{url:'https://example.com/photo.png'},updatedAt:'2026-11-28T00:00:00Z',registrationSource:'admin',email:'PRIVATE_EMAIL_SENTINEL',ownerUserIds:['PRIVATE_DISCORD_ID_SENTINEL'],snapshot:{secret:'PRIVATE_SNAPSHOT_SENTINEL'}}
 const source={environment:'production',updatedAt:'2026-11-29T00:00:00Z',bands:[band]}
-function schemas(html){return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match=>JSON.parse(match[1]))}
+function schemas(html){return [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(match=>JSON.parse(match[1]))}
 
 test('share entries expose artwork before JavaScript redirects readers to the interactive band page',()=>{
  const pages=createSeoPages(source),html=pages.get(`VRCBandDB/share/${id}/index.html`)

@@ -1,0 +1,9 @@
+export type SchemaBand={id:string;name:string;types?:string[];comment?:string;reading?:string;englishName?:string;genres?:string[];subgenres?:string[];updatedAt?:string;photo?:{url:string}|null;links?:{label:string;url:string}[]}
+export function safePublicUrl(value:unknown):string
+export function serializeStructuredData(value:unknown):string
+export function siteStructuredData():Record<string,unknown>
+export function artistType(band:SchemaBand):string
+export function identityLinks(links?:{label:string;url:string}[]):string[]
+export function pageBreadcrumbs(band?:SchemaBand):{name:string;url:string}[]
+export function directoryStructuredData(bands:SchemaBand[],options?:{includeList?:boolean;includeBreadcrumbs?:boolean}):Record<string,unknown>
+export function bandStructuredData(band:SchemaBand,options?:{includeBreadcrumbs?:boolean}):Record<string,unknown>

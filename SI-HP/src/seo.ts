@@ -1,4 +1,5 @@
-import settings from './config/seo.json'
+import settings from './config/seo.json' with { type:'json' }
+import { siteStructuredData, bandStructuredData, directoryStructuredData, serializeStructuredData, type SchemaBand } from './structured-data.mjs'
 import { bandPublicPath } from './band-public-url.mjs'
 import { t } from './i18n/ui-text.mjs'
 const config = { ...settings, bandName: t('brand.name') }
@@ -8,7 +9,14 @@ function meta(attribute: 'name'|'property', key: string, content: string) {
   if (!element) { element=document.createElement('meta'); element.setAttribute(attribute,key); document.head.append(element) }
   element.content=content
 }
+function structuredData(value:Record<string,unknown>|null) {
+  let element=document.getElementById('site-structured-data') as HTMLScriptElement|null
+  if(!value){element?.remove();return}
+  if(!element){element=document.createElement('script');element.id='site-structured-data';element.type='application/ld+json';document.head.append(element)}
+  element.textContent=serializeStructuredData(value)
+}
 export function applyPageMetadata(page: PageMetadata) {
+  structuredData(page.path==='/'?siteStructuredData():null)
   document.title=page.title
   meta('name','description',page.description)
   meta('name','robots',page.noindex || import.meta.env.MODE==='test' ? 'noindex,nofollow' : 'index,follow,max-image-preview:large')
@@ -21,7 +29,8 @@ export function applyPageMetadata(page: PageMetadata) {
     meta('property','og:url',canonical.href)
   } else { canonical?.remove(); document.head.querySelector('meta[property="og:url"]')?.remove() }
 }
-export function applyBandMetadata(band?: {id:string;name:string;comment?:string;photo?:{url:string}|null}|null) {
+export function applyBandMetadata(band?: SchemaBand|null) {
   applyPageMetadata({title:band?`${band.name}｜${config.bandName}`:config.bandName,description:band?(band.comment?.trim().replace(/\s+/g,' ').slice(0,150)||`${band.name}のバンド・アーティスト情報。`)+`｜${config.bandName}`:config.bandDescription,path:band?bandPublicPath(band.id):'/VRCBandDB/',image:band?.photo?.url})
+  structuredData(band?bandStructuredData(band,{includeBreadcrumbs:false}):directoryStructuredData([],{includeList:false,includeBreadcrumbs:false}))
 }
 export { config as seoConfig }

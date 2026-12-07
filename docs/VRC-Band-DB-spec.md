@@ -943,3 +943,5 @@ src/image-display.mjsは認識済みDrive thumbnail URLのszだけを変更す�
 - 候補の抽出・絞込はsrc/registration/suggestions.mjs、フォームの候補表示はBandRegistrationPage.vue、入力UIはSuggestionInput.vueで管理する。
 - /api/meのsuggestionBandsは、GASのpublicRegistrationSuggestionBands_が公開済みの「サブジャンル・属性・募集パート・バンドメンバー」だけを選んで返す。所有者IDや非公開の原回答、他人の未承認内容は候補に含めない。本人の未承認登録値は、本人に許可済みのrecordsからフロント側で追加する。
 - ローカルプレビューは架空データ全体から同じ候補抽出を行う。本番反映はPagesだけでなくGAS・Worker（登録画面HTMLとAPI）の更新も必要。
+
+構造化データはsrc/structured-data.mjsで静的公開ページとSPA間で共通化する。型の推測・sameAsの過剰指定・非表示画像の指定を避け、静的ページのパンくずは本文とJSON-LDを同じ経路で生成する。詳細と公式資料はVRC-Band-DB-seo.mdの「構造化データの見直し」を参照。
