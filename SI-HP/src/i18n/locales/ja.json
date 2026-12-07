@@ -111,6 +111,7 @@
     "count": "{count}件・日本時間"
   },
   "search": {
+    "byTag": "「{tag}」で検索",
     "showResults": "検索実行",
     "results": "バンド一覧",
     "noOptions": "登録された選択肢はありません。",

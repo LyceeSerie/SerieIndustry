@@ -8,13 +8,24 @@ import { renderToString } from '@vue/server-renderer'
 import Papa from 'papaparse'
 import { fixtureValues } from './test-band-fixtures.mjs'
 import { parseBands } from './band-data.mjs'
+import { t } from '../src/i18n/ui-text.mjs'
 
 // Render the production component's actual template, not a duplicated condition.
 const source = readFileSync(new URL('../src/components/BandOptionalTags.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
 const render = new Function('Vue', compile(descriptor.template.content, { mode: 'function' }).code)(Vue)
-const Component = Vue.defineComponent({ props: ['title', 'tags', 'showHeading'], render })
+const tagSource=parse(readFileSync(new URL('../src/components/BandTagButton.vue',import.meta.url),'utf8')).descriptor
+const tagRender=new Function('Vue',compile(tagSource.template.content,{mode:'function'}).code)(Vue)
+const TagComponent=Vue.defineComponent({props:['tag'],emits:['select'],setup:()=>({t}),render:tagRender})
+const Component = Vue.defineComponent({ props: ['title', 'tags', 'showHeading','searchable'], components:{BandTagButton:TagComponent}, emits:['select'], render })
 const bands = parseBands(Papa.unparse(fixtureValues))
+test('searchable tag groups render keyboard-operable buttons with a descriptive search label',async()=>{
+ const html=await renderToString(Vue.h(Component,{title:'属性',tags:['VTuber'],searchable:true}))
+ assert.match(html,/<span[^>]*role="button"/)
+ assert.match(html,/tabindex="0"/)
+ assert.ok(html.includes('「VTuber」で検索'))
+ assert.doesNotMatch(html,/<span>VTuber<\/span>/)
+})
 
 for (const [code, hasAttributes, hasParts] of [
   ['TC01', true, true], ['TC06', true, false],

@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { createBandNavigation, readBandNavigation } from '../band-navigation.mjs'
 import BandLiveEvents from '../components/BandLiveEvents.vue'
 import BandOptionalTags from '../components/BandOptionalTags.vue'
+import BandTagButton from '../components/BandTagButton.vue'
 import BandTeamModal from '../components/BandTeamModal.vue'
 import RegistrationIntroModal from '../components/RegistrationIntroModal.vue'
 import BandRegistrationNotice from '../components/BandRegistrationNotice.vue'
@@ -28,7 +29,7 @@ import guide from '../data/vrc-band-db-guide.json'
 import appSettings from '../config/app-settings.json'
 import { pickBands } from '../band-discovery.mjs'
 import brandIcon from '../assets/VBDLogo.png'
-import { matchesBand, getSubgenreOptions, getFilterOptions, getActivityStatusOptions } from '../band-filter.mjs'
+import { matchesBand, getSubgenreOptions, getFilterOptions, getActivityStatusOptions, tagSearchFilters } from '../band-filter.mjs'
 
 type Image = { url: string; source: string } | null
 type Band = { updatedAt?: string; youtubeVideoId?: string; registrationSource?: 'admin' | 'form' | 'user'; members?: { part: string; name: string; twitterId: string }[]; recruitingParts: string[]; attributes: string[]; logoLayout: string; activityStatus: string; activityLabel: string; id: string; name: string; reading: string; englishName: string; types: string[]; styles: string[]; platforms: string[]; genres: string[]; subgenres: string[]; comment: string; activeTime: string; logo: Image; icon: Image; photo: Image; links: { label: string; url: string }[] }
@@ -92,6 +93,12 @@ function formatBandDate(value: string) { return new Date(value).toLocaleDateStri
 const results = computed(() => bands.value.filter(b => matchesBand(b, { recruitingParts: recruitingPart.value ? [recruitingPart.value] : [], attributes: attributes.value, query: query.value, status: status.value, type: type.value, style: style.value, platforms: platforms.value, genre: genre.value, sub: sub.value, genreMode: genreMode.value })))
 function reset() { recruitingPart.value = ''; attributeOpen.value = false; attributes.value = []; genreMode.value = 'AND'; status.value = ''; query.value = ''; type.value = ''; style.value = ''; platforms.value = []; genre.value = ''; sub.value = '' }
 function resetNameAndActivity() { query.value = ''; type.value = ''; style.value = '' }
+function searchByTag(field:string,value:string){
+  const filters=tagSearchFilters(field,value,{query:query.value,type:type.value,style:style.value,platforms:platforms.value,genre:genre.value,sub:sub.value,status:status.value,genreMode:genreMode.value,attributes:attributes.value,recruitingParts:recruitingPart.value?[recruitingPart.value]:[]})
+  type.value=filters.type;style.value=filters.style;platforms.value=filters.platforms
+  genre.value=filters.genre;sub.value=filters.sub;status.value=filters.status
+  attributes.value=filters.attributes;recruitingPart.value=filters.recruitingParts[0]||''
+}
 function togglePlatform(value: string) { platforms.value = platforms.value.includes(value) ? platforms.value.filter(p => p !== value) : [...platforms.value, value] }
 async function showResults() { await navigation.browse(); drawer.value = false; attributeOpen.value = false; if(window.matchMedia('(max-width:760px)').matches){await nextTick();window.scrollTo({top:0,behavior:'instant'})} }
 async function select(band: Band) { drawer.value = false; await navigation.select(band.id); if(window.matchMedia('(max-width:760px)').matches){await nextTick();window.scrollTo({top:0,behavior:'instant'})} }
@@ -185,10 +192,10 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
           <template v-if="selected.comment"><h2>{{ t('labels.comment') }}</h2><p class="comment db-multiline">{{ selected.comment }}</p></template>
           <BandMembers :members="selected.members"/>
           <h2 v-if="selected.genres.length || selected.subgenres.length || selected.types.length || selected.styles.length || selected.platforms.length || selected.activityLabel || selected.attributes.length">{{ t('labels.tags') }}</h2>
-          <div v-if="selected.genres.length || selected.subgenres.length" class="chips genre-chips" role="group" aria-label="ジャンル"><span v-for="(tag, i) in [...selected.genres, ...selected.subgenres].filter(Boolean)" :key="i">{{ tag }}</span></div>
-          <div v-if="selected.types.length || selected.styles.length || selected.platforms.length || selected.activityLabel" class="chips" role="group" aria-label="活動形態・プラットフォーム"><span v-for="(tag, i) in [...selected.types, ...selected.styles, ...selected.platforms, selected.activityLabel].filter(Boolean)" :key="i">{{ tag }}</span></div>
-          <BandOptionalTags :title="t('labels.attributes')" :show-heading="false" :tags="selected.attributes"/>
-          <BandOptionalTags title="募集メンバー" :tags="selected.recruitingParts"/>
+          <div v-if="selected.genres.length || selected.subgenres.length" class="chips genre-chips" role="group" aria-label="ジャンル"><BandTagButton v-for="tag in selected.genres.filter(Boolean)" :key="`genre-${tag}`" :tag="tag" @select="searchByTag('genre',tag)"/><BandTagButton v-for="tag in selected.subgenres.filter(Boolean)" :key="`sub-${tag}`" :tag="tag" @select="searchByTag('sub',tag)"/></div>
+          <div v-if="selected.types.length || selected.styles.length || selected.platforms.length || selected.activityLabel" class="chips" role="group" aria-label="活動形態・プラットフォーム"><BandTagButton v-for="tag in selected.types" :key="`type-${tag}`" :tag="tag" @select="searchByTag('type',tag)"/><BandTagButton v-for="tag in selected.styles" :key="`style-${tag}`" :tag="tag" @select="searchByTag('style',tag)"/><BandTagButton v-for="tag in selected.platforms" :key="`platform-${tag}`" :tag="tag" @select="searchByTag('platform',tag)"/><BandTagButton v-if="selected.activityLabel" :tag="selected.activityLabel" @select="searchByTag('status',selected!.activityStatus)"/></div>
+          <BandOptionalTags :title="t('labels.attributes')" :show-heading="false" :tags="selected.attributes" searchable @select="searchByTag('attribute',$event)"/>
+          <BandOptionalTags title="募集メンバー" :tags="selected.recruitingParts" searchable @select="searchByTag('recruitingPart',$event)"/>
           <template v-if="selected.links.length"><h2>{{ t('labels.links') }}</h2><div class="links"><a v-for="(link, i) in selected.links" :key="i" :href="link.url" target="_blank" rel="noopener noreferrer"><LinkIcon :url="link.url"/>{{ link.label }} <UiIcon/></a></div></template>
           <BandLiveEvents v-if="showLiveEvents" :key="selected.id" :band-id="selected.id" :local-preview="isTest" :sheet-csv-url="appSettings.vrcBandDb.liveEvents.sheetCsvUrl"/>
         </article>

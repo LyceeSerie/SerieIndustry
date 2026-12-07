@@ -14,6 +14,18 @@ export function matchesBand(band, filters) {
     && genreMatches
 }
 
+/** Profile tags update the search in place; only multi-select fields accumulate values. */
+export function tagSearchFilters(field,value,current={}){
+  const filters={query:'',type:'',style:'',platforms:[],genre:'',sub:'',status:'',genreMode:'AND',recruitingParts:[],attributes:[],...current}
+  const scalar={genre:'genre',sub:'sub',type:'type',style:'style',status:'status'}
+  const multiple={platform:'platforms',attribute:'attributes'}
+  if(Object.hasOwn(scalar,field))filters[scalar[field]]=value
+  else if(Object.hasOwn(multiple,field))filters[multiple[field]]=[...new Set([...(filters[multiple[field]]||[]),value])]
+  else if(field==='recruitingPart')filters.recruitingParts=[value]
+  else throw Error('Unknown band tag field')
+  return filters
+}
+
 export function getSubgenreOptions(bands, genre = '', genreMode = 'AND') {
   const eligible = genreMode === 'AND' && genre ? bands.filter(b => b.genres.includes(genre)) : bands
   return [...new Set(eligible.flatMap(b => b.subgenres).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'))
