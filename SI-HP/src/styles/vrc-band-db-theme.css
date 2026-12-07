@@ -163,3 +163,6 @@ html:has(.band-db){background:var(--db-background);color-scheme:light}
 
 .band-db .band-video,.band-db .band-video *,.band-db .selectable-copy .band-video,.band-db .selectable-copy .band-video *{-webkit-user-select:none;user-select:none}
 .band-db .band-video ::selection{background:transparent;color:inherit}
+
+/* Interactive detail tags are controls, not selectable band copy. */
+.band-db .selectable-copy .band-tag-button,.band-db .band-tag-button{-webkit-user-select:none;user-select:none}

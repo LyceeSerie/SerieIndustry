@@ -5,6 +5,7 @@ import { applyBandMetadata } from '../seo'
 import UiIcon from '../components/UiIcon.vue'
 import BandShareLink from '../components/BandShareLink.vue'
 import { useVisibleScrollHeight } from '../use-visible-scroll-height'
+import { useDragScroll } from '../use-drag-scroll'
 import '../styles/vrc-band-db-theme.css'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -40,8 +41,12 @@ const formUrl = import.meta.env.MODE === 'test' && ['127.0.0.1', 'localhost', '[
 const teamModal = ref<InstanceType<typeof BandTeamModal> | null>(null)
 const registrationModal = ref<InstanceType<typeof RegistrationIntroModal> | null>(null)
 const bands = ref<Band[]>([])
+const searchPane = ref<HTMLElement|null>(null)
 const listPane = ref<HTMLElement|null>(null)
+const detailPane = ref<HTMLElement|null>(null)
 useVisibleScrollHeight(listPane)
+useDragScroll(searchPane)
+useDragScroll(listPane)
 const loading = ref(true)
 const error = ref('')
 const updatedAt = ref('')
@@ -80,6 +85,10 @@ const route = useRoute()
 const navigation = createBandNavigation(useRouter(), appSettings.vrcBandDb)
 const navigationState = computed(() => readBandNavigation(route.query, appSettings.vrcBandDb))
 const selected = computed(() => bands.value.find(band => band.id === navigationState.value.bandId) || null)
+watch(() => selected.value?.id, async () => {
+  await nextTick()
+  if(window.matchMedia('(min-width:761px)').matches)detailPane.value?.scrollTo({top:0})
+})
 watch([selected, () => route.fullPath], () => applyBandMetadata(selected.value), { immediate: true, flush: 'post' })
 const drawer = ref(false)
 watch(drawer,open=>{if(open)musicPlayer.value?.pause()})
@@ -133,7 +142,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 
     <div class="workspace" :class="{ landing: !browsing, 'mobile-detail': browsing && !!selected }">
       <div v-if="browsing" id="db-navigation" class="navigation" :class="{ open: drawer }">
-        <aside id="band-search-panel" class="search-pane" aria-label="検索条件">
+        <aside ref="searchPane" id="band-search-panel" class="search-pane" aria-label="検索条件">
           <div class="pane-heading search-heading"><h2>{{ t('common.search') }}</h2><button class="reset-all" @click="reset">{{ t('common.resetAll') }}</button><button class="close" aria-label="検索条件を閉じる" @click="drawer = false">×</button></div>
           <div class="field-heading"><label for="band-query">{{ t('labels.bandName') }}</label><button class="field-reset" aria-label="バンド名・活動名・活動形態・演奏区分をリセット" title="バンド名・活動名・活動形態・演奏区分をリセット" :disabled="!query && !type && !style" @click="resetNameAndActivity">↺</button></div>
           <input id="band-query" v-model="query" type="search" placeholder="名前で検索" @keydown.enter.prevent="showResults">
@@ -164,7 +173,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
           <p v-if="!loading && !error && !results.length" class="muted">{{ bands.length ? '条件に合うバンドがありません。検索条件を変更してください。' : '登録情報はまだありません。' }}</p>
         </section>
       </div>
-      <main class="detail">
+      <main ref="detailPane" class="detail">
         <template v-if="!selected">
           <div class="db-logo"><BandWordmark class="landing-wordmark"/></div>
           <section v-if="!browsing && !loading && !error" class="discovery" aria-label="ランダムバンド紹介">
@@ -207,6 +216,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 </template>
 
 <style scoped>
+
 .recruiting-section{margin-top:28px;padding-top:16px;border-top:1px solid var(--db-border-divider)}.detail .recruiting-section :deep(h2){margin-top:0}
 .profile-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px}.profile-meta .profile-updated{display:inline-flex;align-items:center;min-height:var(--db-profile-meta-height);margin:0;flex-shrink:0;font-size:var(--db-profile-meta-font-size);line-height:20px}.profile-meta :deep(.band-share){margin-left:auto}
 @media(max-width:480px){.db-header.has-music .brand-text{display:none}}
@@ -281,6 +291,18 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
  :global(body:has(.band-db)){min-width:0}
  :global(body:has(.band-db .navigation.open)){overflow:hidden}
 }
+.search-pane,.list-pane{scrollbar-width:none;scrollbar-gutter:auto}
+.band-db .search-pane::-webkit-scrollbar,.band-db .list-pane::-webkit-scrollbar{display:none;width:0;height:0}
+/* Keep desktop panes within the viewport; each pane owns its scroll. */
+@media(min-width:761px){
+  .band-db{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .db-header,.notice{flex-shrink:0}
+  .workspace,.workspace.landing{flex:1;min-height:0;overflow:hidden}
+  .workspace,.navigation{grid-template-rows:minmax(0,1fr)}
+  .navigation{min-height:0;overflow:hidden}
+  .search-pane,.list-pane,.detail{height:100%;min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+}
+
 </style>
 
 
