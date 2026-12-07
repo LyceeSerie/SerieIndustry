@@ -8,9 +8,9 @@ import { renderToString } from '@vue/server-renderer'
 import { bandImage, logoLayout, validReading, validEnglish, splitNamedLink, joinNamedLink } from '../src/band-media.mjs'
 import { registrationPage } from './build-registration.mjs'
 
-test('reading validation allows hiragana and long vowels, rejects katakana, numbers and Latin',()=>{
-  for(const value of ['', 'せりい', 'ゔぃーあーる ばんど', 'か\u3099'])assert.equal(validReading(value),true)
-  for(const value of ['セリイ','abc','ばんど1','芹井'])assert.equal(validReading(value),false)
+test('reading validation allows hiragana, katakana and long vowels, rejects numbers and Latin',()=>{
+  for(const value of ['', 'せりい', 'セリイ', 'せりいバンド', 'ｾﾘｲ', 'ヴイーアール', 'ゔぃーあーる ばんど', 'か\u3099'])assert.equal(validReading(value),true)
+  for(const value of ['abc','ばんど1','芹井'])assert.equal(validReading(value),false)
 })
 test('English warnings allow Latin names, numbers and symbols, and flag Japanese names',()=>{
   for(const value of ['', 'VRC Band 123', 'Rock & Roll', 'Café'])assert.equal(validEnglish(value),true)
@@ -52,3 +52,4 @@ test('Vue registration compiles as standalone HTML; production contains no test 
     assert.doesNotMatch(script,/process\.env\.NODE_ENV/)
   }
 })
+

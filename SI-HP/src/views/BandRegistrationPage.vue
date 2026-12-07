@@ -89,7 +89,7 @@ const draftMenu = ref<{
 const menuElement = ref<HTMLElement>();
 const readingWarning = computed(() => !!current.value && !validReading(current.value.band[readingKey]));
 const englishWarning = computed(() => !!current.value && !validEnglish(current.value.band['活動名（英語）']));
-const fieldWarning = (key: string) => key === readingKey && readingWarning.value ? 'ひらがなで入力してください。' : key === '活動名（英語）' && englishWarning.value ? '英語で入力してください。' : '';
+const fieldWarning = (key: string) => key === readingKey && readingWarning.value ? 'ひらがな・カタカナで入力してください。' : key === '活動名（英語）' && englishWarning.value ? '英語で入力してください。' : '';
 const requiredFields = computed(() => admin.value ? ['活動名'] : C.required);
 let serverVersion = '';
 const limits = ref<Me['limits']>({});

@@ -16,7 +16,7 @@ export function bandImage(value,{localPreview=false}={}) {
     return {source,url:source}
   }catch{return null}
 }
-export const validReading=value=>/^[\p{Script=Hiragana}\u3099\u309aー\s]*$/u.test(String(value||''))
+export const validReading=value=>/^[\p{Script=Hiragana}\p{Script=Katakana}\u3099\u309aー\s]*$/u.test(String(value||''))
 export const platformLabel=value=>value==='音源/動画のみ'?'音源/動画':value
 export const validEnglish=value=>/^[\p{Script=Latin}0-9\p{P}\p{S}\p{M}\s]*$/u.test(String(value||''))
 export function splitNamedLink(value){

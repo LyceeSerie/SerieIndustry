@@ -190,7 +190,7 @@ Discord OAuthのscopeは identify guilds.members.read。対象サーバーのメ
 
 登録UIはSI-HP/src/views/BandRegistrationPage.vueに移行。DBページとは独立したVueエントリーを持ち、URLはWorkerの/register、ローカルは/register-preview.htmlを維持する。画像URL変換はband-media.mjs、画像表示はBandImage、ロゴとアー写の合成はBandVisual、YouTubeはBandVideoを両画面で共用する。画像URLまたはPNG保存後のURLを即時プレビューし、取得失敗時は「読み込めません」と元画像へのリンクを出す。YouTube側が埋め込みを禁止している場合等は、プレーヤー側のエラーとYouTubeで開くリンクで確認する。
 
-必須マークは赤。よみがなは未入力なら警告せず、ひらがな・長音・空白以外があると「ひらがなで入力してください。」を表示して保存を止める。GASでも同じ検証を行う。その他SNSリンクはタイトルとURLを別々に入力し、保存時だけ従来のタイトル:URLに変換する（メール表記も維持）。募集パートの自由入力ボタンは「＋ 募集パート（自由入力）」。
+必須マークは赤。よみがなは未入力なら警告せず、ひらがな・カタカナ・長音・空白以外があると「ひらがな・カタカナで入力してください。」を黄色で表示する。警告は案内のみで保存は止めない。その他SNSリンクはタイトルとURLを別々に入力し、保存時だけ従来のタイトル:URLに変換する（メール表記も維持）。募集パートの自由入力ボタンは「＋ 募集パート（自由入力）」。
 
 ビルドはSI-HP/scripts/build-registration.mjsでVueと共通データをまとめ、外部CDNに依存しない単一HTMLを生成する。生成先worker/generatedはGit管理せず、npm run check:worker／deploy:worker／test:deployで事前に生成する。手動配置もautomation/discordでnpm run deploy:workerを使用する。Actionsは同じnpm経路で生成・検査・配置する。サイトソース変更もWorker配置の検知対象。通常のサイトビルドにはテスト専用画面を含めない。
 
