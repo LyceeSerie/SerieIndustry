@@ -67,3 +67,14 @@ test('window movement clamps to screen edges and keeps the title accessible in a
   assert.deepEqual(clampMusicPosition(9999,9999,480,300,1200,800),{right:712,bottom:492})
   assert.deepEqual(clampMusicPosition(16,12,280,500,320,400),{right:16,bottom:-108})
 })
+
+
+test('drag reorder moves an individual queue copy to the target row and ignores missing rows',()=>{
+ const state=musicState(),queue=createMusicQueue(state)
+ queue.add(bands[0]);queue.add(bands[1]);queue.add(bands[0]);queue.add(bands[2])
+ const ids=state.pending.map(item=>item.id)
+ queue.moveTo(ids[0],ids[2]);assert.deepEqual(state.pending.map(item=>item.id),[ids[1],ids[2],ids[0],ids[3]])
+ queue.moveTo(ids[3],ids[1]);assert.deepEqual(state.pending.map(item=>item.id),[ids[3],ids[1],ids[2],ids[0]])
+ queue.moveTo('missing',ids[0]);queue.moveTo(ids[0],'missing');queue.moveTo(ids[0],ids[0]);assert.equal(state.pending.length,4)
+ assert.equal(new Set(state.pending.map(item=>item.id)).size,4)
+})

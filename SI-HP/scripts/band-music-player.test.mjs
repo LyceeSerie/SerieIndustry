@@ -34,11 +34,13 @@ test('one player survives band navigation, queue addition never starts playback,
   try{
     const view=scope.run(()=>Component.setup(props,{expose(){},emit(){}}))
     view.host.value={};view.frame.value={getBoundingClientRect:()=>({width:320,height:200,left:0,top:0,right:320,bottom:200})}
-    view.enqueue(bands[0]);await flush();assert.equal(players.length,0)
+    view.enqueue(bands[0]);await flush();assert.equal(players.length,0);assert.equal(view.queueExpanded.value,false)
+    view.queueExpanded.value=true;await flush();assert.equal(players.length,0)
     view.resume();await flush();assert.equal(players.length,1);assert.equal(view.phase.value,'playing')
     const player=players[0]
     props.bands=[...bands];await flush();assert.equal(player.loads.length,1)
     view.enqueue(bands[1]);await flush();assert.equal(player.loads.length,1)
+    view.queueExpanded.value=false;await flush();assert.equal(view.phase.value,'playing');assert.equal(player.pauses,0)
     document.hidden=true;view.visibilityChanged();assert.equal(view.phase.value,'paused');assert.equal(player.pauses,1)
     document.hidden=false;await view.resume();assert.equal(view.phase.value,'playing')
     player.options.events.onStateChange({target:player,data:0});await flush()

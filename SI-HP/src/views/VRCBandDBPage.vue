@@ -223,7 +223,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 .profile-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px}.profile-meta .profile-updated{display:inline-flex;align-items:center;min-height:var(--db-profile-meta-height);margin:0;flex-shrink:0;font-size:var(--db-profile-meta-font-size);line-height:20px}.profile-meta :deep(.band-share){margin-left:auto}
 @media(max-width:480px){.db-header.has-music .brand-text{display:none}}
 
-.has-music-player{padding-bottom:520px}@media(max-width:760px){.has-music-player{padding-bottom:520px}}
+
 
 .list-updated{display:block;font-size:10px;color:var(--db-text-muted);margin-top:4px}.workspace.landing{display:block}.landing .detail{max-width:1100px;margin:0 auto}.band-updated{font-size:11px;color:var(--db-text-muted);margin:0 0 12px}.band-db .discovery-card{display:flex;flex-direction:column;gap:8px;text-align:left;padding:12px;border:1px solid var(--db-border-control);background:var(--db-surface);min-width:0}.discovery-card{flex:0 0 280px;width:280px;max-width:calc(100vw - 64px)}.discovery-card strong{overflow-wrap:anywhere}.discovery-card>span{font-size:12px}.discovery-image{width:100%;height:140px;object-fit:cover}.discovery-source.is-placeholder{visibility:hidden}.discovery-source{align-self:flex-start;background:var(--db-primary);color:var(--db-surface-white);border-radius:3px;padding:2px 6px}.band-db .browse-button{margin:24px 0;background:var(--db-primary);color:var(--db-surface-white);border:0;padding:12px 20px}@media(max-width:600px){.discovery-image{height:180px}}
 

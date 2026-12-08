@@ -13,6 +13,7 @@ export function createMusicQueue(state?: MusicState, random?: ()=>number): {
   fail(bands: MusicBand[]): MusicItem | null
   remove(videoId: string): void
   move(videoId: string, direction: number): void
+  moveTo(id:string,targetId:string): void
   close(): void
 }
 

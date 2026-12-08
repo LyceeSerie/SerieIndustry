@@ -177,7 +177,7 @@
     "random": "ランダム再生",
     "randomFill": "ランダム補充",
     "openQueue": "キューを開く",
-    "queue": "待機キュー（{count}件）",
+    "queue": "待機キュー",
     "play": "再生",
     "playBand": "この動画を再生",
     "add": "キューに追加",
@@ -213,6 +213,14 @@
     "resizeHint": "ドラッグまたは矢印キーでサイズ変更",
     "move": "プレーヤーを移動",
     "moveHint": "タイトル行をドラッグ、またはフォーカスして矢印キーで移動",
-    "playItem": "{name}を再生"
+    "playItem": "{name}を再生",
+    "queueCount": "キュー {count}件",
+    "randomShort": "ランダム",
+    "addResultsShort": "一括追加",
+    "queueCountShort": "キュー {count}",
+    "reorder": "{name}の再生順を変更",
+    "reorderHint": "ドラッグ、または上下矢印キーで並べ替え",
+    "choose": "ランダム再生、または検索結果の一括追加から再生できます。",
+    "retry": "再試行"
   }
 }

@@ -73,8 +73,14 @@ export function createMusicQueue(state = musicState(), random = Math.random) {
     if (from < 0 || to < 0 || to >= state.pending.length) return
     ;[state.pending[from], state.pending[to]] = [state.pending[to], state.pending[from]]
   }
+  function moveTo(id, targetId) {
+    const from=state.pending.findIndex(row=>row.id===id),to=state.pending.findIndex(row=>row.id===targetId)
+    if(from<0||to<0||from===to)return
+    const [value]=state.pending.splice(from,1)
+    state.pending.splice(to,0,value)
+  }
   function close() { state.current = null; state.randomEnabled = false }
-  return { add, addAll, play, playQueued, next, startRandom, fail, remove, move, close }
+  return { add, addAll, play, playQueued, next, startRandom, fail, remove, move, moveTo, close }
 }
 
 export function clampMusicSize(width,videoHeight,viewportWidth,viewportHeight,overhead=160) {
