@@ -213,7 +213,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
       </main>
     </div>
     <RegistrationIntroModal ref="registrationModal" :registration-url="formUrl" :local-preview="isTest"/>
-    <BandMusicPlayer v-if="musicEnabled" ref="musicPlayer" :bands="bands" :search-results="results" :test-mode="isTest" @playing="inlineVideoVersion++" @select="selectMusicBand" @visibility="musicOpen=$event"/>
+    <BandMusicPlayer v-if="musicEnabled" ref="musicPlayer" :bands="bands" :search-results="results" :selected-band="selected" :test-mode="isTest" @playing="inlineVideoVersion++" @select="selectMusicBand" @visibility="musicOpen=$event"/>
   </div>
 </template>
 

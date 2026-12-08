@@ -30,13 +30,15 @@ test('one player survives band navigation, queue addition never starts playback,
   }
   const imports={vue:{...Vue,onMounted(){},onUnmounted(fn){lifecycle.push(fn)}},'../band-music.mjs':music,'../youtube-player':{loadYouTubeAPI:async()=>({Player})},'../i18n/ui-text.mjs':text,'./UiIcon.vue':{}}
   const Component=new Function('require','exports',code+'\nreturn Component')(name=>{assert.ok(Object.hasOwn(imports,name),name);return imports[name]}, {})
-  const scope=Vue.effectScope(),props=Vue.reactive({bands})
+  const scope=Vue.effectScope(),props=Vue.reactive({bands,selectedBand:bands[1]})
   try{
     const view=scope.run(()=>Component.setup(props,{expose(){},emit(){}}))
+    assert.equal(view.headerBand.value.bandId,'b');assert.equal(view.headerBand.value.name,'B')
     view.host.value={};view.frame.value={getBoundingClientRect:()=>({width:320,height:200,left:0,top:0,right:320,bottom:200})}
     view.enqueue(bands[0]);await flush();assert.equal(players.length,0);assert.equal(view.queueExpanded.value,false)
     view.queueExpanded.value=true;await flush();assert.equal(players.length,0)
     view.resume();await flush();assert.equal(players.length,1);assert.equal(view.phase.value,'playing')
+    assert.equal(view.headerBand.value.bandId,'a')
     const player=players[0]
     props.bands=[...bands];await flush();assert.equal(player.loads.length,1)
     view.enqueue(bands[1]);await flush();assert.equal(player.loads.length,1)
