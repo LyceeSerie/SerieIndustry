@@ -25,6 +25,7 @@ export function createMusicQueue(state = musicState(), random = Math.random) {
     const value = item(band)
     if (!value) return null
     state.failed = state.failed.filter(id => id !== value.videoId)
+    state.randomEnabled = false
     state.current = {...value,id:'play:'+ ++sequence}
     if (!state.seen.includes(value.videoId)) state.seen.push(value.videoId)
     return value
@@ -33,6 +34,7 @@ export function createMusicQueue(state = musicState(), random = Math.random) {
     const index=state.pending.findIndex(row=>row.id===id)
     if(index<0)return null
     const [value]=state.pending.splice(index,1)
+    state.randomEnabled=false
     state.failed=state.failed.filter(videoId=>videoId!==value.videoId)
     state.current=value
     if(!state.seen.includes(value.videoId))state.seen.push(value.videoId)
@@ -40,7 +42,7 @@ export function createMusicQueue(state = musicState(), random = Math.random) {
   }
   function next(bands) {
     let value
-    while (state.pending.length && !value) {
+    while (!state.randomEnabled && state.pending.length && !value) {
       const candidate = state.pending.shift()
       if (!state.failed.includes(candidate.videoId)) value = candidate
     }
@@ -59,9 +61,15 @@ export function createMusicQueue(state = musicState(), random = Math.random) {
     return state.current
   }
   function startRandom(bands) {
-    if (!state.current) state.seen = []
+    // An explicit click starts a fresh draw, including retrying prior playback failures.
+    const candidates = musicCandidates(bands)
+    const available = candidates.length > 1 ? candidates.filter(row => row.videoId !== state.current?.videoId) : candidates
+    const value = available.length ? available[Math.floor(random() * available.length)] : null
+    state.failed = []
+    state.seen = value ? [value.videoId] : []
     state.randomEnabled = true
-    return state.current || next(bands)
+    state.current = value ? {...value, id:'random:'+ ++sequence} : null
+    return state.current
   }
   function fail(bands) {
     if (state.current && !state.failed.includes(state.current.videoId)) state.failed.push(state.current.videoId)

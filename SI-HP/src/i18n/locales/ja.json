@@ -175,6 +175,7 @@
   "music": {
     "title": "動画プレーヤー",
     "random": "ランダム再生",
+    "randomHint": "検索結果からランダム再生",
     "randomFill": "ランダム補充",
     "openQueue": "キューを開く",
     "queue": "待機キュー",

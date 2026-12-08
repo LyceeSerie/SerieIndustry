@@ -87,6 +87,9 @@ test('one player survives band navigation, queue addition never starts playback,
     assert.equal(view.state.current.bandId,'a');assert.equal(view.phase.value,'playing')
     assert.equal(view.state.pending.length,2)
     assert.equal(view.visible.value,true)
+    props.searchResults=[bands[0]]
+    view.startRandom();await flush();const randomLoads=player.loads.length
+    view.startRandom();await flush();assert.equal(player.loads.length,randomLoads+1);assert.equal(view.displayItem.value.bandId,'a')
     const loads=player.loads.length
     view.enqueueAll([{id:'none',name:'No video'}]);await flush()
     assert.equal(view.state.current.bandId,'a');assert.equal(player.loads.length,loads)

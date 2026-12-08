@@ -9,6 +9,7 @@ const props = defineProps<{ bands: MusicBand[]; searchResults?:MusicBand[]; sele
 const emit = defineEmits<{ select: [id: string]; visibility: [visible: boolean]; playing: [] }>()
 const state = reactive(musicState())
 const queue = createMusicQueue(state)
+const randomBands = computed(() => props.searchResults ?? props.bands)
 const visible = ref(false), notice = ref('')
 const panel = ref<HTMLElement>()
 const size = reactive({width:420,videoHeight:220})
@@ -137,12 +138,11 @@ function play(band: MusicBand) {
 function startRandom() {
   visible.value = true
   notice.value = ''
-  if (!queue.startRandom(props.bands)) notice.value = t('music.noVideo')
-  else if (phase.value === 'paused'||phase.value==='error') resume()
+  if (!queue.startRandom(randomBands.value)) { version++;player?.stopVideo();phase.value='idle';displayItem.value=null;notice.value=t('music.noVideo') }
 }
 function advance(stop = true) {
   notice.value = ''
-  if (!queue.next(props.bands)) { if(stop)player?.stopVideo(); phase.value = 'ended' }
+  if (!queue.next(randomBands.value)) { if(stop)player?.stopVideo(); phase.value = 'ended' }
 }
 function startQueueDrag(event:PointerEvent,id:string) {
   if(event.button!==0)return
@@ -220,7 +220,7 @@ async function prepare() {
             if (disposed || !visible.value || !state.current) return
             if ([2,100,101,150].includes(event.data)) {
               notice.value = t('music.skipped')
-              if (!queue.fail(props.bands)) { phase.value = 'error'; notice.value = t('music.unavailable') }
+              if (!queue.fail(randomBands.value)) { phase.value = 'error'; notice.value = t('music.unavailable') }
             } else { pause(); phase.value = 'error'; notice.value = t('music.connection') }
           },
           onAutoplayBlocked() { pause(t('music.blocked')) },
@@ -235,7 +235,7 @@ async function resume() {
   if (document.hidden) return
   notice.value = ''
   if (!state.current) {
-    if (!queue.next(props.bands)) { notice.value = t('music.empty'); return }
+    if (!queue.next(randomBands.value)) { notice.value = t('music.empty'); return }
     return
   }
   if (!player || loadedVideoId !== state.current.videoId || phase.value === 'error') { await loadCurrent(); return }
@@ -284,7 +284,7 @@ defineExpose({ play, enqueue, enqueueAll, startRandom, openQueue, pause })
     <div class="music-video-row"><div ref="frame" class="music-frame"><div ref="host"/><p v-if="!displayItem" class="music-placeholder">{{ t('music.choose') }}</p></div></div>
     <span class="music-status" role="status">{{ status }}</span>
     <div class="music-actions">
-      <button type="button" :aria-label="t('music.random')" :title="t('music.random')" @click="startRandom"><span class="action-full">{{ t('music.random') }}</span><span class="action-short" aria-hidden="true">{{ t('music.randomShort') }}</span></button>
+      <button type="button" :aria-label="t('music.randomHint')" :title="t('music.randomHint')" @click="startRandom"><span class="action-full">{{ t('music.random') }}</span><span class="action-short" aria-hidden="true">{{ t('music.randomShort') }}</span></button>
       <button type="button" :disabled="!(searchResults||bands).some(band=>band.youtubeVideoId)" :aria-label="t('music.addResults')" :title="t('music.addResults')" @click="enqueueAll(searchResults||bands)"><span class="action-full">{{ t('music.addResults') }}</span><span class="action-short" aria-hidden="true">{{ t('music.addResultsShort') }}</span></button>
       <button type="button" class="queue-toggle" :aria-label="t('music.queueCount',{count:state.pending.length})" :title="t('music.queueCount',{count:state.pending.length})" :aria-expanded="queueExpanded" aria-controls="music-queue" @click="queueExpanded=!queueExpanded"><span class="action-full">{{ t('music.queueCount',{count:state.pending.length}) }}</span><span class="action-short" aria-hidden="true">{{ t('music.queueCountShort',{count:state.pending.length}) }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path :d="queueExpanded?'m6 15 6-6 6 6':'m6 9 6 6 6-6'"/></svg></button>
     </div>
