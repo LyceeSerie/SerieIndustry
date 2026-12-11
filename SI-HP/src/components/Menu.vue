@@ -52,6 +52,7 @@ watch(() => route.fullPath, closeMenu)
 <style scoped>
 .side-menu {
   position: absolute;
+  z-index: 20;
   width: 200px;
   background-color: rgba(255, 255, 255, 0);
   height: 100vh;
