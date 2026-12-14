@@ -1,28 +1,18 @@
 <template>
   <div class="contact-page">
-    <p class="contact-introduction">
-      Serie Industryの公式連絡先です。各リンクは記載された外部サービスの公式プロフィールを開きます。
-      当サイトからパスワード、認証コード、ソフトウェアのインストールを求めることはありません。
-    </p>
 
     <div class="contact-grid">
-      <ContactCard icon="/contact-icons/x.svg"
-        title="Twitter" id="@zerry_furai" url="https://x.com/zerry_furai" />
+      <ContactCard icon="/contact-icons/x.svg" title="Twitter" id="@zerry_furai" url="https://x.com/zerry_furai" />
 
-      <ContactCard
-        icon="/contact-icons/discord.svg"
-        title="Discord" id="@lserie"
-        note="招待リンクは使用していません。Discord内のユーザー検索で @lserie を検索してください。" />
+      <ContactCard icon="/contact-icons/discord.svg" title="Discord" id="@lserie" />
 
-      <ContactCard icon="/contact-icons/mail.svg" title="Email" id="LyceeSerie@gmail.com" url="mailto:LyceeSerie@gmail.com" />
+      <ContactCard icon="/contact-icons/mail.svg" title="Email" id="LyceeSerie@gmail.com"
+        url="mailto:LyceeSerie@gmail.com" />
 
-      <ContactCard
-        icon="/contact-icons/bluesky.svg"
-        title="BlueSky" id="@serieindustry.com" url="https://bsky.app/profile/serieindustry.com" />
+      <ContactCard icon="/contact-icons/bluesky.svg" title="BlueSky" id="@serieindustry.com"
+        url="https://bsky.app/profile/serieindustry.com" />
 
-      <ContactCard
-        icon="/contact-icons/misskey.svg"
-        title="Misskey.io" id="@lyc" url="https://misskey.io/@lyc" />
+      <ContactCard icon="/contact-icons/misskey.svg" title="Misskey.io" id="@lyc" url="https://misskey.io/@lyc" />
 
       <ContactCard icon="/contact-icons/vrchat.svg" title="VRChat" id="芹井りせ（Lycee）"
         url="https://vrchat.com/home/user/usr_baf97a69-5a4e-4162-9fbb-ba4a2b79854c" />
