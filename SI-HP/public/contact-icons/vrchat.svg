@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="VRChat">
+  <path fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round" d="M3 4.5h18v13H13l-4.5 3v-3H3v-13Z"/>
+  <rect x="6.5" y="8" width="4" height="4" rx=".7" fill="#111"/>
+  <rect x="13.5" y="8" width="4" height="4" rx=".7" fill="#111"/>
+</svg>

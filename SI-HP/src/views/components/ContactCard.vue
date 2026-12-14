@@ -1,19 +1,32 @@
 <template>
-    <a :href="url" target="_blank" class="contact-card">
+    <component
+        :is="url ? 'a' : 'div'"
+        :href="url || undefined"
+        :target="external ? '_blank' : undefined"
+        :rel="external ? 'noopener noreferrer' : undefined"
+        class="contact-card"
+        :class="{ 'contact-card--static': !url }"
+    >
         <img :src="icon" alt="" class="contact-icon" />
 
         <div class="contact-title">{{ title }}</div>
         <div class="contact-id">{{ id }}</div>
-    </a>
+        <div v-if="note" class="contact-note">{{ note }}</div>
+    </component>
 </template>
 
-<script setup>
-    defineProps({
-        icon: String,   // アイコン画像URL
-        title: String,  // タイトル（Twitter / Discordなど）
-        id: String,     // 表示するID
-        url: String     // 遷移先
-    })
+<script setup lang="ts">
+    import { computed } from 'vue'
+
+    const props = defineProps<{
+        icon: string
+        title: string
+        id: string
+        url?: string
+        note?: string
+    }>()
+
+    const external = computed(() => Boolean(props.url && !props.url.startsWith('mailto:')))
 </script>
 
 <style scoped>
@@ -37,6 +50,16 @@
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
     }
 
+    .contact-card--static {
+        cursor: default;
+        background: #f9fafb;
+    }
+
+    .contact-card--static:hover {
+        transform: none;
+        box-shadow: none;
+    }
+
     .contact-icon {
         width: 48px;
         height: 48px;
@@ -50,5 +73,13 @@
     .contact-id {
         font-size: 0.95rem;
         color: #4b5563;
+    }
+
+    .contact-note {
+        max-width: 220px;
+        color: #6b7280;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        text-align: center;
     }
 </style>

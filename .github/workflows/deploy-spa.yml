@@ -43,27 +43,50 @@ jobs:
           VRC_BAND_DB_REQUIRE_APPROVED: ${{ github.event_name == 'workflow_dispatch' && 'true' || vars.VRC_BAND_DB_REQUIRE_APPROVED }}
         run: npm run build
 
-      - name: Prepare deploy files
+      - name: Prepare isolated deploy artifact
+        env:
+          DEPLOY_DIR: ${{ runner.temp }}/serieindustry-pages-artifact
         run: |
-          mkdir deploy_temp
-          cp -r SI-HP/dist/* deploy_temp/
-          cp -r tou deploy_temp/tou
+          rm -rf "$DEPLOY_DIR"
+          mkdir -p "$DEPLOY_DIR"
+          cp -a SI-HP/dist/. "$DEPLOY_DIR/"
+          cp -a tou "$DEPLOY_DIR/tou"
           # Keep published VPM versions when the SPA replaces the deploy branch.
           if git cat-file -e origin/deploy:vpm/index.json 2>/dev/null; then
-            mkdir -p deploy_temp/vpm
-            git show origin/deploy:vpm/index.json > deploy_temp/vpm/index.json
+            mkdir -p "$DEPLOY_DIR/vpm"
+            git show origin/deploy:vpm/index.json > "$DEPLOY_DIR/vpm/index.json"
           fi
-          echo "serieindustry.com" > deploy_temp/CNAME
+          printf '%s\n' 'serieindustry.com' > "$DEPLOY_DIR/CNAME"
+
+      - name: Reject unintended deploy content
+        env:
+          DEPLOY_DIR: ${{ runner.temp }}/serieindustry-pages-artifact
+        run: |
+          for forbidden in SI-HP deploy_temp node_modules; do
+            if [ -e "$DEPLOY_DIR/$forbidden" ]; then
+              echo "Unexpected deploy path: $forbidden" >&2
+              exit 1
+            fi
+          done
+          if find "$DEPLOY_DIR" -type d -name node_modules -print -quit | grep -q .; then
+            echo 'A nested node_modules directory was included in the deploy artifact.' >&2
+            exit 1
+          fi
+          test -f "$DEPLOY_DIR/index.html"
+          test -f "$DEPLOY_DIR/CNAME"
 
       - name: Deploy to deploy branch
+        env:
+          DEPLOY_DIR: ${{ runner.temp }}/serieindustry-pages-artifact
+          DEPLOY_WORKTREE: ${{ runner.temp }}/serieindustry-deploy-worktree
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git checkout --orphan deploy
-          git rm -rf . || true
-          cp -r deploy_temp/* .
-          git add .
-          git diff --cached --quiet || git commit -m "Deploy SPA"
-
-          git push origin deploy --force
+          git worktree add --detach "$DEPLOY_WORKTREE" origin/deploy
+          git -C "$DEPLOY_WORKTREE" checkout --orphan deploy-build
+          git -C "$DEPLOY_WORKTREE" rm -rf . || true
+          cp -a "$DEPLOY_DIR"/. "$DEPLOY_WORKTREE"/
+          git -C "$DEPLOY_WORKTREE" config user.name "github-actions"
+          git -C "$DEPLOY_WORKTREE" config user.email "github-actions@github.com"
+          git -C "$DEPLOY_WORKTREE" add -A
+          git -C "$DEPLOY_WORKTREE" commit -m "Deploy SPA from ${GITHUB_SHA}"
+          git -C "$DEPLOY_WORKTREE" push origin HEAD:deploy --force
 
