@@ -63,6 +63,7 @@
     .contact-icon {
         width: 48px;
         height: 48px;
+        object-fit: contain;
     }
 
     .contact-title {

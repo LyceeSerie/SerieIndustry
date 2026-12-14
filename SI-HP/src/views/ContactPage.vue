@@ -12,7 +12,7 @@
       <ContactCard icon="/contact-icons/bluesky.svg" title="BlueSky" id="@serieindustry.com"
         url="https://bsky.app/profile/serieindustry.com" />
 
-      <ContactCard icon="/contact-icons/misskey.svg" title="Misskey.io" id="@lyc" url="https://misskey.io/@lyc" />
+      <ContactCard icon="/contact-icons/misskey-io.svg" title="Misskey.io" id="@lyc" url="https://misskey.io/@lyc" />
 
       <ContactCard icon="/contact-icons/vrchat.svg" title="VRChat" id="芹井りせ（Lycee）"
         url="https://vrchat.com/home/user/usr_baf97a69-5a4e-4162-9fbb-ba4a2b79854c" />
