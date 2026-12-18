@@ -36,6 +36,14 @@ jobs:
         working-directory: SI-HP
         run: npm test
 
+      - name: Install WebKit and system dependencies
+        working-directory: SI-HP
+        run: npx playwright install --with-deps webkit
+
+      - name: Test responsive DB header in WebKit
+        working-directory: SI-HP
+        run: npm run test:header
+
       - name: Build Vue app
         working-directory: SI-HP
         env:
