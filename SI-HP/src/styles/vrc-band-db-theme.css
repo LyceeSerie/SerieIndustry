@@ -109,15 +109,16 @@ html:has(.band-db){background:var(--db-background);color-scheme:light}
   text-decoration: none;
   white-space: nowrap;
 }
-@media (max-width:760px) {
-  .band-db .db-header-button.db-header-button--icon-mobile {
-    width: var(--db-header-button-mobile-size);
-    height: var(--db-header-button-mobile-size);
-    min-height: var(--db-header-button-mobile-size);
-    padding: 0;
-    flex-shrink: 0;
-  }
+.band-db .header-actions .db-header-button--icon-mobile { flex-shrink: 0; }
+.band-db .header-action-icon { display: none; }
+.band-db .header-actions[data-compact] .db-header-button--icon-mobile {
+  width: var(--db-header-button-mobile-size);
+  height: var(--db-header-button-mobile-size);
+  min-height: var(--db-header-button-mobile-size);
+  padding: 0;
 }
+.band-db .header-actions[data-compact] .header-action-label { display: none; }
+.band-db .header-actions[data-compact] .header-action-icon { display: block; width: 20px; height: 20px; }
 
 .band-db .db-header-button.db-header-button--muted {
   background: var(--db-surface-muted);

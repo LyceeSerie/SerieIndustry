@@ -55,6 +55,32 @@ const isTest = import.meta.env.MODE === 'test'
 const musicEnabled = appSettings.vrcBandDb.musicPlayer.enabled
 const musicPlayer = ref<InstanceType<typeof BandMusicPlayer>|null>(null)
 const musicOpen = ref(false)
+const dbHeader = ref<HTMLElement | null>(null)
+let headerObserver: ResizeObserver | undefined
+
+function fitHeaderActions() {
+  const actions = dbHeader.value?.querySelector('.header-actions')
+  if (!actions) return
+  if (window.matchMedia('(max-width:760px)').matches) {
+    actions.toggleAttribute('data-compact', true)
+    return
+  }
+  // Measure the full labels even when the previous layout used icons.
+  actions.removeAttribute('data-compact')
+  const first = actions.querySelector('.db-header-button')
+  if (first && first.getBoundingClientRect().left < actions.getBoundingClientRect().left) {
+    actions.toggleAttribute('data-compact', true)
+  }
+}
+
+onMounted(() => {
+  if (!dbHeader.value) return
+  fitHeaderActions()
+  headerObserver = new ResizeObserver(fitHeaderActions)
+  headerObserver.observe(dbHeader.value)
+})
+onUnmounted(() => headerObserver?.disconnect())
+
 const inlineVideoVersion=ref(0)
 function selectMusicBand(id:string){const band=bands.value.find(item=>item.id===id);if(band)void select(band)}
 const genres = computed(() => getFilterOptions(bands.value, 'genres'))
@@ -130,7 +156,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 
 <template>
   <div class="band-db" :class="{'has-music-player':musicOpen}" @keydown.esc="drawer = false">
-    <header class="db-header" :class="{'has-events':showLiveEvents,'has-music':musicEnabled}">
+    <header ref="dbHeader" class="db-header" :class="{'has-events':showLiveEvents,'has-music':musicEnabled}">
       <button class="mobile-toggle" :aria-expanded="drawer" aria-controls="band-search-panel" aria-label="検索条件を開閉" @click="toggleNavigation"><UiIcon name="menu"/></button>
       <button class="brand" :aria-label="t('navigation.home')" @click="home"><img class="brand-icon" :src="brandIcon" alt="" width="48" height="48"/><BandWordmark header class="brand-text"/></button>
       <div class="header-actions"><button v-if="musicEnabled" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :aria-label="t('music.title')" :title="t('music.title')" @click="musicPlayer?.openQueue()"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg><span class="header-action-label">{{ t('music.title') }}</span></button><a v-if="showLiveEvents" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.events" :aria-label="t('navigation.events')" :title="t('navigation.events')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18"/></svg><span class="header-action-label">{{ t('navigation.events') }}</span></a><BandTeamModal ref="teamModal"/>
@@ -232,9 +258,13 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 
 .brand{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}.brand-icon{width:48px;height:48px;object-fit:contain;flex-shrink:0}
 .discord-button{background:var(--db-surface-muted);color:var(--db-text);border:1px solid var(--db-border-control);text-decoration:none;white-space:nowrap}.discord-button:hover{background:var(--db-control-hover)}
-@media(max-width:760px){.brand-icon{width:36px;height:36px}.brand{gap:7px}.header-actions{flex-wrap:nowrap}.discord-button{}}
+/* At 32px high the SVG's last dot ends at 437.73 × 32 / 64.05 ≈ 219px. */
+@media not all and (max-width:760px){
+  .brand{flex-shrink:0}
+  .brand .brand-text{width:219px;height:32px;object-fit:cover;object-position:left}
+}
 .instruction-detail{margin:10px 0;line-height:1.9}
-.header-actions{display:flex;align-items:center;gap:10px;margin-left:auto}@media(max-width:760px){.header-actions{gap:6px}}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:1;min-width:0}
 .attribute-picker{position:relative}.band-db .attribute-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 9px;background:var(--db-surface-white);border:1px solid var(--db-border-input);text-align:left;font-size:12px}.attribute-trigger span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.attribute-options{position:absolute;top:100%;left:0;right:0;z-index:12;max-height:260px;overflow:auto;padding:10px;background:var(--db-surface-white);border:1px solid var(--db-border-input);border-radius:var(--db-radius-small);box-shadow:0 4px 12px var(--db-dropdown-shadow)}.attribute-options label{display:flex;gap:8px;align-items:center;font-size:12px;padding:7px 0}.attribute-options input{accent-color:var(--db-primary)}
 
 .search-heading{gap:8px}.band-db .search-heading .reset-all{width:auto;margin:0 0 0 auto;padding:var(--db-reset-compact-padding);font-size:var(--db-compact-font-size);white-space:nowrap}@media(max-width:760px){.search-heading{padding-right:32px}}
@@ -248,13 +278,11 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 @media(min-width:1500px){.workspace{grid-template-columns:560px minmax(0,1fr)}.navigation{grid-template-columns:260px 300px}.detail{padding:65px 70px}}
 @media(min-width:761px) and (max-width:1050px){.workspace{grid-template-columns:410px minmax(0,1fr)}.navigation{grid-template-columns:195px 215px}.search-pane{padding:28px 16px}.detail{padding:40px 25px}.profile-heading{flex-wrap:wrap}}
 @media(max-width:760px){.db-header{min-height:76px;padding:15px;gap:6px;flex-wrap:nowrap}.brand{font-size:16px!important}.register{}.band-db .mobile-toggle{display:block;border:1px solid var(--db-border-control);padding:7px 10px;font-size:14px}.mobile-toggle span{font-size:10px}.notice{padding:9px 18px}.workspace{display:block;min-height:calc(100dvh - 125px)}.navigation{display:none}.navigation.open{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:min(88vw,360px);z-index:11;background:var(--db-surface);overflow:auto}.search-pane{padding:22px;flex-shrink:0}.list-pane{padding:22px;flex:1}.band-db .close{display:block;font-size:22px;border:0;padding:0 8px}.pane-heading{margin-bottom:15px}.search-pane>label{margin-top:15px}.check{display:inline-flex;margin:7px 8px 0 0}.band-db fieldset{margin:18px 0}.band-db .reset{margin-top:20px}.band-db .scrim{display:block;position:fixed;inset:0;width:100%;height:100%;background:var(--db-drawer-backdrop);border:0;border-radius:0;z-index:10}.detail{padding:30px 24px}.db-logo{font-size:70px;margin:25px 0 40px}.profile-heading{gap:14px;flex-wrap:wrap}.large{width:60px;height:60px;font-size:20px}.photo-placeholder{min-height:200px}}
-.header-action-icon{display:none}
 @media(max-width:760px){
   .db-header{padding:12px 8px;min-height:64px}
   .brand{min-width:0;gap:4px}.brand-icon{width:28px;height:28px}
-  .header-actions{flex-shrink:0;gap:4px;flex-wrap:nowrap}
-  .header-action-label{display:none}.header-action-icon{display:block;width:20px;height:20px}
-  .header-actions .discord-button,.header-actions .register{}
+  .brand-text{min-width:0}
+  .header-actions{flex:none;gap:4px;margin-left:auto}
   .band-db .mobile-toggle{flex-shrink:0;width:36px;height:36px;padding:0}
 }
 @media(max-width:400px){.brand{font-size:13px!important}}
