@@ -481,9 +481,10 @@ onUnmounted(() => {
               <div v-else-if="key===C.Links.field" class="link-editor">
                 <div v-for="(row,index) in current.links" :key="index" class="link-entry">
                   <select v-model="row.type" :disabled="index===0" :aria-label="t('linkEditor.service')"><option v-for="item in C.Links.templates" :key="item.type" :value="item.type">{{ item.label }}</option></select>
-                  <input v-model="row.url" :aria-label="t('labels.links')" :placeholder="row.type==='email'?'mail@example.com':'https://…'">
+                  <input v-model="row.url" :aria-describedby="C.Links.domainMismatch(row.type,row.url) ? 'link-warning-'+index : undefined" :aria-label="t('labels.links')" :placeholder="row.type==='email'?'mail@example.com':'https://…'">
                   <input v-if="row.type==='other'||row.label" v-model="row.label" :aria-label="t('linkEditor.title')" :placeholder="t('linkEditor.title')">
                   <button v-if="index>0" class="link-remove" type="button" :aria-label="t('common.remove')" :title="t('common.remove')" @click="current.links.splice(index,1)"><UiIcon name="trash"/></button>
+                  <p v-if="C.Links.domainMismatch(row.type,row.url)" :id="'link-warning-'+index" class="input-warning link-warning" role="status">{{ t('linkEditor.domainMismatch') }}</p>
                 </div>
                 <p v-if="!admin" class="hint">{{ t('linkEditor.requiredX') }}</p>
                 <div class="link-add">
@@ -538,7 +539,7 @@ onUnmounted(() => {
 .link-entry input:nth-of-type(2){grid-column:2;grid-row:2}
 .link-entry .link-remove{grid-column:3;grid-row:1;width:var(--db-header-button-height);padding:0}
 .link-entry:first-child input:first-of-type{grid-column:2/-1}
-.link-add{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.link-add select{width:auto}
+.link-warning{grid-column:1/-1;margin:0}.link-add{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.link-add select{width:auto}
 @media(max-width:580px){.link-entry{grid-template-columns:minmax(0,1fr) var(--db-header-button-height)}.link-entry select{grid-column:1/-1}.link-entry input{grid-column:1}.link-entry:first-child input:first-of-type{grid-column:1/-1}.link-entry input:nth-of-type(2){grid-column:1;grid-row:auto}.link-entry .link-remove{grid-column:2;grid-row:2}}
 
 </style>

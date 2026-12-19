@@ -1,5 +1,5 @@
 {
-  "linkEditor": {"template":"追加するサービス","service":"サービス","title":"表示名（任意）","up":"上へ","down":"下へ","requiredX":"X のリンクを1件以上入力してください。","add":"＋ リンクを追加"},
+  "linkEditor": {"domainMismatch":"選択したサービスとリンク先のドメインが一致しません。","template":"追加するサービス","service":"サービス","title":"表示名（任意）","up":"上へ","down":"下へ","requiredX":"X のリンクを1件以上入力してください。","add":"＋ リンクを追加"},
   "brand": {
     "name": "VRC BAND DB."
   },

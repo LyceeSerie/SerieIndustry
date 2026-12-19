@@ -176,6 +176,11 @@ function hostOf(url) {
   return host
 }
 
+function domainMismatch(type, value) {
+  const host = hostOf(clean(value))
+  return Boolean(host && byType.get(type)?.hosts?.every(domain => host !== domain && !host.endsWith('.' + domain)))
+}
+
 function fromDisplay(label, url, fixedType) {
   const host = hostOf(url)
   const byName = byLabel(label)
@@ -237,7 +242,7 @@ function display(row) {
   return {label: row.label || byType.get(row.type)?.label || 'その他', url: row.url}
 }
 
-const BandLinks = {field, legacy, limit, templates, fromDisplay, readLegacy, read, normalize, display}
+const BandLinks = {field, legacy, limit, templates, domainMismatch, fromDisplay, readLegacy, read, normalize, display}
 return BandLinks
 
 })()

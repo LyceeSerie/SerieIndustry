@@ -8,6 +8,7 @@ declare const core: {
     Links: {
         field: string; limit: number; legacy: string[];
         templates: {type:string;label:string}[];
+        domainMismatch(type:string, value:string): boolean;
         read(band:Record<string,unknown>): LinkRow[];
         normalize(rows:LinkRow[]): LinkRow[];
         display(row:LinkRow): {label:string;url:string};
