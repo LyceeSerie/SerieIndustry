@@ -125,7 +125,12 @@ async function browse() { await navigation.browse(); drawer.value = true }
 function toggleNavigation() { if (!browsing.value) return browse(); drawer.value = !drawer.value }
 watch(() => route.fullPath, () => { drawer.value = false; attributeOpen.value = false }, { immediate: true })
 function formatBandDate(value: string) { return new Date(value).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' }) }
-const results = computed(() => bands.value.filter(b => matchesBand(b, { recruitingParts: recruitingPart.value ? [recruitingPart.value] : [], attributes: attributes.value, query: query.value, status: status.value, type: type.value, style: style.value, platforms: platforms.value, genre: genre.value, sub: sub.value, genreMode: genreMode.value })))
+const randomList = computed(() => pickBands(bands.value, Math.random, bands.value.length))
+const hasSearchFilters = computed(() => Boolean(
+  query.value.trim() || status.value || type.value || style.value || platforms.value.length ||
+  genre.value || sub.value || attributes.value.length || recruitingPart.value
+))
+const results = computed(() => !hasSearchFilters.value ? randomList.value : bands.value.filter(b => matchesBand(b, { recruitingParts: recruitingPart.value ? [recruitingPart.value] : [], attributes: attributes.value, query: query.value, status: status.value, type: type.value, style: style.value, platforms: platforms.value, genre: genre.value, sub: sub.value, genreMode: genreMode.value })))
 function reset() { recruitingPart.value = ''; attributeOpen.value = false; attributes.value = []; genreMode.value = 'AND'; status.value = ''; query.value = ''; type.value = ''; style.value = ''; platforms.value = []; genre.value = ''; sub.value = '' }
 function resetNameAndActivity() { query.value = ''; type.value = ''; style.value = '' }
 function searchByTag(field:string,value:string){
