@@ -15,7 +15,7 @@
     "ロゴ": "https://example.com/logo.png",
     "アイコン": "https://example.com/icon.png",
     "アー写": "https://example.com/artist.png",
-    "ロゴ配置位置": "v1:0.2,0.2,0.3,0",
+    "ロゴ配置位置": "v2:0.2,0.2,0.3,0",
     "画像表示切り抜き": "{\"ロゴ\":[0,5,0,5],\"アー写\":[5,0,5,0]}",
     "リンク一覧": [
       { "type": "x", "url": "https://x.com/example" },

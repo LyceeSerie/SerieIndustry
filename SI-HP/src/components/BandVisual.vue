@@ -19,7 +19,9 @@ watch(frame, (element, _, cleanup) => {
 const logoRatio = ref(1)
 watch(() => props.logo?.url, () => { logoRatio.value = 1 })
 const coordinates = computed(() => LogoPosition.read(props.position))
-const placed = computed(() => Boolean(props.photo && props.logo && props.position))
+const migratedLayout = computed(() => props.editable ? undefined : LogoPosition.legacyLayout(props.position))
+const effectiveLayout = computed(() => migratedLayout.value || props.layout)
+const placed = computed(() => Boolean(props.photo && props.logo && props.position && !migratedLayout.value))
 const logoStyle = computed(() => {
   const [x,y,width,angle] = coordinates.value
   return {left: x*100+'%', top:y*100+'%', width:width*100+'%', aspectRatio:String(logoRatio.value),
@@ -56,9 +58,9 @@ function move(event:PointerEvent) {
   const dx = event.clientX-drag.startX, dy = event.clientY-drag.startY
   const fromX = drag.startX-drag.centreX, fromY = drag.startY-drag.centreY
   const toX = fromX+dx, toY = fromY+dy
-  if (drag.mode==='move') emit('position',LogoPosition.write([x+dx/drag.width,y+dy/drag.height,width,angle]))
-  else if (drag.mode==='resize') emit('position',LogoPosition.write([x,y,width*Math.hypot(toX,toY)/Math.max(1,Math.hypot(fromX,fromY)),angle]))
-  else emit('position',LogoPosition.write([x,y,width,angle+(Math.atan2(toY,toX)-Math.atan2(fromY,fromX))*180/Math.PI]))
+  if (drag.mode==='move') emit('position',LogoPosition.writeFree([x+dx/drag.width,y+dy/drag.height,width,angle]))
+  else if (drag.mode==='resize') emit('position',LogoPosition.writeFree([x,y,width*Math.hypot(toX,toY)/Math.max(1,Math.hypot(fromX,fromY)),angle]))
+  else emit('position',LogoPosition.writeFree([x,y,width,angle+(Math.atan2(toY,toX)-Math.atan2(fromY,fromX))*180/Math.PI]))
 }
 function end(event:PointerEvent) { if (drag?.id===event.pointerId) { drag = null; dragPadding.value = undefined } }
 function adjust(event:KeyboardEvent, mode:Gesture) {
@@ -68,7 +70,7 @@ function adjust(event:KeyboardEvent, mode:Gesture) {
   const [x,y,w,angle] = coordinates.value
   const direction = ['ArrowRight','ArrowDown'].includes(event.key) ? 1 : -1
   const horizontal = ['ArrowRight','ArrowLeft'].includes(event.key)
-  emit('position',LogoPosition.write(mode==='move' ? [x+(horizontal ? direction/100 : 0), y+(horizontal ? 0 : direction/100),w,angle]
+  emit('position',LogoPosition.writeFree(mode==='move' ? [x+(horizontal ? direction/100 : 0), y+(horizontal ? 0 : direction/100),w,angle]
     : mode==='resize' ? [x,y,w+direction/100,angle] : [x,y,w,angle+direction*5]))
 }
 const orientation = ref<'landscape'|'portrait'|'square'>('square')
@@ -78,11 +80,11 @@ function photoDimensions(size: {width:number;height:number}) {
 }
 </script>
 <template>
-  <BandImage v-if="logo && (!photo || (!position && (!layout || layout === 'separate')))" class="separate-logo" purpose="logo" :image="logo" alt="バンドロゴ"/>
-  <div v-if="photo" class="artwork-stage" :style="headroom">
+  <BandImage v-if="logo && (!photo || (!placed && (!effectiveLayout || effectiveLayout === 'separate')))" class="separate-logo" purpose="logo" :image="logo" alt="バンドロゴ"/>
+  <div v-if="photo" class="artwork-stage" :class="{'artwork-stage-placed': placed}" :style="headroom">
   <div ref="frame" class="artist-visual" :class="{ 'free-placement': placed, 'natural-landscape': naturalPhoto && orientation === 'landscape', 'mobile-natural-portrait': naturalPhoto && orientation === 'portrait' }">
     <BandImage class="profile-photo" :purpose="preview ? 'preview' : 'photo'" :image="photo" alt="アー写" @dimensions="photoDimensions"/>
-    <BandImage v-if="logo && !position && layout && layout !== 'separate'" class="overlay-logo" purpose="logo" :class="layout" :image="logo" alt="バンドロゴ"/>
+    <BandImage v-if="logo && !placed && effectiveLayout && effectiveLayout !== 'separate'" class="overlay-logo" purpose="logo" :class="effectiveLayout" :image="logo" alt="バンドロゴ"/>
     <div v-if="placed" class="positioned-logo" :class="{ editable }" :style="logoStyle"
       @pointermove="move" @lostpointercapture="end">
       <BandImage class="free-logo-image" purpose="logo" :image="logo" alt="バンドロゴ"
@@ -110,7 +112,7 @@ function photoDimensions(size: {width:number;height:number}) {
 .mobile-natural-portrait .profile-photo :deep(.crop-window){width:100%}
 .mobile-natural-portrait .profile-photo :deep(img){display:block;height:auto;width:100%}
 }
-.artwork-stage{display:flow-root}
+.artwork-stage{display:contents}.artwork-stage-placed{display:flow-root}
 .artist-visual.free-placement{overflow:visible}
 .positioned-logo{position:absolute;z-index:1;filter:drop-shadow(0 1px 3px var(--db-logo-shadow))}
 .free-logo-image :deep(.crop-window){width:100%}

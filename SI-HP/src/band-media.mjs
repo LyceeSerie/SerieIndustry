@@ -1,5 +1,5 @@
 import LogoPosition from '../../automation/discord/shared/logo-position.mjs'
-export function logoPosition(value) { return LogoPosition.write(LogoPosition.read(value)) }
+export function logoPosition(value) { return LogoPosition.normalize(value) }
 export function logoLayout(value) {
   const choices={'アー写に重ねる 左上':'top-left','アー写に重ねる 左下':'bottom-left','アー写に重ねる 右上':'top-right','アー写に重ねる 右下':'bottom-right'}
   return choices[String(value||'').trim().replace(/\s+/gu,' ')]||'separate'

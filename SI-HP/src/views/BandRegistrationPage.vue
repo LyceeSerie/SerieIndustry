@@ -286,7 +286,7 @@ function resetLogoTransform() {
     if (!current.value) return;
     const [x, y] = LogoPosition.read(media.value.position);
     const [, , width, angle] = LogoPosition.read(y < 0 ? 'separate' : 'top-left');
-    current.value.band['ロゴ配置位置'] = LogoPosition.write([x, y, width, angle]);
+    current.value.band['ロゴ配置位置'] = LogoPosition.writeFree([x, y, width, angle]);
 }
 const previewAvatar = computed(() => {
     const draft = current.value;

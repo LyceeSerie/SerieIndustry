@@ -8,6 +8,19 @@ import { renderToString } from '@vue/server-renderer'
 import { bandImage, logoLayout, validReading, validEnglish, splitNamedLink, joinNamedLink } from '../src/band-media.mjs'
 import { registrationPage } from './build-registration.mjs'
 
+import LogoPosition from '../../automation/discord/shared/logo-position.mjs'
+
+test('migrated presets retain their legacy layout and explicit coordinates keep free placement', () => {
+  for (const key of ['separate','top-left','top-right','bottom-left','bottom-right']) {
+    const migrated = LogoPosition.normalize(key)
+    assert.equal(LogoPosition.legacyLayout(migrated),key)
+    const edited = LogoPosition.writeFree(LogoPosition.read(migrated))
+    assert.equal(LogoPosition.normalize(edited),edited)
+    assert.equal(LogoPosition.legacyLayout(edited),undefined)
+  }
+  assert.equal(LogoPosition.legacyLayout('v1:0.9,0.6,0.19,359'),undefined)
+})
+
 test('reading validation allows hiragana, katakana and long vowels, rejects numbers and Latin',()=>{
   for(const value of ['', 'せりい', 'セリイ', 'せりいバンド', 'ｾﾘｲ', 'ヴイーアール', 'ゔぃーあーる ばんど', 'か\u3099'])assert.equal(validReading(value),true)
   for(const value of ['abc','ばんど1','芹井'])assert.equal(validReading(value),false)
@@ -36,10 +49,10 @@ test('DB and registration share all logo positions and the visual component',asy
   const image={url:'https://example.com/photo.png',source:'https://example.com/photo.png'}
   for(const position of ['左上','左下','右上','右下']){
     const layout=logoLayout('アー写に重ねる '+position)
-    const html=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,layout,position:'',placed:false,headroom:undefined}),components:{BandImage:{template:'<div></div>'}}}))
+    const html=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,effectiveLayout:layout,position:'',placed:false,headroom:undefined}),components:{BandImage:{template:'<div></div>'}}}))
     assert.match(html,new RegExp('overlay-logo '+layout));assert.doesNotMatch(html,/class="separate-logo"/)
   }
-  const separate=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,layout:'separate',position:'',placed:false,headroom:undefined}),components:{BandImage:{template:'<div></div>'}}}))
+  const separate=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,effectiveLayout:'separate',position:'',placed:false,headroom:undefined}),components:{BandImage:{template:'<div></div>'}}}))
   assert.match(separate,/separate-logo/);assert.doesNotMatch(separate,/overlay-logo/)
 })
 test('Vue registration compiles as standalone HTML; production contains no test bypass',async()=>{
