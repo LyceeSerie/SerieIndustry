@@ -1,5 +1,5 @@
 import { editor as C } from './schema'
-import { joinNamedLink } from '../band-media.mjs'
+import { joinNamedLink, logoPosition } from '../band-media.mjs'
 import type { Band, Draft } from './types'
 
 export function makeDraft(band: Band, meta: Partial<Draft> = {}, suggestedChoices:Record<string,string[]> = {}): Draft {
@@ -55,6 +55,7 @@ export function serializeDraft(draft: Draft): Band {
     band[key] = C.tagText([...(draft.tags[key] || []), ...(draft.extras[key] || [])])
   }
   band['バンドメンバー'] = C.memberText(draft.members)
+  if (band['ロゴ']) band['ロゴ配置位置'] = logoPosition(band['ロゴ配置位置'])
   const rows = draft.links.filter(row => row.url.trim() || (row.label.trim() && row.type === 'other'))
   if (band[C.Links.field] || JSON.stringify(rows) !== JSON.stringify(C.Links.read(band))) {
     band[C.Links.field] = JSON.stringify(C.Links.normalize(rows))
@@ -64,7 +65,10 @@ export function serializeDraft(draft: Draft): Band {
 }
 
 export function outputDraft(draft: Draft, admin: boolean): Band {
-  return JSON.parse(C.output([serializeDraft(draft)], { admin }))[0]
+  const band = JSON.parse(C.output([serializeDraft(draft)], { admin }))[0]
+  // Explicit empty field clears a saved crop while legacy writers can omit it.
+  band['画像表示切り抜き'] = draft.band['画像表示切り抜き'] || ''
+  return band
 }
 
 export const bandNameKey = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()

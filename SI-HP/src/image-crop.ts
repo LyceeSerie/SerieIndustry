@@ -25,3 +25,29 @@ export async function encodeWithinLimit(width:number,height:number,maxBytes:numb
   }
   throw Error('容量上限に収まりません。範囲を小さくして再度お試しください。')
 }
+
+export type ImageCrop = [number, number, number, number]
+export type CroppedImage = { url: string; source: string; crop?: ImageCrop }
+export const cropField = '画像表示切り抜き'
+export const cropSides = ['top', 'right', 'bottom', 'left'] as const
+export const emptyCrop = (): ImageCrop => [0, 0, 0, 0]
+
+export function readCrops(value?: string): Record<string, ImageCrop> {
+  try {
+    const data = JSON.parse(value || '{}')
+    const result: Record<string, ImageCrop> = {}
+    for (const key of ['ロゴ', 'アイコン', 'アー写']) {
+      const crop = data?.[key]
+      if (Array.isArray(crop) && crop.length === 4 &&
+        crop.every(n => Number.isFinite(n) && n >= 0 && n < 100) &&
+        crop[0] + crop[2] < 100 && crop[1] + crop[3] < 100 && crop.some(Boolean)) {
+        result[key] = crop as ImageCrop
+      }
+    }
+    return result
+  } catch { return {} }
+}
+
+export function withCrop(image: CroppedImage | null, crop?: ImageCrop): CroppedImage | null {
+  return image && crop ? { ...image, crop } : image
+}

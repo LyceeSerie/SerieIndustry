@@ -382,3 +382,21 @@ test('review exposes all twenty links and the separate video within Discord comp
   assert.equal(buttons.length,20)
   assert.ok(notice.embeds[0].fields.some(f=>f.value.includes(urls.at(-1).url)))
 })
+
+test('migration persists legacy coordinates without reopening approval or creating a new revision', () => {
+  const h = harness()
+  const old = {...snap(), 'ロゴ配置位置':'アー写に重ねる 右下'}
+  const record = h.submit('legacy-logo',old)
+  h.service.decide(h.command(record),'2026-11-19')
+  const stored = h.store.all()[0]
+  stored.snapshot['ロゴ配置位置'] = stored.approvedSnapshot['ロゴ配置位置'] = 'アー写に重ねる 右下'
+  h.store.save(stored)
+  h.service.migrateLogoPositions()
+  h.service.migrateLogoPositions()
+  const migrated = h.store.all()[0]
+  assert.equal(migrated.status,'approved')
+  assert.equal(migrated.revision,stored.revision)
+  assert.equal(migrated.approvedRevision,stored.approvedRevision)
+  assert.equal(migrated.approvedSnapshot['ロゴ配置位置'],'v1:0.83,0.78,0.3,0')
+  assert.equal(h.service.ingest('legacy-logo',old,'2026-11-20').revision,stored.revision)
+})

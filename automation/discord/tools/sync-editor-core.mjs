@@ -19,6 +19,10 @@ export async function syncEditorCore() {
     const html = await readFile(target, 'utf8');
     const core = await embeddedEditorCore();
     const gas = new URL('../gas/Core.gs', import.meta.url);
+    const placement = await readFile(new URL('../shared/logo-position.mjs', import.meta.url), 'utf8');
+    const gasSource = await readFile(gas, 'utf8');
+    await writeFile(gas, gasSource.replace(/(\/\/ BEGIN GENERATED LOGO POSITION)[\s\S]*?(\/\/ END GENERATED LOGO POSITION)/, (_, start, end) =>
+        start + '\n  var Position = (() => {\n' + placement.replace('export default LogoPosition', 'return LogoPosition') + '})();\n  ' + end));
     const importer = new URL('./sheet-band-importer.html', import.meta.url);
     const embedded = await linkSource();
     for (const file of [gas, importer]) {

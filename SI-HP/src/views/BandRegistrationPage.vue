@@ -17,7 +17,9 @@ import BandVisual from '../components/BandVisual.vue';
 import BandVideo from '../components/BandVideo.vue';
 import FileUploadButton from '../components/FileUploadButton.vue';
 import ImageCropDialog from '../components/ImageCropDialog.vue';
-import { bandImage, logoLayout, validReading, validEnglish } from '../band-media.mjs';
+import { cropField, readCrops, withCrop, type ImageCrop } from '../image-crop';
+import LogoPosition from '../../../automation/discord/shared/logo-position.mjs';
+import { bandImage, logoPosition, validReading, validEnglish } from '../band-media.mjs';
 import { useBandOwnership } from '../registration/use-band-ownership';
 import { imageLinkWarning } from '../registration/image-link-warning';
 import { useImageUpload } from '../registration/use-image-upload';
@@ -254,9 +256,38 @@ async function save() {
 const { cropUpload, cancelCrop, upload, uploadCropped } = useImageUpload({
     current, admin, busy, limits, api, message, closeDraftMenu
 });
+const imageCrops = computed(() => readCrops(current.value?.band[cropField]));
+const displayCrop = ref<{key:string;url:string;draft:Draft}>();
+for (const key of imageKeys) {
+    watch(() => [current.value, current.value?.band[key]] as const, ([draft, url], [previous, oldUrl]) => {
+        if (draft && draft === previous && url !== oldUrl) updateCrop(key);
+    }, {flush:'sync'});
+}
+function openDisplayCrop(key:string) {
+    const draft = current.value;
+    const image = bandImage(draft?.band[key], {localPreview:local});
+    if (image && draft) displayCrop.value = {key,url:image.url,draft};
+}
+function updateCrop(key:string, crop?:ImageCrop) {
+    if (!current.value) return;
+    const crops = {...imageCrops.value};
+    if (crop?.some(Boolean)) crops[key] = crop;
+    else delete crops[key];
+    current.value.band[cropField] = Object.keys(crops).length ? JSON.stringify(crops) : '';
+}
+function applyDisplayCrop(crop:ImageCrop) {
+    if (displayCrop.value?.draft === current.value && displayCrop.value) updateCrop(displayCrop.value.key,crop);
+    displayCrop.value = undefined;
+}
 const media = computed(() => ({
-    photo: bandImage(current.value?.band['アー写'], { localPreview: local }), logo: bandImage(current.value?.band['ロゴ'], { localPreview: local }), icon: bandImage(current.value?.band['アイコン'], { localPreview: local }), layout: logoLayout(current.value?.band['ロゴ配置位置'])
+    photo: withCrop(bandImage(current.value?.band['アー写'], { localPreview: local }), imageCrops.value['アー写']), logo: withCrop(bandImage(current.value?.band['ロゴ'], { localPreview: local }), imageCrops.value['ロゴ']), icon: withCrop(bandImage(current.value?.band['アイコン'], { localPreview: local }), imageCrops.value['アイコン']), position: logoPosition(current.value?.band['ロゴ配置位置'])
 }));
+function resetLogoTransform() {
+    if (!current.value) return;
+    const [x, y] = LogoPosition.read(media.value.position);
+    const [, , width, angle] = LogoPosition.read(y < 0 ? 'separate' : 'top-left');
+    current.value.band['ロゴ配置位置'] = LogoPosition.write([x, y, width, angle]);
+}
 const previewAvatar = computed(() => {
     const draft = current.value;
     const accounts = (draft?.links || []).filter(row => row.type === 'x').map(row => row.url.trim());
@@ -427,6 +458,8 @@ onUnmounted(() => {
   <RegistrationIntro v-if="loginEntry" :local-preview="local" @preview="openPreviewEditor"/>
   <div v-else class="registration band-db" :aria-busy="loggingOut">
     <div v-if="loggingOut" class="logout-overlay" role="status" aria-live="polite"><p>ログアウトしています…</p></div>
+    <ImageCropDialog v-if="displayCrop" :display-url="displayCrop.url" :label="displayCrop.key" :initial-crop="imageCrops[displayCrop.key]"
+      @cancel="displayCrop=undefined" @apply-crop="applyDisplayCrop"/>
     <ImageCropDialog v-if="cropUpload" :file="cropUpload.file" :label="cropUpload.key" :limit="cropUpload.limit" @cancel="cancelCrop" @confirm="uploadCropped"/>
     <div :inert="loggingOut">
     <header><div class="registration-brand-row"><a class="registration-brand-link" :href="local?uiLinks.bandHome:'https://serieindustry.com'+uiLinks.bandHome" :aria-label="t('registration.backToDb')"><BandWordmark/></a><span aria-hidden="true">｜</span><h1>{{ admin?'バンド管理':'バンド登録・編集' }}</h1></div><span class="mode">{{ admin?'管理用':canManage?'個人用':'通常用' }}</span>
@@ -499,6 +532,10 @@ onUnmounted(() => {
               <textarea v-else-if="key==='コメント'" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000"/>
               <input v-else :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000" :aria-describedby="fieldWarning(key)?`warning-${key}`:undefined">
               <template v-if="imageKeys.includes(key)"><p v-if="imageLinkWarning(current.band[key]||'')" class="input-warning" role="status">{{ imageWarningText(current.band[key]||'') }}</p><FileUploadButton class="upload" label="PNG画像を選択" accept="image/png" :disabled="busy" @change="upload(key,$event)"/><p v-if="limits[key]" class="hint">{{ limits[key]!.width }}×{{ limits[key]!.height }}px以内・{{ limits[key]!.bytes/1048576 }}MiB以内</p><p v-if="current.band[key]&&!bandImage(current.band[key],{localPreview:local})" class="error">画像を読み込めません。</p></template>
+              <div v-if="imageKeys.includes(key) && bandImage(current.band[key],{localPreview:local})" class="image-crop-controls">
+                <button type="button" @click="openDisplayCrop(key)">{{ t('imageCrop.title') }}</button>
+                <button v-if="imageCrops[key]" type="button" @click="updateCrop(key)">{{ t('imageCrop.reset') }}</button>
+              </div>
               <BandImage v-if="key==='アイコン'" opaque-backdrop purpose="icon" class="input-icon-preview" :image="previewAvatar" alt="アイコンのプレビュー"/>
               <template v-if="key==='YouTube動画URL'"><BandVideo v-if="videoId" :video-id="videoId"/><p v-else-if="current.band[key]" class="error">動画を読み込めません。YouTubeの動画URLを確認してください。</p></template>
             </div>
@@ -506,8 +543,11 @@ onUnmounted(() => {
           <button v-if="section==='introduction'&&admin" class="delete-band" type="button" @click="deleteBand">{{ t('common.remove') }}</button>
           <section v-if="section==='images'" class="layout-preview" aria-label="画像とロゴ配置のプレビュー">
             <h4>表示プレビュー</h4>
-            <div class="layout-control"><label for="preview-logo-layout">ロゴ配置位置</label><select id="preview-logo-layout" v-model="current.band['ロゴ配置位置']"><option v-for="choice in C.defaults['ロゴ配置位置']" :key="choice">{{ choice }}</option><option v-if="current.band['ロゴ配置位置']&&!C.defaults['ロゴ配置位置']!.includes(current.band['ロゴ配置位置']!)" :value="current.band['ロゴ配置位置']">{{ current.band['ロゴ配置位置'] }}（既存値）</option></select></div>
-            <div class="preview-body"><div class="preview-heading"><BandImage opaque-backdrop purpose="icon" class="icon-preview" :image="previewAvatar" alt="アイコン"/><strong>{{ current.band['活動名']||'バンド名' }}</strong></div><BandVisual preview :photo="media.photo" :logo="media.logo" :layout="media.layout"/></div>
+            <p v-if="media.photo && media.logo" class="hint">{{ t('logoPlacement.help') }}</p>
+            <button v-if="media.photo && media.logo" type="button" @click="resetLogoTransform">{{ t('logoPlacement.resetTransform') }}</button>
+            <div class="preview-body"><div class="preview-heading"><BandImage opaque-backdrop purpose="icon" class="icon-preview" :image="previewAvatar" alt="アイコン"/><strong>{{ current.band['活動名']||'バンド名' }}</strong></div><BandVisual preview natural-photo editable :photo="media.photo" :logo="media.logo" :position="media.position"
+              :move-label="t('logoPlacement.move')" :resize-label="t('logoPlacement.resize')" :rotate-label="t('logoPlacement.rotate')"
+              @position="current.band['ロゴ配置位置']=$event"/></div>
             <p v-if="!media.photo&&!media.logo" class="hint">画像を選択するかURLを入力すると、配置を確認できます。</p>
           </section>
           </section>
@@ -542,4 +582,5 @@ onUnmounted(() => {
 .link-warning{grid-column:1/-1;margin:0}.link-add{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.link-add select{width:auto}
 @media(max-width:580px){.link-entry{grid-template-columns:minmax(0,1fr) var(--db-header-button-height)}.link-entry select{grid-column:1/-1}.link-entry input{grid-column:1}.link-entry:first-child input:first-of-type{grid-column:1/-1}.link-entry input:nth-of-type(2){grid-column:1;grid-row:auto}.link-entry .link-remove{grid-column:2;grid-row:2}}
 
+.image-crop-controls{display:flex;gap:8px;flex-wrap:wrap;margin-block:8px}
 </style>

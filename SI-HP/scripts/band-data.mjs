@@ -1,5 +1,6 @@
+import { cropField, readCrops, withCrop } from '../src/image-crop.ts'
 import Links from '../../automation/discord/shared/band-links.mjs'
-import { bandImage as image, logoLayout, platformLabel } from '../src/band-media.mjs'
+import { bandImage as image, logoLayout, logoPosition, platformLabel } from '../src/band-media.mjs'
 export { logoLayout }
 import { youtubeVideoId } from './youtube-video.mjs'
 import Papa from 'papaparse'
@@ -74,14 +75,15 @@ export function parseBands(csv, { approvedOnly = false } = {}) {
     }
     const get = prefix => clean(row[headers.find(h => h === prefix || h.startsWith(prefix + '\n') || h.startsWith(prefix + '（') || h.startsWith(prefix + 'リンク')) || prefix])
     const links = publicBandLinks(get)
+    const crops = readCrops(get(cropField))
     return {
       id: approvedOnly ? registrationId : `band-${index + 1}`, name: get('活動名'), reading: get('活動名（よみがな）※ひらがなで入力'), englishName: get('活動名（英語）'),
       types: splitTags(get('活動形態１')), styles: splitTags(get('活動形態２')), platforms: [...new Set(get('活動プラットフォーム').replace(/(^|[,、，。\s])その他\s*[:：]\s*/gu, '$1').split(/[,、，。\s]+/u).filter(Boolean).map(platformLabel))],
       activityStatus: activityStatus(get('活動形態３')), activityLabel: get('活動形態３'),
       recruitingParts: splitTags(get('募集パート')).filter(value => value !== 'なし'), attributes: splitTags(get('属性')),
-      logoLayout: logoLayout(get('ロゴ配置位置')),
+      logoLayout: logoLayout(get('ロゴ配置位置')), logoPosition: logoPosition(get('ロゴ配置位置')),
       genres: [...new Set(get('メインジャンル').split(/[,，、\n]+/u).map(clean).filter(Boolean))], subgenres: splitTags(get('サブジャンル')), comment: get('コメント'), activeTime: get('活動時間帯'),
-      logo: image(get('ロゴ')), icon: image(get('アイコン')), photo: image(get('アー写')), links,
+      logo: withCrop(image(get('ロゴ')), crops['ロゴ']), icon: withCrop(image(get('アイコン')), crops['アイコン']), photo: withCrop(image(get('アー写')), crops['アー写']), links,
       members: parseMembers(get('バンドメンバー')),
       updatedAt: /^\d{4}-\d{2}-\d{2}T/.test(clean(row['_updatedAt'])) && Number.isFinite(Date.parse(row['_updatedAt'])) ? new Date(row['_updatedAt']).toISOString() : '',
 

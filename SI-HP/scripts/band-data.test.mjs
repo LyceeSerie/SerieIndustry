@@ -97,3 +97,12 @@ test('per-band dates come from public metadata, never the build date', () => {
   const csv = '活動名,活動形態１,メインジャンル,_updatedAt\n更新あり,バンド,ロック,2026-11-21T03:00:00.000Z\n旧登録,バンド,ロック,\n不正日時,バンド,ロック,invalid\n'
   assert.deepEqual(parseBands(csv).map(b => b.updatedAt), ['2026-11-21T03:00:00.000Z', '', ''])
 })
+
+test('display crop is optional and does not change the original image URL', () => {
+  const base = '活動名,活動形態１,メインジャンル,アイコン,画像表示切り抜き\n';
+  const url = 'https://example.com/icon.png';
+  const old = parseBands(base + '旧,バンド,ロック,' + url + ',')[0];
+  const crop = parseBands(base + '新,バンド,ロック,' + url + ',"{""アイコン"":[10,20,0,0]}"')[0];
+  assert.equal(old.icon.crop, undefined);
+  assert.deepEqual(crop.icon, {...old.icon,crop:[10,20,0,0]});
+});

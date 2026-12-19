@@ -27,7 +27,7 @@ test('dynamic tag choices load as selected checkboxes and deselect without retai
 test('explicit form groups cover all fields exactly once including the adjacent logo placement control', () => {
   const fields = [...sections.flatMap(section => section.fields), 'ロゴ配置位置']
   assert.equal(new Set(fields).size, fields.length)
-  assert.deepEqual([...fields].sort(), editor.fields.filter(key=>!editor.Links.legacy.includes(key)).sort())
+  assert.deepEqual([...fields].sort(), editor.fields.filter(key=>!editor.Links.legacy.includes(key) && key!=='画像表示切り抜き').sort())
   assert.deepEqual(sections.find(section => section.id === 'members').fields, ['バンドメンバー', '募集パート'])
 })
 

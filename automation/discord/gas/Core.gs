@@ -194,7 +194,40 @@ return BandLinks
 
 })();
   // END GENERATED LINKS
-  var fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL', 'リンク一覧'];
+  // BEGIN GENERATED LOGO POSITION
+  var Position = (() => {
+// x/y are the logo centre relative to the photo, width is relative to photo width.
+const presets = {
+  'top-left': [.17,.22,.30,0],
+  'top-right': [.83,.22,.30,0],
+  'bottom-left': [.17,.78,.30,0],
+  'bottom-right': [.83,.78,.30,0],
+  separate: [.20,-.22,.36,0],
+}
+const legacy = {
+  'アー写に重ねる 左上': 'top-left', 'アー写に重ねる 右上': 'top-right',
+  'アー写に重ねる 左下': 'bottom-left', 'アー写に重ねる 右下': 'bottom-right',
+  'アー写に重ねない': 'separate',
+}
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
+function read(value) {
+  const text = String(value || '').trim().replace(/\s+/g, ' ')
+  const values = text.startsWith('v1:') ? text.slice(3).split(',').map(Number) : null
+  if (values?.length === 4 && values.every(Number.isFinite)) {
+    const [x,y,width,angle] = values
+    return [clamp(x,0,1),clamp(y,-.5,1),clamp(width,.08,.8),((angle % 360)+360)%360]
+  }
+  const key = legacy[text] || text
+  return [...(Object.prototype.hasOwnProperty.call(presets,key) ? presets[key] : presets.separate)]
+}
+function write(values) {
+  return 'v1:' + read('v1:' + values.join(',')).map(n => Number(n.toFixed(4))).join(',')
+}
+const LogoPosition = {read, write}
+return LogoPosition
+})();
+  // END GENERATED LOGO POSITION
+  var fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL', 'リンク一覧', '画像表示切り抜き'];
   var metadata = ['_registrationId', '_approvedRevision', '_reviewStatus'];
   var uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var noticeFormatVersion = 12;
@@ -238,6 +271,17 @@ return BandLinks
     // Omit absent extensions so existing form hashes do not create new review revisions.
     if (result[Links.field]) result[Links.field] = JSON.stringify(Links.read(result));
     else delete result[Links.field];
+    var cropField = '画像表示切り抜き';
+    if (result[cropField]) {
+      try {
+        var crops = JSON.parse(result[cropField]);
+        if (!crops || typeof crops !== 'object' || Array.isArray(crops) || Object.keys(crops).some(function(key) {
+          var crop = crops[key];
+          return !['ロゴ','アイコン','アー写'].includes(key) || !Array.isArray(crop) || crop.length !== 4 ||
+            crop.some(function(n){return !Number.isFinite(n) || n < 0 || n >= 100;}) || crop[0]+crop[2]>=100 || crop[1]+crop[3]>=100;
+        })) fail('INVALID_IMPORT');
+      } catch (error) { fail('INVALID_IMPORT'); }
+    } else delete result[cropField];
     if (!result['活動名']) fail('MISSING_BAND_NAME');
     if (JSON.stringify(result).length > 12000) fail('ANSWER_TOO_LONG');
     return result;
@@ -249,10 +293,10 @@ return BandLinks
     return value;
   }
   function registrationSource(record){return record.ownershipType==='admin'?'admin':record.ownershipType==='user'||(record.ownerUserIds||[]).length?'user':(record.approvedSource||record.source||'form');}
-  function publicHeaders() { return metadata.concat(fields.slice(0, 26), ['_registrationSource'], fields.slice(26, -1), ['_updatedAt', Links.field]); }
+  function publicHeaders() { return metadata.concat(fields.slice(0, 26), ['_registrationSource'], fields.slice(26, -2), ['_updatedAt', Links.field, '画像表示切り抜き']); }
   function publicRows(records) {
     return [publicHeaders()].concat(records.filter(function (record) { return !!record.approvedSnapshot; }).map(function (record) {
-      return [record.id, String(record.approvedRevision), 'approved'].concat(fields.slice(0, 26).map(function (key) { return record.approvedSnapshot[key] || ''; }), [registrationSource(record) === 'admin' ? 'admin' : registrationSource(record) === 'user' ? 'user' : 'form'], fields.slice(26, -1).map(function (key) { return record.approvedSnapshot[key] || ''; }), [record.approvedUpdatedAt || record.reviewedAt || '', record.approvedSnapshot[Links.field] || '']);
+      return [record.id, String(record.approvedRevision), 'approved'].concat(fields.slice(0, 26).map(function (key) { return record.approvedSnapshot[key] || ''; }), [registrationSource(record) === 'admin' ? 'admin' : registrationSource(record) === 'user' ? 'user' : 'form'], fields.slice(26, -2).map(function (key) { return record.approvedSnapshot[key] || ''; }), [record.approvedUpdatedAt || record.reviewedAt || '', record.approvedSnapshot[Links.field] || '', record.approvedSnapshot['画像表示切り抜き'] || '']);
     }));
   }
   function noticeImage(value) {
@@ -433,7 +477,8 @@ return BandLinks
       var effective = JSON.parse(JSON.stringify(content)); var overrides = {};
       Object.keys(record && record.adminOverrides || {}).forEach(function (field) {
         var item = record.adminOverrides[field];
-        if (fields.indexOf(field) >= 0 && item && item.baseHash === io.hash(String(content[field] || ''))) {
+        if (fields.indexOf(field) >= 0 && item && (item.baseHash === io.hash(String(content[field] || '')) ||
+          (field === positionKey && content[field] && item.baseHash === io.hash(Position.write(Position.read(content[field])))))) {
           overrides[field] = item; effective[field] = item.value;
         }
       });
@@ -443,6 +488,24 @@ return BandLinks
       store.all().filter(function (record) { return record.status === 'pending'; }).forEach(function (record) {
         if (record.approveThreshold === approveThreshold && record.rejectThreshold === rejectThreshold && record.adminApproveWeight === adminVoteWeight && record.adminRejectWeight === adminVoteWeight) return;
         record.approveThreshold = approveThreshold; record.rejectThreshold = rejectThreshold; record.adminApproveWeight = adminVoteWeight; record.adminRejectWeight = adminVoteWeight; record.noticeDirty = true;
+        store.save(record);
+      });
+    }
+    var positionKey = 'ロゴ配置位置';
+    function coordinateSnapshot(snapshot) {
+      if (!snapshot || (!snapshot[positionKey] && !snapshot['ロゴ'])) return false;
+      var value = Position.write(Position.read(snapshot[positionKey]));
+      if (value === snapshot[positionKey]) return false;
+      snapshot[positionKey] = value;
+      return true;
+    }
+    function migrateLogoPositions() {
+      store.all().forEach(function (record) {
+        var currentChanged = coordinateSnapshot(record.snapshot);
+        var approvedChanged = coordinateSnapshot(record.approvedSnapshot);
+        if (!currentChanged && !approvedChanged) return;
+        if (currentChanged) record.hash = io.hash(JSON.stringify(record.snapshot));
+        if (approvedChanged && record.status !== 'deleted') record.publishStatus = 'queued';
         store.save(record);
       });
     }
@@ -459,8 +522,8 @@ return BandLinks
           if (current.approvedSnapshot) current.approvedSnapshot[key] = current.approvedSnapshot[key] || '';
         }
       });
-      if (legacyMembers) { var normalized = {}; fields.forEach(function (key) { if (key !== Links.field || current.snapshot[key]) normalized[key] = current.snapshot[key] || ''; }); current.snapshot = normalized; current.hash = io.hash(JSON.stringify(current.snapshot)); }
-      var applied = owner || managed ? {content:content,overrides:{}} : overlay(content, current); content = applied.content;
+      if (legacyMembers) { var normalized = {}; fields.forEach(function (key) { if (![Links.field,'画像表示切り抜き'].includes(key) || current.snapshot[key]) normalized[key] = current.snapshot[key] || ''; }); current.snapshot = normalized; current.hash = io.hash(JSON.stringify(current.snapshot)); }
+      var applied = owner || managed ? {content:content,overrides:{}} : overlay(content, current); content = applied.content; coordinateSnapshot(content);
       var hash = io.hash(JSON.stringify(content));
       if (current && current.hash === hash && !(owner && current.source !== 'user')) {
         if (legacyMembers || JSON.stringify(current.adminOverrides || {}) !== JSON.stringify(applied.overrides)) { current.adminOverrides = applied.overrides; store.save(current); }
@@ -521,6 +584,8 @@ return BandLinks
       if ((input.registrationId && !record) || (record && !managed && !(record.ownerUserIds || []).includes(input.actorId))) fail('PORTAL_FORBIDDEN');
       if (record && record.status === 'deleted') fail('REGISTRATION_DELETED');
       var band = importBand(input.band);
+      if (record && !Object.prototype.hasOwnProperty.call(band,'画像表示切り抜き') && record.snapshot['画像表示切り抜き'])
+        band['画像表示切り抜き'] = record.snapshot['画像表示切り抜き'];
       if (record && record.snapshot[Links.field] && !band[Links.field]) {
         if (Links.legacy.some(function (key) { return (record.snapshot[key] || '') !== (band[key] || ''); })) fail('STALE_EDIT');
         band[Links.field] = record.snapshot[Links.field];
@@ -656,7 +721,9 @@ return BandLinks
         || typeof input.value !== 'string' || input.value.length > 4000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(input.value)) fail('INVALID_EDIT');
       var record = store.all().find(function (item) { return item.id === input.registrationId; });
       if (!record || record.status === 'deleted') fail('EDIT_UNAVAILABLE');
-      var value = input.value.trim(); var field = fields[input.fieldIndex]; var valueHash = io.hash(value);
+      var value = input.value.trim(); var field = fields[input.fieldIndex];
+      if (field === positionKey && value) value = Position.write(Position.read(value));
+      var valueHash = io.hash(value);
       if (record.snapshot[Links.field] && Links.legacy.includes(field)) fail('INVALID_EDIT');
       if (field === Links.field) value = JSON.stringify(Links.read({[field]: value || '[]'}));
       var previous = record.lastAdminEdit;
@@ -714,7 +781,7 @@ return BandLinks
         return false;
       }
     }
-    return { assignOwner:assignOwner,userSubmit: userSubmit, addBatch: addBatch, ingest: ingest, decide: decide, remove: remove, reopen: reopen, restore: restore, edit: edit, notify: notify, publish: publish, syncPolicy: syncPolicy };
+    return { migrateLogoPositions:migrateLogoPositions, assignOwner:assignOwner,userSubmit: userSubmit, addBatch: addBatch, ingest: ingest, decide: decide, remove: remove, reopen: reopen, restore: restore, edit: edit, notify: notify, publish: publish, syncPolicy: syncPolicy };
   }
   function usesFormResponse(record) {
     return !['admin','user'].includes(record.source) && String(record.responseId).indexOf('admin:') !== 0

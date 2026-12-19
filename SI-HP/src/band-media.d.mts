@@ -1,3 +1,4 @@
+export function logoPosition(value?:string):string
 export function logoLayout(value?:string):string
 export function bandImage(value?:string,options?:{localPreview?:boolean}):{source:string;url:string}|null
 export function validReading(value?:string):boolean

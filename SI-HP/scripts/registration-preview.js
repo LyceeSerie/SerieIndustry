@@ -12,7 +12,7 @@ window.VBD_PREVIEW_OUTPUT = (core, target, options = {}) => {
     images[field] = input[field];
     input[field] = 'https://example.invalid/local-preview.png';
   }
-  return { ...JSON.parse(core.output([input],options))[0], ...images };
+  return { ...JSON.parse(core.output([input],options))[0], '画像表示切り抜き': input['画像表示切り抜き'] || '', ...images };
 };
 const previewStorageKey = 'vbd-registration-preview-v2';
 const previewConsentKey='vbd-registration-preview-consent';

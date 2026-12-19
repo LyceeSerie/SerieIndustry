@@ -31,15 +31,15 @@ test('separate title and URL fields round-trip existing storage format',()=>{
 })
 test('DB and registration share all logo positions and the visual component',async()=>{
   const source=await readFile(new URL('../src/components/BandVisual.vue',import.meta.url),'utf8')
-  const template=/<template>([\s\S]*?)<\/template>/.exec(source)[1]
+  const template=/<template>([\s\S]*)<\/template>/.exec(source)[1]
   const render=new Function('Vue',compile(template,{mode:'function',prefixIdentifiers:true}).code)(Vue)
   const image={url:'https://example.com/photo.png',source:'https://example.com/photo.png'}
   for(const position of ['左上','左下','右上','右下']){
     const layout=logoLayout('アー写に重ねる '+position)
-    const html=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,layout}),components:{BandImage:{template:'<div></div>'}}}))
+    const html=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,layout,position:'',placed:false,headroom:undefined}),components:{BandImage:{template:'<div></div>'}}}))
     assert.match(html,new RegExp('overlay-logo '+layout));assert.doesNotMatch(html,/class="separate-logo"/)
   }
-  const separate=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,layout:'separate'}),components:{BandImage:{template:'<div></div>'}}}))
+  const separate=await renderToString(Vue.createSSRApp({render,data:()=>({logo:image,photo:image,layout:'separate',position:'',placed:false,headroom:undefined}),components:{BandImage:{template:'<div></div>'}}}))
   assert.match(separate,/separate-logo/);assert.doesNotMatch(separate,/overlay-logo/)
 })
 test('Vue registration compiles as standalone HTML; production contains no test bypass',async()=>{

@@ -198,11 +198,11 @@ function publicSchema_(sheet) {
   // Both branches added columns independently. Accept only these known layouts,
   // and remap every existing row by header instead of relabelling its cells.
   var base = BandReview.metadata.concat(BandReview.fields.slice(0, 26));
-  var supported = [expected.slice(0, -1), base.slice(0, -1), base, base.concat(['_registrationSource']), base.concat(['_registrationSource', '_updatedAt']), base.concat(['_registrationSource', 'YouTube動画URL'])];
+  var supported = [expected.slice(0, -1), expected.slice(0, -2), base.slice(0, -1), base, base.concat(['_registrationSource']), base.concat(['_registrationSource', '_updatedAt']), base.concat(['_registrationSource', 'YouTube動画URL'])];
   if (rows.length && !supported.some(function (legacy) { return JSON.stringify(actual) === JSON.stringify(legacy); })) throw new Error('PUBLIC_SCHEMA_MISMATCH');
   if (sheet.getMaxColumns() < expected.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), expected.length - sheet.getMaxColumns());
   if (JSON.stringify(actual) === JSON.stringify(expected.slice(0, -1))) {
-    sheet.getRange(1, expected.length, 1, 1).setValues([['リンク一覧']]);
+    sheet.getRange(1, expected.length, 1, 1).setValues([[expected[expected.length - 1]]]);
     return;
   }
   var values = [expected].concat(rows.slice(1).map(function (row) {
@@ -328,6 +328,7 @@ function runMaintenance() {
   if (!Number.isSafeInteger(cursor) || cursor >= responses.length) cursor = 0;
   locked_(function () {
     var store = repository_(cfg); var service = runtime_(cfg, store);
+    service.migrateLogoPositions();
     // Full rotation catches edits even if the form's timestamp is unchanged.
     var end = Math.min(cursor + 30, responses.length);
     for (var i = cursor; i < end; i++) {
