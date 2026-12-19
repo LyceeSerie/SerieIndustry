@@ -82,8 +82,8 @@ test('edit during delivery retires obsolete posted message before sending new re
   assert.equal((await call(ack)).ok, true)
   assert.equal(h.records()[0].messageId, '')
   const retired = (await call({ kind: 'local_claim' })).job
-  assert.equal(retired.kind, 'retired'); assert.equal(retired.messageId, ack.messageId)
-  assert.equal(retired.payload.components[0].components.every(item => item.disabled), true)
+  assert.equal(retired.kind, 'delete'); assert.equal(retired.messageId, ack.messageId)
+  assert.equal(retired.retired, true)
 })
 test('saved receipt retries ACK after restart without another Discord request', async () => {
   const { config, state, fetchImpl, requests } = setup()
@@ -94,7 +94,7 @@ test('saved receipt retries ACK after restart without another Discord request', 
   assert.equal(requests.filter(item => item.url.includes('discord.com')).length, 1)
 })
 
-test('local-delivered message still supports signed approval, site dispatch and button refresh', async () => {
+test('local-delivered message still supports signed approval, site dispatch and notification removal', async () => {
   const { h, config, state, fetchImpl, call } = setup()
   await tick(config, state, fetchImpl); await tick(config, state, fetchImpl)
   const record = h.records()[0]
@@ -105,7 +105,7 @@ test('local-delivered message still supports signed approval, site dispatch and 
   assert.equal(h.state.requests.some(item => item.url.includes('discord.com')), false)
   const refresh = (await call({ kind: 'local_claim' })).job
   assert.equal(refresh.messageId, record.messageId)
-  assert.equal(refresh.payload.components[0].components.every(item => item.disabled), true)
+  assert.equal(refresh.kind, 'delete')
 })
 test('local ACK validates job and message, and an approval while updating keeps display queued', async () => {
   const { h, call } = setup()

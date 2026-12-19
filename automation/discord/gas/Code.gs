@@ -370,11 +370,20 @@ function localNotification_(input, cfg, store) {
       }
       var retired = record.retired && record.retired[0];
       if (!retired && !record.noticeDirty && record.noticeFormatVersion === BandReview.noticeFormatVersion) continue;
+      // A rejected registration keeps its current message for the reopen button.
+      var remove = !!retired || record.status === 'approved' || record.status === 'deleted';
+      var messageId = retired ? retired.messageId : record.messageId;
+      if (remove && !messageId) {
+        record.noticeDirty = false;
+        record.noticeFormatVersion = BandReview.noticeFormatVersion;
+        store.save(record);
+        continue;
+      }
       var job = { id: Utilities.getUuid(), registrationId: record.id, revision: record.revision,
         formatVersion: BandReview.noticeFormatVersion,
-        kind: retired ? 'retired' : 'current', messageId: retired ? retired.messageId : record.messageId,
+        kind: remove ? 'delete' : 'current', retired: !!retired, messageId: messageId,
         channelId: cfg.DISCORD_CHANNEL_ID, applicationId: cfg.DISCORD_APPLICATION_ID,
-        payload: retired ? retired.payload : BandReview.notice(record) };
+        payload: remove ? {} : BandReview.notice(record) };
       record.localDelivery = { until: now + 600000, job: job, payloadHash: hash_(JSON.stringify(job.payload)) };
       store.save(record);
       return { ok: true, job: job };
@@ -389,8 +398,12 @@ function localNotification_(input, cfg, store) {
   if (!delivery || delivery.job.id !== input.jobId) throw new Error('STALE_LOCAL_ACK');
   var job = delivery.job;
   if (job.messageId && job.messageId !== input.messageId) throw new Error('WRONG_MESSAGE');
-  if (job.kind === 'retired') {
+  if (job.kind === 'retired' || (job.kind === 'delete' && job.retired)) {
     if (target.retired[0] && target.retired[0].messageId === input.messageId) target.retired.shift();
+  } else if (job.kind === 'delete') {
+    if (target.messageId === input.messageId) target.messageId = '';
+    target.noticeFormatVersion = job.formatVersion;
+    target.noticeDirty = ['pending', 'rejected'].includes(target.status);
   } else if (target.revision === job.revision) {
     target.messageId = input.messageId;
     target.noticeFormatVersion = job.formatVersion || 1;

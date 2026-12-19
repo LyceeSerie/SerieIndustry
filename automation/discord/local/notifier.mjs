@@ -26,9 +26,9 @@ export function validateConfig(config) {
 }
 export function validateJob(job, config) {
   if (!job || !/^[a-f0-9-]{36}$/i.test(job.id || '') || !/^[a-f0-9-]{36}$/i.test(job.registrationId || '')
-    || !['current', 'retired'].includes(job.kind) || !Number.isSafeInteger(job.revision) || job.revision < 1
+    || !['current', 'retired', 'delete'].includes(job.kind) || !Number.isSafeInteger(job.revision) || job.revision < 1
     || job.channelId !== config.channelId || job.applicationId !== config.applicationId
-    || (job.messageId && !snowflake(job.messageId)) || (job.kind === 'retired' && !snowflake(job.messageId))
+    || (job.messageId && !snowflake(job.messageId)) || (job.kind !== 'current' && !snowflake(job.messageId))
     || !job.payload || typeof job.payload !== 'object') throw new Error('INVALID_NOTIFICATION_JOB')
   return job
 }
@@ -44,8 +44,26 @@ export async function gasCall(config, data, fetchImpl = fetch) {
   if (body?.ok !== true) throw new Error(body?.code==='BUSY_RETRY'&&body?.retryable===true?'GAS_BUSY_RETRY':'GAS_REQUEST_REJECTED_CHECK_MODE_AND_LOCAL_KEY')
   return body
 }
+export async function removeNotification(config, job, fetchImpl = fetch) {
+  const url = 'https://discord.com/api/v10/channels/' + config.channelId + '/messages/' + job.messageId
+  let result
+  try {
+    result = await fetchImpl(url, {
+      method: 'DELETE', redirect: 'error', signal: AbortSignal.timeout(20000),
+      headers: { Authorization: 'Bot ' + config.token },
+    })
+  } catch { throw new Error('DISCORD_NETWORK_ERROR') }
+  if (result.status === 204) return job.messageId
+  const body = await result.json().catch(() => null)
+  // Discord's Unknown Message means the deletion is already complete.
+  if (result.status === 404 && body?.code === 10008) return job.messageId
+  const error = new Error('DISCORD_HTTP_' + result.status)
+  error.retryMs = result.status === 429 && Number.isFinite(body?.retry_after) ? Math.max(60000,body.retry_after*1000) : 60000
+  throw error
+}
 export async function deliver(config, job, fetchImpl = fetch) {
   validateJob(job, config)
+  if (job.kind === 'delete') return removeNotification(config, job, fetchImpl)
   // Same job has a stable Discord nonce across transport retries.
   const payload = { ...job.payload, allowed_mentions: { parse: [] } }
   if (!job.messageId) { payload.nonce = createHash('sha256').update(job.id).digest('hex').slice(0, 24); payload.enforce_nonce = true }

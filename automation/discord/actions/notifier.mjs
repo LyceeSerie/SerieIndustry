@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
-import {validateConfig,validateJob,gasCall} from '../local/notifier.mjs'
+import {validateConfig,validateJob,gasCall,removeNotification} from '../local/notifier.mjs'
 
 const id=value=>typeof value==='string'&&/^\d{10,25}$/.test(value)
 const nonce=value=>createHash('sha256').update(value).digest('hex').slice(0,24)
@@ -24,6 +24,7 @@ export async function findDelivered(config,jobId,fetchImpl=fetch){
 }
 export async function deliverActionJob(config,job,fetchImpl=fetch){
  validateJob(job,config)
+ if(job.kind==='delete')return {messageId:await removeNotification(config,job,fetchImpl),recovered:false}
  if(!job.messageId){const delivered=await findDelivered(config,job.id,fetchImpl);if(delivered)return {messageId:delivered.id,recovered:true}}
  const payload=structuredClone(job.payload)
  payload.allowed_mentions={parse:[]}
@@ -55,7 +56,7 @@ export async function drain(config,{fetchImpl=fetch,wait=pause,maxJobs=20,log=co
    try{await call({kind:'local_ack',registrationId:job.registrationId,jobId:job.id,messageId:sent.messageId});acknowledged=true;break}catch(error){if(attempt===2)throw error;await wait((attempt+1)*1000)}
   }
   if(!acknowledged)throw Error('GAS_ACK_FAILED')
-  log(sent.recovered?'Recovered an existing Discord notification and acknowledged it.':job.messageId?'Updated and acknowledged a Discord notification.':'Sent and acknowledged a Discord notification.')
+  log(job.kind==='delete'?'Deleted and acknowledged a Discord notification.':sent.recovered?'Recovered an existing Discord notification and acknowledged it.':job.messageId?'Updated and acknowledged a Discord notification.':'Sent and acknowledged a Discord notification.')
  }
  return {processed:count,idle:false}
 }

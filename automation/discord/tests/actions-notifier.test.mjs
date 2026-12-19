@@ -17,6 +17,7 @@ function fixture(){
   }
   const path=new URL(url).pathname
   if(options.method==='GET')return Response.json(url.includes('?')?[...messages.values()].reverse():messages.get(path.split('/').at(-1)))
+  if(options.method==='DELETE')return messages.delete(path.split('/').at(-1)) ? new Response(null,{status:204}) : Response.json({code:10008},{status:404})
   const payload=JSON.parse(options.body),id=options.method==='POST'?String(888888888888888000n+BigInt(++posts)):path.split('/').at(-1)
   const message={...payload,id,author:{id:config.applicationId}};messages.set(id,message);return Response.json(message)
  }
@@ -62,4 +63,37 @@ test('delivery validates queue destination and stops on Discord errors without a
  await assert.rejects(drain(f.config,{...f.options,fetchImpl:async(url,options)=>url===f.config.gasUrl?f.fetchImpl(url,options):Response.json({code:40333,message:'private external details'},{status:403})}),/DISCORD_HTTP_403_CODE_40333/)
  assert.equal(f.h.records()[0].messageId,'')
  assert.equal(f.requests.some(request=>request.options.body?.includes('local_ack')),false)
+})
+
+test('only the latest pending notice survives revisions and finalized reviews',async()=>{
+ const f=fixture();await drain(f.config,f.options)
+ const store=f.h.context.repository_(f.h.properties)
+ const first=store.all()[0],id=first.messageId
+ first.retired.push({messageId:id})
+ first.messageId='';first.revision++;first.noticeDirty=true;store.save(first)
+ await drain(f.config,f.options)
+ assert.equal(f.messages.has(id),false)
+ assert.equal(f.messages.size,1)
+ const current=store.all()[0]
+ // A manual deletion or lost DELETE acknowledgement is safe to retry.
+ f.messages.delete(current.messageId)
+ current.status='approved';current.noticeDirty=true;store.save(current)
+ await drain(f.config,f.options)
+ assert.equal(f.messages.size,0)
+ assert.equal(store.all()[0].messageId,'')
+ assert.equal(store.all()[0].status,'approved')
+ assert.equal(f.posts(),2)
+})
+
+test('the current rejected notice retains the reopen button',async()=>{
+ const f=fixture();await drain(f.config,f.options)
+ const store=f.h.context.repository_(f.h.properties),record=store.all()[0]
+ record.status='rejected';record.noticeDirty=true;store.save(record)
+ await drain(f.config,f.options)
+ assert.equal(f.messages.size,1)
+ assert.deepEqual(f.messages.get(record.messageId).components[0].components.map(button=>button.label),['再承認'])
+ assert.equal(store.all()[0].messageId,record.messageId)
+ assert.equal(f.requests.some(request=>request.options.method==='DELETE'),false)
+ assert.deepEqual(await drain(f.config,f.options),{processed:0,idle:true})
+ assert.equal(f.posts(),1)
 })
