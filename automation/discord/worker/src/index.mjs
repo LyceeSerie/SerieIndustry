@@ -117,7 +117,7 @@ async function finish(interaction, command, env, fetchImpl) {
     MANAGEMENT_CONFIRM_REQUIRED:'削除を実行する場合はconfirm:trueを指定してください。',
     MANAGEMENT_ATTACHMENT_INVALID:'JSONは64KiB以内、画像は規定容量内のPNGを添付してください。',
     INVALID_YOUTUBE_URL: 'YouTube動画URLを確認してください。httpsの動画・共有・Shorts・ライブURLが使用できます。チャンネルURLやiframeコードは使用できません。',
-    INVALID_IMPORT: 'JSONの形式を確認してください。最上位は配列、1〜20件、項目名は公開項目の正式名、値は文字列です。活動名は必須です。ファイルは64KiB以内にしてください。',
+    INVALID_IMPORT: 'JSONの形式を確認してください。最上位は配列、1〜20件、項目名は公開項目の正式名、リンク一覧は配列、他の値は文字列です。活動名は必須です。ファイルは64KiB以内にしてください。',
     BUSY_RETRY: '別の操作を処理中です。完了後に通知の状態を確認してください。変わらない場合は少し待って再操作してください。',
     STALE_REVIEW: '復元・編集などで版が変わり、押したボタンが古くなっています。\n手順：GitHub Actionsの「Discord notifications」の完了を待ち、本文の版が現在の版に更新された通知で「承認／却下」を押してください。',
     NOTIFICATION_PENDING: '通知の送信済み記録がまだ確定していません。\n手順：GitHub Actionsの「Discord notifications」の完了後、更新された通知で再操作してください。更新されない場合はActionsの実行ログを確認してください。',

@@ -27,7 +27,7 @@ test('dynamic tag choices load as selected checkboxes and deselect without retai
 test('explicit form groups cover all fields exactly once including the adjacent logo placement control', () => {
   const fields = [...sections.flatMap(section => section.fields), 'ロゴ配置位置']
   assert.equal(new Set(fields).size, fields.length)
-  assert.deepEqual([...fields].sort(), [...editor.fields].sort())
+  assert.deepEqual([...fields].sort(), editor.fields.filter(key=>!editor.Links.legacy.includes(key)).sort())
   assert.deepEqual(sections.find(section => section.id === 'members').fields, ['バンドメンバー', '募集パート'])
 })
 
@@ -41,8 +41,8 @@ test('editable draft rows round-trip to the original storage format without chan
   assert.equal(draft.revision, 2)
   assert.equal(band.id, undefined)
   assert.throws(() => drafts.outputDraft(draft, false), /必須/)
-  draft.links['その他SNSリンク1'] = { title: '公式', url: '' }
-  assert.throws(() => drafts.serializeDraft(draft), /リンクを入力/)
+  draft.links[1].url = ''
+  assert.throws(() => drafts.serializeDraft(draft), /リンク1/)
 })
 
 test('management draft guard recognizes saved duplicates but ignores unsaved drafts and deleted records',()=>{
@@ -68,4 +68,20 @@ test('band avatar fills missing images in priority order without checking availa
   assert.match(bandAvatar(band).url,/x\/member_one\?fallback=false$/)
   band.members=[]
   assert.equal(bandAvatar(band),null)
+})
+
+test('variable link drafts retain input order, explicit clears, custom titles, and links from an older session',()=>{
+  assert.deepEqual(drafts.makeDraft({}).links.map(r=>r.type),['x','youtube','vrc'])
+  const old={'活動名':'旧登録','SNSリンク（X/Twitter）':'@band','その他SNSリンク1':'tIkToK：https://www.tiktok.com/@example'}
+  const draft=drafts.makeDraft(old)
+  assert.deepEqual(draft.links.map(r=>r.type),['x','tiktok','youtube','vrc'])
+  const restored=drafts.restoreDraftContent({...draft,links:{'その他SNSリンク1':{title:'入力途中',url:''}}})
+  assert.equal(restored.links.at(-1).label,'入力途中')
+  draft.links.unshift({type:'instagram',url:'https://www.instagram.com/example/',label:''})
+  draft.links.push({type:'booth',label:'物販ページ',url:'https://example.booth.pm/'})
+  const saved=drafts.outputDraft(draft,true)
+  assert.deepEqual(saved['リンク一覧'].map(r=>r.type),['instagram','x','tiktok','booth'])
+  assert.deepEqual(drafts.makeDraft(saved).links,[{type:'x',label:'',url:''},...saved['リンク一覧'],{type:'youtube',label:'',url:''},{type:'vrc',label:'',url:''}])
+  draft.links=[]
+  assert.deepEqual(drafts.outputDraft(draft,true)['リンク一覧'],[])
 })

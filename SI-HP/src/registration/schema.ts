@@ -15,7 +15,6 @@ export const editor: typeof C = {
 }
 
 export const readingKey = '活動名（よみがな）※ひらがなで入力'
-export const namedKeys = C.fields.filter(key => /^その他SNSリンク\d+$/.test(key))
 export const imageKeys = ['ロゴ', 'アイコン', 'アー写']
 export const labels: Record<string, string> = {
   '活動形態１': t('labels.activityType'),
@@ -37,6 +36,6 @@ export const sections = [
   { id: 'images', title: t('registration.sections.images'), fields: imageKeys },
   { id: 'members', title: t('registration.sections.members'), fields: ['バンドメンバー', '募集パート'] },
   { id: 'video', title: t('registration.sections.video'), fields: ['YouTube動画URL'] },
-  { id: 'links', title: t('registration.sections.links'), fields: ['SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', ...namedKeys] },
+  { id: 'links', title: t('registration.sections.links'), fields: [C.Links.field] },
   { id: 'introduction', title: t('registration.sections.introduction'), fields: ['コメント', '活動時間帯'] },
 ]

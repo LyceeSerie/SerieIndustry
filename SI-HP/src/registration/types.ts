@@ -25,10 +25,7 @@ export type Draft = {
         name: string;
         account: string;
     }[];
-    links: Record<string, {
-        title: string;
-        url: string;
-    }>;
+    links: import('../../../automation/discord/shared/band-editor.mjs').LinkRow[];
 };
 export type PortalUser = {
     id: string;

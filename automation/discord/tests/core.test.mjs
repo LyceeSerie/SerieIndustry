@@ -225,6 +225,7 @@ test('unpublished changes use the previous submission and legacy records explain
 test('many long changes stay within Discord embed limits without omitting changed field names',()=>{
   const before={},after={};for(const key of core.fields){before[key]='旧'.repeat(150);after[key]='新'.repeat(150)}
   for(const key of ['ロゴ','アイコン','アー写']){before[key]='https://example.com/'+ 'a'.repeat(550);after[key]='https://example.com/'+ 'b'.repeat(550)}
+  after['リンク一覧'] = JSON.stringify([{type:'website',url:'https://example.org'}]);
   const record={id:randomUUID(),revision:2,status:'pending',source:'user',snapshot:after,reviewChanges:{before,revision:1,kind:'approved'}}
   const notice=plain(core.notice(record)),summary=notice.embeds[0].fields.find(field=>field.name==='更新された項目').value
   for(const key of core.fields)assert.ok(summary.includes(key))
@@ -352,4 +353,32 @@ test('admin replacing their vote has two points total for either decision',()=>{
  assert.match(core.reviewSummary(result),/承認 0\/3、却下 2\/3/)
  result=h.service.decide({...input,action:'reject',actorRole:'moderator',actorId:'888888888888888888',interactionId:'222222222222222225'},'later')
  assert.equal(result.status,'rejected')
+})
+
+test('ordered links survive review, old clients and removal; mixed-case TikTok is one template', () => {
+  const {service} = harness()
+  const submit = (band, record) => service.userSubmit({actorRole:'admin',actorId:'333333333333333333',
+    submissionId:randomUUID(),registrationId:record?.id,revision:record?.revision,band:{活動名:'リンク',...band}},'now')
+  const old = submit({'その他SNSリンク2':'tiktok：https://www.tiktok.com/@unit'})
+  const rows = [{type:'TikTok',url:'https://www.tiktok.com/@unit'}]
+  const converted = submit({'リンク一覧':rows},old)
+  assert.deepEqual(Object.keys(converted.reviewChanges.before),[])
+  assert.equal(JSON.parse(converted.snapshot['リンク一覧'])[0].type,'tiktok')
+  assert.equal(core.notice(converted).components[1].components[0].label,'TikTok')
+  const unchanged = submit({コメント:'編集'},converted)
+  assert.equal(unchanged.snapshot['リンク一覧'],converted.snapshot['リンク一覧'])
+  assert.throws(()=>submit({'その他SNSリンク1':'URL:https://example.com'},unchanged),/STALE_EDIT/)
+  const cleared = submit({'リンク一覧':[]},unchanged)
+  assert.equal(cleared.snapshot['リンク一覧'],'[]')
+  assert.match(core.notice(cleared).embeds.at(-1).description,/削除：TikTok/)
+  assert.throws(()=>submit({'リンク一覧':Array(21).fill(rows[0])},cleared),/INVALID_IMPORT/)
+})
+test('review exposes all twenty links and the separate video within Discord component limits', () => {
+  const urls=Array.from({length:20},(_,i)=>({type:'other',url:'https://example.org/'+i,label:'関連 '+i}))
+  const snapshot={...snap(),リンク一覧:JSON.stringify(urls),YouTube動画URL:'https://youtu.be/M7lc1UVf-VE'}
+  const notice=core.notice({id:randomUUID(),revision:1,status:'pending',snapshot})
+  const buttons=notice.components.flatMap(r=>r.components).filter(b=>b.url)
+  assert.equal(notice.components.length,5)
+  assert.equal(buttons.length,20)
+  assert.ok(notice.embeds[0].fields.some(f=>f.value.includes(urls.at(-1).url)))
 })

@@ -39,6 +39,7 @@ export function identityLinks(links = []) {
       return ['youtube.com', 'm.youtube.com'].includes(host) && /^\/(?:@[^/]+|(?:channel|user|c)\/[^/]+)$/.test(path) ? safe : ''
     }
     if (host === 'bsky.app') return /^\/profile\/[^/]+$/.test(path) ? safe : ''
+    if (host === 'tiktok.com') return /^\/@[\w.]+$/.test(path) ? safe : ''
     if (host === 'instagram.com') return /^\/[^/]+$/.test(path) && !/^\/(p|reel|explore|accounts)$/i.test(path) ? safe : ''
     return /公式(?:サイト|ホームページ|HP)|official(?:\s+(?:web)?site)?/i.test(link.label || '') ? safe : ''
   }))

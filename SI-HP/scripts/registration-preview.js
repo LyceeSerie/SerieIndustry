@@ -31,7 +31,7 @@ if (!Array.isArray(previewRecords)) previewRecords = [{
     '活動形態１': 'バンド', '活動形態２': 'オリジナル', '活動形態３': '活動中',
     '活動プラットフォーム': 'VRChat', 'メインジャンル': 'ロック', '属性': 'インスト',
     'アイコン': 'https://example.invalid/test-icon.png', 'アー写': 'https://example.invalid/test-photo.png',
-    'SNSリンク（X/Twitter）': '@zerry_furai', '活動時間帯': '21:00〜24:00' },
+    'リンク一覧': JSON.stringify([{type:'x',url:'https://x.com/zerry_furai'},{type:'tiktok',url:'https://www.tiktok.com/@example'},{type:'instagram',url:'https://www.instagram.com/example/'},{type:'booth',url:'https://example.booth.pm/'}]), '活動時間帯': '21:00〜24:00' },
 }];
 if(!previewRecords.some(record=>record.id==='00000000-0000-4000-8000-000000000002'))previewRecords.push({
   ...structuredClone(previewRecords[0]), id:'00000000-0000-4000-8000-000000000002',owner:'other',source:'admin',

@@ -5,7 +5,7 @@ import UiIcon from '../components/UiIcon.vue';
 import BandWordmark from '../components/BandWordmark.vue';
 import RegistrationIntro from '../components/RegistrationIntro.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { editor as C, readingKey, namedKeys, imageKeys, labels, sections } from '../registration/schema';
+import { editor as C, readingKey, imageKeys, labels, sections } from '../registration/schema';
 import terms from 'virtual:registration-terms';
 import LiveEventEditor from '../components/LiveEventEditor.vue';
 import BandImage from '../components/BandImage.vue';
@@ -23,7 +23,7 @@ import { imageLinkWarning } from '../registration/image-link-warning';
 import { useImageUpload } from '../registration/use-image-upload';
 import { usePortalClient } from '../registration/use-portal-client';
 import { draftStore, clearSessionDrafts, editableDraft } from '../registration/session-drafts';
-import { hasDuplicateSavedBand, makeDraft, outputDraft, serializeDraft } from '../registration/drafts';
+import { hasDuplicateSavedBand, makeDraft, outputDraft, restoreDraftContent, serializeDraft } from '../registration/drafts';
 import type { Band, Draft, Me, PreviewWindow } from '../registration/types';
 const preview = window as PreviewWindow;
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) && !!preview.VBD_PREVIEW_API;
@@ -38,6 +38,8 @@ const fieldChoices = ref<Record<string,string[]>>({...C.defaults});
 const partChoices = ref<string[]>([...defaultMemberParts,...(C.defaults['募集パート']||[])]);
 function makeFormDraft(band:Band,meta:Partial<Draft>={}){return makeDraft(band,meta,fieldChoices.value)}
 const active = ref(0);
+const linkTemplate = ref('other');
+const linkTemplateChoices = C.Links.templates;
 const admin = ref(false);
 const loaded = ref(false);
 const busy = ref(false);
@@ -145,8 +147,8 @@ async function load() {
             if (item.id) {
                 const target = drafts.value.find(draft => draft.id === item.id && draft.status !== 'deleted');
                 if (!target || target.revision !== item.revision) { skipped++; continue; }
-                Object.assign(target, editableDraft(item.content)); restored++;
-            } else { drafts.value.push({...makeFormDraft({}),...editableDraft(item.content)}); restored++; }
+                Object.assign(target, editableDraft(restoreDraftContent(item.content as Draft))); restored++;
+            } else { drafts.value.push({...makeFormDraft({}),...editableDraft(restoreDraftContent(item.content as Draft))}); restored++; }
         }
         if (!drafts.value.length) { const blank=makeFormDraft({});drafts.value=[blank];baselines.set(drafts.value[0]!,draftText(blank)); }
         if (restored && recovery) {
@@ -228,6 +230,11 @@ async function save() {
         const saved = await api('/api/save', {
             mode: admin.value ? 'admin' : 'user', registrationId: draft.id, revision: draft.revision, submissionId: draft.submissionId, band
         });
+        if (Array.isArray(band[C.Links.field])) {
+            draft.band[C.Links.field] = JSON.stringify(band[C.Links.field]);
+            for (const key of C.Links.legacy) delete draft.band[key];
+            draft.links = makeFormDraft(draft.band).links;
+        }
         draft.id = saved.id;
         draft.revision = saved.revision;
         draft.status = saved.status;
@@ -252,10 +259,10 @@ const media = computed(() => ({
 }));
 const previewAvatar = computed(() => {
     const draft = current.value;
-    const account = (draft?.band['SNSリンク（X/Twitter）'] || '').trim();
+    const accounts = (draft?.links || []).filter(row => row.type === 'x').map(row => row.url.trim());
     return bandAvatar({
         ...media.value,
-        links: [{ url: /^https?:\/\//i.test(account) ? account : `https://x.com/${account.replace(/^@/, '')}` }],
+        links: accounts.map(account => ({url: account.startsWith('@') ? 'https://x.com/' + account.slice(1) : account})),
         members: (draft?.members || []).map(member => ({ twitterId: member.account }))
     });
 });
@@ -457,8 +464,8 @@ onUnmounted(() => {
         </section>
         <fieldset :disabled="busy" class="form-body">
           <section v-for="{id:section,title,fields:keys} in sections" :key="section" class="card"><h3>{{ title }}</h3><p v-if="section==='images'" class="hint">{{ t('registration.imageHelp') }}</p><div class="grid">
-            <div v-for="key in keys" :key="key" class="field" :class="{wide:key==='バンドメンバー'||key==='コメント'}">
-              <label :for="`field-${key}`">{{ labels[key]||key }} <span v-if="requiredFields.includes(key)" class="required" aria-hidden="true">*</span><span v-if="fieldWarning(key)" :id="`warning-${key}`" class="input-warning" role="status">{{ fieldWarning(key) }}</span></label>
+            <div v-for="key in keys" :key="key" class="field" :class="{wide:key==='バンドメンバー'||key==='コメント'||key===C.Links.field}">
+              <label :for="`field-${key}`">{{ labels[key]||key }} <span v-if="requiredFields.includes(key) || (key===C.Links.field && !admin)" class="required" aria-hidden="true">*</span><span v-if="fieldWarning(key)" :id="`warning-${key}`" class="input-warning" role="status">{{ fieldWarning(key) }}</span></label>
               <template v-if="key==='バンドメンバー'">
                 <fieldset v-for="(member,index) in current.members" :key="index" class="member"><legend>メンバー {{ index+1 }}</legend>
                   <SuggestionInput v-model="member.part" :options="partChoices" label="パート"/><label>名前 <span class="required">*</span><input v-model="member.name" required maxlength="1000"></label><label>XのID・プロフィールURL<input v-model="member.account" maxlength="1000"></label><button type="button" @click="current.members.splice(index,1)">{{ t('common.remove') }}</button>
@@ -471,7 +478,23 @@ onUnmounted(() => {
                 <p v-if="C.multiple.includes(key)" class="hint">複数選択できます。</p>
               </template>
               <select v-else-if="fieldChoices[key]" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)"><option value="">未設定</option><option v-for="choice in fieldChoices[key]" :key="choice">{{ choice }}</option><option v-if="current.band[key]&&!fieldChoices[key]!.includes(current.band[key]!)" :value="current.band[key]">{{ current.band[key] }}（既存値）</option></select>
-              <div v-else-if="namedKeys.includes(key)" class="named-link"><label>タイトル<input v-model="current.links[key]!.title" maxlength="1000" :aria-label="`${key} タイトル`"></label><label>{{ t('labels.links') }}<input v-model="current.links[key]!.url" type="text" inputmode="url" maxlength="3000" placeholder="https://" :aria-label="`${key} リンク`"></label></div>
+              <div v-else-if="key===C.Links.field" class="link-editor">
+                <div v-for="(row,index) in current.links" :key="index" class="link-entry">
+                  <select v-model="row.type" :disabled="index===0" :aria-label="t('linkEditor.service')"><option v-for="item in C.Links.templates" :key="item.type" :value="item.type">{{ item.label }}</option></select>
+                  <input v-model="row.url" :aria-label="t('labels.links')" :placeholder="row.type==='email'?'mail@example.com':'https://…'">
+                  <input v-if="row.type==='other'||row.label" v-model="row.label" :aria-label="t('linkEditor.title')" :placeholder="t('linkEditor.title')">
+                  <button v-if="index>0" class="link-remove" type="button" :aria-label="t('common.remove')" :title="t('common.remove')" @click="current.links.splice(index,1)"><UiIcon name="trash"/></button>
+                </div>
+                <p v-if="!admin" class="hint">{{ t('linkEditor.requiredX') }}</p>
+                <div class="link-add">
+                  <label>{{ t('linkEditor.template') }}
+                    <select v-model="linkTemplate">
+                      <option v-for="item in linkTemplateChoices" :key="item.type" :value="item.type">{{ item.label }}</option>
+                    </select>
+                  </label>
+                  <button type="button" :disabled="current.links.length>=C.Links.limit" @click="current.links.push({type:linkTemplate,label:'',url:''})">{{ t('linkEditor.add') }}</button>
+                </div>
+              </div>
               <textarea v-else-if="key==='コメント'" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000"/>
               <input v-else :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)" maxlength="4000" :aria-describedby="fieldWarning(key)?`warning-${key}`:undefined">
               <template v-if="imageKeys.includes(key)"><p v-if="imageLinkWarning(current.band[key]||'')" class="input-warning" role="status">{{ imageWarningText(current.band[key]||'') }}</p><FileUploadButton class="upload" label="PNG画像を選択" accept="image/png" :disabled="busy" @change="upload(key,$event)"/><p v-if="limits[key]" class="hint">{{ limits[key]!.width }}×{{ limits[key]!.height }}px以内・{{ limits[key]!.bytes/1048576 }}MiB以内</p><p v-if="current.band[key]&&!bandImage(current.band[key],{localPreview:local})" class="error">画像を読み込めません。</p></template>
@@ -509,4 +532,13 @@ onUnmounted(() => {
 .source-badge{display:inline-block;border:1px solid var(--db-border-divider);border-radius:var(--db-radius-pill);padding:1px 9px;font-size:11px;line-height:1.7;margin:3px 6px;vertical-align:middle}.source-badge.managed{background:var(--db-text);color:var(--db-surface-white);border-color:var(--db-text)}
 
 .registration{font-family:Arial,'Yu Gothic',sans-serif;background:var(--db-background);color:var(--db-text);line-height:1.7;min-height:100vh}.registration *{box-sizing:border-box}header{padding:24px max(24px,calc((100vw - 1200px)/2));background:var(--db-surface-white);border-bottom:1px solid var(--db-border-divider)}h1{font-size:24px;margin:0 0 8px}h2{font-size:19px}h3{margin:0 0 22px;padding-bottom:10px;border-bottom:1px solid var(--db-border-divider)}p{font-size:13px}.mode-switch{display:inline-flex;gap:6px;margin:10px 0 0 12px}.mode-switch button{padding:6px 14px;font-size:12px}.mode-switch [aria-pressed=true]{background:var(--db-primary);border-color:var(--db-primary);color:var(--db-surface-white)}.mode{font-size:12px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-tag);padding:3px 12px}button,input,select,textarea{font:inherit}button{cursor:pointer;padding:9px 14px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);background:var(--db-surface-white);color:inherit}button:disabled{opacity:.5;cursor:default}.primary{background:var(--db-primary);color:var(--db-surface-white);border-color:var(--db-primary)}main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;max-width:1250px;margin:auto;padding:24px}.card{padding:24px;background:var(--db-surface-white);border:1px solid var(--db-border-divider);border-radius:var(--db-radius-dialog);margin-bottom:20px}aside{align-self:start;position:sticky;top:20px}aside ol{list-style:none;padding:0}aside li{margin:8px 0}aside button{width:100%;text-align:left;overflow-wrap:anywhere}aside [aria-current=true]{border-color:var(--db-primary)}.draft-row{display:flex;gap:5px;align-items:stretch}.draft-select{flex:1;min-width:0}.draft-status{display:block;font-size:11px;color:var(--db-text-muted);margin-top:3px}aside .draft-remove{width:32px;flex-shrink:0;padding:6px;display:grid;place-items:center;color:#bc202b}.draft-remove svg{width:16px;height:16px}.draft-menu{position:fixed;z-index:1000;border:1px solid var(--db-border-input);border-radius:7px;padding:5px;background:var(--db-surface-white);box-shadow:0 4px 18px #0002}.draft-menu button{border:0;color:#bc202b}.draft-menu button:hover{background:var(--db-surface-muted)}.ownership a{display:inline-block;margin-right:12px;overflow-wrap:anywhere;color:var(--db-link)}.ownership>label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}.ownership-input{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ownership-input input{flex:1;min-width:180px}.ownership-input button{flex-shrink:0}.ownership details{font-size:12px;overflow-wrap:anywhere}.form-body{border:0;margin:0;padding:0;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.field{min-width:0}.field>label{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;font-size:13px;font-weight:bold;margin-bottom:7px}.wide{grid-column:1/-1}input:not([type=checkbox]):not([type=file]),textarea,select{width:100%;padding:10px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-small);background:var(--db-surface-white);color:inherit}textarea{min-height:130px;resize:vertical}.input-warning{color:#896300;background:#fff4be;border:1px solid #e7c95c;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:normal}.required,.error{color:#bc202b}.hint{font-size:12px;color:var(--db-text-muted)}.checks{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.checks label{border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);padding:5px 8px;font-size:12px}.checks label:has(:checked){border-color:var(--db-primary)}.item-row{display:flex;align-items:end;gap:8px;margin:10px 0}.item-row label{flex:1}.member{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control)}.member input,.member>button{height:44px}.member>button{align-self:end}.member label,.named-link label{font-size:12px}.named-link{display:grid;gap:10px}.upload{margin-top:12px}.upload input{display:block;font-size:12px;font-weight:normal;margin-top:5px;max-width:100%}.layout-preview{border-top:1px solid var(--db-border-divider);margin-top:24px}.layout-control{max-width:480px;margin-bottom:16px}.layout-control label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}.preview-body{max-width:480px}.layout-preview :deep(.artist-visual){margin:14px 0}.layout-preview :deep(.separate-logo){height:100px;margin:14px 0}.preview-heading{display:flex;align-items:center;gap:14px}.input-icon-preview{width:112px;height:112px;margin-top:12px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-surface)}.icon-preview{width:48px;height:48px;border-radius:var(--db-radius-surface)}.consent{max-width:900px;margin:24px auto;line-height:1.9}.consent li{margin-bottom:18px}.consent button{display:block;margin-top:20px}.import-label{display:block;margin-top:16px;font-size:12px}.delete-band{display:block;margin:20px 0 0 auto;color:#bc202b;border-color:#bc202b}.save-bar{position:sticky;bottom:16px;z-index:5;display:flex;align-items:stretch;gap:12px;margin-bottom:30px}.save-notice{min-height:48px;font-size:14px;line-height:1.4;flex:1;min-width:0;margin:0;padding:12px 16px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-surface);background:var(--db-surface-white);box-shadow:0 3px 16px #0002;overflow-wrap:anywhere;max-height:30vh;overflow:auto}.save{display:block;min-height:48px;font-size:14px;line-height:1.4;width:fit-content;flex-shrink:0;padding:12px 24px;margin-left:auto}.save-notice.error{border-color:#bc202b}@media(max-width:760px){.save-bar{flex-direction:column;align-items:stretch}.save-notice{flex:none}.save{align-self:flex-end}}.loading{padding:24px}input[aria-invalid=true]{border-color:#bc202b}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:2px}@media(max-width:760px){main{display:block;padding:16px}.grid{grid-template-columns:1fr}aside{position:static}.card{padding:18px}.member{grid-template-columns:1fr}.consent{margin:16px}h1{font-size:20px}}
+.link-editor,.link-entry{display:grid;gap:8px}
+.link-entry{grid-template-columns:minmax(0,25%) minmax(0,1fr) var(--db-header-button-height);align-items:center}
+.link-entry input,.link-entry select,.link-entry .link-remove{box-sizing:border-box;height:var(--db-header-button-height);min-width:0}
+.link-entry input:nth-of-type(2){grid-column:2;grid-row:2}
+.link-entry .link-remove{grid-column:3;grid-row:1;width:var(--db-header-button-height);padding:0}
+.link-entry:first-child input:first-of-type{grid-column:2/-1}
+.link-add{display:flex;align-items:end;flex-wrap:wrap;gap:8px}.link-add select{width:auto}
+@media(max-width:580px){.link-entry{grid-template-columns:minmax(0,1fr) var(--db-header-button-height)}.link-entry select{grid-column:1/-1}.link-entry input{grid-column:1}.link-entry:first-child input:first-of-type{grid-column:1/-1}.link-entry input:nth-of-type(2){grid-column:1;grid-row:auto}.link-entry .link-remove{grid-column:2;grid-row:2}}
+
 </style>

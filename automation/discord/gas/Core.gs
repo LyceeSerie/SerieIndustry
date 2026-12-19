@@ -1,7 +1,195 @@
 /* Pure review logic. Also executed by Node tests; no Google APIs here. */
 var BandReview = (function () {
   'use strict';
-  var fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL'];
+  // BEGIN GENERATED LINKS
+  var Links = (() => {
+const templates = [
+  {
+    "type": "x",
+    "label": "X / Twitter",
+    "hosts": [
+      "x.com",
+      "twitter.com"
+    ],
+    "aliases": [
+      "X",
+      "Twitter"
+    ],
+    "handle": "https://x.com/"
+  },
+  {
+    "type": "youtube",
+    "label": "YouTube",
+    "hosts": [
+      "youtube.com",
+      "youtu.be"
+    ],
+    "handle": "https://www.youtube.com/@"
+  },
+  {
+    "type": "vrc",
+    "label": "VRC Group",
+    "hosts": [
+      "vrc.group",
+      "vrchat.com"
+    ]
+  },
+  {
+    "type": "tiktok",
+    "canonicalLabel": true,
+    "label": "TikTok",
+    "hosts": [
+      "tiktok.com"
+    ]
+  },
+  {
+    "type": "instagram",
+    "canonicalLabel": true,
+    "label": "Instagram",
+    "hosts": [
+      "instagram.com"
+    ]
+  },
+  {
+    "type": "booth",
+    "canonicalLabel": true,
+    "label": "BOOTH",
+    "hosts": [
+      "booth.pm"
+    ]
+  },
+  {
+    "type": "tunecore",
+    "canonicalLabel": true,
+    "label": "TuneCore",
+    "hosts": [
+      "tunecore.co.jp",
+      "tunecore.com"
+    ]
+  },
+  {
+    "type": "website",
+    "label": "公式サイト",
+    "aliases": [
+      "Website",
+      "HP",
+      "公式HP"
+    ],
+    "titleSuffixes": [
+      "公式サイト",
+      "オフィシャルサイト",
+      "official website",
+      "official site"
+    ]
+  },
+  {
+    "type": "email",
+    "label": "メール",
+    "aliases": [
+      "mail",
+      "email"
+    ]
+  },
+  {
+    "type": "other",
+    "label": "その他"
+  }
+]
+
+// Also embedded in Apps Script and the downloadable editors by sync:editor.
+const field = 'リンク一覧'
+const legacy = ['SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク',
+  ...Array.from({length: 5}, (_, i) => 'その他SNSリンク' + (i + 1))]
+const limit = 20
+const byType = new Map(templates.map(item => [item.type, item]))
+const clean = value => String(value ?? '').trim()
+const folded = value => clean(value).normalize('NFKC').toLowerCase()
+const serviceForHost = host => templates.find(item => item.hosts?.some(domain => host === domain || host.endsWith('.' + domain)))
+function byLabel(label) {
+  const text = folded(label)
+  return templates.find(item => [item.label, ...(item.aliases || [])].some(name => folded(name) === text) ||
+    item.titleSuffixes?.some(suffix => text.endsWith(folded(suffix))))
+}
+
+function hostOf(url) {
+  const match = /^https?:\/\/([a-z0-9.-]+)(?::(\d{1,5}))?(?:[/?#]|$)/i.exec(url)
+  if (!match || (match[2] && +match[2] > 65535) || /[\s\\<>"\x00-\x1f]/.test(url)) return ''
+  const host = match[1].toLowerCase()
+  const labels = host.split('.')
+  if (labels.some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return ''
+  // Reject malformed numeric hosts before they reach the browser's URL parser.
+  if (/^[0-9]+$/.test(labels[labels.length-1]) &&
+      (labels.length !== 4 || labels.some(label => !/^(0|[1-9][0-9]{0,2})$/.test(label) || +label > 255))) return ''
+  return host
+}
+
+function fromDisplay(label, url, fixedType) {
+  const host = hostOf(url)
+  const byName = byLabel(label)
+  const named = byName?.type === 'email' && host ? undefined : byName
+  const service = byType.get(fixedType) || named || serviceForHost(host)
+  const type = service?.type || 'other'
+  // Coalesce spelling variants, but keep descriptive titles and legacy contact labels.
+  const canonical = named === service && service?.canonicalLabel
+  return { type, label: canonical || label === service?.label ? '' : label, url }
+}
+
+function readLegacy(band) {
+  return legacy.flatMap((key, index) => {
+    const raw = clean(band[key])
+    if (!raw) return []
+    if (index < 3) {
+      const service = byType.get(['x','youtube','vrc'][index])
+      const url = service.handle && /^@[^\s/?#]+$/.test(raw) ? service.handle + encodeURIComponent(raw.slice(1)) : raw
+      return [{type: service.type, label: '', url}]
+    }
+    if (/^https?:\/\//i.test(raw)) return [fromDisplay('その他リンク' + (index - 2), raw)]
+    const match = /^([^:：]+)[:：]\s*(.+)$/u.exec(raw)
+    return [match ? fromDisplay(clean(match[1]), clean(match[2])) : {type:'other', label:'', url:raw}]
+  })
+}
+
+function read(band) {
+  const value = band[field]
+  if (value === undefined || value === null || value === '') return readLegacy(band)
+  const rows = typeof value === 'string' ? JSON.parse(value) : value
+  return normalize(rows)
+}
+
+function normalize(rows) {
+  if (!Array.isArray(rows) || rows.length > limit) throw Error('リンクは20件以内で指定してください。')
+  return rows.map((row, index) => {
+    const bad = () => { throw Error('リンク' + (index + 1) + 'の種別・タイトル・リンク先を確認してください。') }
+    if (!row || typeof row.type !== 'string' || typeof row.url !== 'string' ||
+        (row.label !== undefined && typeof row.label !== 'string')) bad()
+    const selected = byType.get(folded(row.type))
+    if (!selected) bad()
+    const inferred = selected.type === 'other' ? fromDisplay(clean(row.label), clean(row.url)) : null
+    const service = inferred ? byType.get(inferred.type) : selected
+    if (!service) bad()
+    let url = clean(row.url)
+    const label = clean(row.label)
+    if (/[\x00-\x1f]/.test(label) || label.length > 4000) bad()
+    if (service.handle && /^@[^\s/?#]+$/.test(url)) url = service.handle + encodeURIComponent(url.slice(1))
+    if (service.type === 'email') {
+      url = url.replace(/^mailto:/i, '')
+      if (!/^[^\s@:?&#]+@[^\s@:?&#]+\.[^\s@:?&#]+$/.test(url)) bad()
+      url = 'mailto:' + url
+    } else if (!hostOf(url)) bad()
+    return fromDisplay(label, url, service.type)
+  })
+}
+
+function display(row) {
+  return {label: row.label || byType.get(row.type)?.label || 'その他', url: row.url}
+}
+
+const BandLinks = {field, legacy, limit, templates, fromDisplay, readLegacy, read, normalize, display}
+return BandLinks
+
+})();
+  // END GENERATED LINKS
+  var fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL', 'リンク一覧'];
   var metadata = ['_registrationId', '_approvedRevision', '_reviewStatus'];
   var uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var noticeFormatVersion = 11;
@@ -42,6 +230,9 @@ var BandReview = (function () {
     });
     ['活動名', '活動形態１', 'メインジャンル'].forEach(function (key) { if (!seen[key]) fail('MISSING_FORM_FIELD'); });
     if (result['YouTube動画URL'] && !youtubeVideoId(result['YouTube動画URL'])) fail('INVALID_YOUTUBE_URL');
+    // Omit absent extensions so existing form hashes do not create new review revisions.
+    if (result[Links.field]) result[Links.field] = JSON.stringify(Links.read(result));
+    else delete result[Links.field];
     if (!result['活動名']) fail('MISSING_BAND_NAME');
     if (JSON.stringify(result).length > 12000) fail('ANSWER_TOO_LONG');
     return result;
@@ -53,10 +244,10 @@ var BandReview = (function () {
     return value;
   }
   function registrationSource(record){return record.ownershipType==='admin'?'admin':record.ownershipType==='user'||(record.ownerUserIds||[]).length?'user':(record.approvedSource||record.source||'form');}
-  function publicHeaders() { return metadata.concat(fields.slice(0, 26), ['_registrationSource'], fields.slice(26), ['_updatedAt']); }
+  function publicHeaders() { return metadata.concat(fields.slice(0, 26), ['_registrationSource'], fields.slice(26, -1), ['_updatedAt', Links.field]); }
   function publicRows(records) {
     return [publicHeaders()].concat(records.filter(function (record) { return !!record.approvedSnapshot; }).map(function (record) {
-      return [record.id, String(record.approvedRevision), 'approved'].concat(fields.slice(0, 26).map(function (key) { return record.approvedSnapshot[key] || ''; }), [registrationSource(record) === 'admin' ? 'admin' : registrationSource(record) === 'user' ? 'user' : 'form'], fields.slice(26).map(function (key) { return record.approvedSnapshot[key] || ''; }), [record.approvedUpdatedAt || record.reviewedAt || '']);
+      return [record.id, String(record.approvedRevision), 'approved'].concat(fields.slice(0, 26).map(function (key) { return record.approvedSnapshot[key] || ''; }), [registrationSource(record) === 'admin' ? 'admin' : registrationSource(record) === 'user' ? 'user' : 'form'], fields.slice(26, -1).map(function (key) { return record.approvedSnapshot[key] || ''; }), [record.approvedUpdatedAt || record.reviewedAt || '', record.approvedSnapshot[Links.field] || '']);
     }));
   }
   function noticeImage(value) {
@@ -79,9 +270,17 @@ var BandReview = (function () {
       { key: 'SNSリンク（Youtube）', label: 'YouTube', base: 'https://www.youtube.com/@', domains: ['youtube.com', 'youtu.be'] },
       { key: 'VRC Groupリンク', label: 'VRC Group', domains: ['vrchat.com', 'vrc.group'] }];
     for (var i = 1; i <= 5; i++) specs.push({ key: 'その他SNSリンク' + i, label: 'その他' + i, other: true });
+    if (text[Links.field]) {
+      specs = [specs[1]].concat(Links.read(text).map(function (row) {
+        var service = Links.templates.find(function (item) { return item.type === row.type; });
+        var label = Links.display(row).label.replace(/[\r\n\t@*_~|<>]/g, ' ').slice(0, 50);
+        return { key: row.type, label: label, url: row.url, domains: service.hosts };
+      }));
+    }
     return specs.map(function (spec) {
-      var raw = String(text[spec.key] || '').trim();
+      var raw = String(spec.url || text[spec.key] || '').trim();
       if (!raw) return null;
+      if (spec.key === 'email') return {label:spec.label, status:'メール形式OK（Webリンク対象外）'};
       var url = raw; var buttonLabel = spec.label;
       if (spec.base && /^@[^\s/?#]+$/.test(raw)) url = spec.base + encodeURIComponent(raw.slice(1));
       if (spec.other && !/^https?:\/\//i.test(raw)) {
@@ -92,19 +291,30 @@ var BandReview = (function () {
           if (/^(mail|email|メール)$/i.test(named[1].trim()) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(url)) return { label: spec.label, status: 'メール形式OK（Webリンク対象外）' };
         }
       }
+      if (spec.other) buttonLabel = Links.display(Links.fromDisplay(buttonLabel,url)).label;
       var match = /^https?:\/\/([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(?::(\d{1,5}))?([/?#].*)?$/i.exec(url);
       if (!match || /[\s<>"'\\]/.test(url) || /\.(?:\.|$)/.test(match[1]) || (match[2] && (+match[2] < 1 || +match[2] > 65535))) return { label: spec.label, status: '⚠ URL形式を確認' };
       if (url.length > 512) return { label: spec.label, status: '⚠ URLが長すぎます（512文字以内）' };
       var host = match[1].toLowerCase();
       var status = '形式OK';
       if (spec.domains && !spec.domains.some(function (domain) { return host === domain || host.endsWith('.' + domain); })) status = '⚠ 入力欄とドメインが不一致';
-      else if (spec.key === 'VRC Groupリンク' && host !== 'vrc.group' && !/^\/home\/group\/grp_[\w-]+(?:[/?#]|$)/.test(match[3] || '')) status = '⚠ グループのURLか確認';
+      else if ((spec.key === 'VRC Groupリンク' || spec.key === 'vrc') && host !== 'vrc.group' && !/^\/home\/group\/grp_[\w-]+(?:[/?#]|$)/.test(match[3] || '')) status = '⚠ グループのURLか確認';
       if (/^http:\/\//i.test(url)) status += '・HTTP';
       return { label: spec.label, buttonLabel: buttonLabel, url: url, status: status + '（' + host.slice(0, 48) + '）' };
     }).filter(Boolean);
   }
+  function linkLines(band) {
+    return Links.read(band).map(Links.display).map(function (row) {
+      return row.label + ' ' + row.url;
+    }).join('\n');
+  }
   function reviewChanges(before,after,revision,kind) {
-    var values={};fields.forEach(function(key){if(String(before[key]||'')!==String(after[key]||''))values[key]=String(before[key]||'');});
+    var values={};
+    if (before[Links.field] || after[Links.field]) {
+      var previous = linkLines(before), next = linkLines(after);
+      if (previous !== next) values[Links.field] = previous;
+    }
+    fields.forEach(function(key){if ((before[Links.field] || after[Links.field]) && (key === Links.field || Links.legacy.includes(key))) return; if(String(before[key]||'')!==String(after[key]||''))values[key]=String(before[key]||'');});
     return {before:values,revision:revision,kind:kind};
   }
   function changeDescription(changes,text,limit,images) {
@@ -115,7 +325,15 @@ var BandReview = (function () {
       }
       var plain=String(raw).replace(/[\r\n]+/g,' '),short=plain.slice(0,limit).replace(/[\\`*_~|<>]/g,'\\$&');return short+(plain.length>limit?'…':'');
     }
-    return Object.keys(changes.before).map(function(key){return '**'+key+'**\n変更前：'+value(key,changes.before[key])+'\n変更後：'+value(key,text[key]||'');}).join('\n\n');
+    return Object.keys(changes.before).map(function(key){if (key === Links.field) {
+        var oldLines = (changes.before[key] || '').split('\n').filter(Boolean);
+        var newLines = linkLines(text).split('\n').filter(Boolean);
+        var removed = oldLines.filter(function (line) { return !newLines.includes(line); });
+        var added = newLines.filter(function (line) { return !oldLines.includes(line); });
+        return '**リンク一覧**\n' + (removed.length || added.length ?
+          removed.map(function (line) {return '削除：' + value(key,line);}).concat(added.map(function (line) {return '追加：' + value(key,line);})).join('\n') : '並び順・件数を変更');
+      }
+      return '**'+key+'**\n変更前：'+value(key,changes.before[key])+'\n変更後：'+value(key,text[key]||'');}).join('\n\n');
   }
   function notice(record, state) {
     state = state || record.status;
@@ -142,11 +360,17 @@ var BandReview = (function () {
     payload.embeds[0].fields.push({ name: '審査票（承認・却下：管理人2票・モデレーター1票）', value: reviewSummary(record) });
     var links = noticeLinks(text);
     if (links.length) {
-      payload.embeds[0].fields.push({ name: 'リンク確認（本人・実在確認はリンク先で）', value: links.map(function (link) { return link.label + '：' + link.status; }).join('\n') });
+      for (var start = 0; start < links.length; start += 6) {
+        payload.embeds[0].fields.push({ name: 'リンク確認（本人・実在確認はリンク先で）', value: links.slice(start,start+6).map(function (link) { return link.label + '：' + link.status; }).join('\n') });
+      }
       var buttons = links.filter(function (link) { return link.url; }).map(function (link) {
         return { type: 2, style: 5, label: link.buttonLabel, url: link.url, disabled: state === 'superseded' };
       });
-      for (var offset = 0; offset < buttons.length; offset += 5) payload.components.push({ type: 1, components: buttons.slice(offset, offset + 5) });
+      // Four rows of five link buttons fit beside the review actions. One extra video may remain.
+      buttons.slice(20).forEach(function (button) {
+        payload.embeds[0].fields.push({name:button.label,value:'[リンクを開く](<' + button.url + '>)'});
+      });
+      for (var offset = 0; offset < Math.min(20,buttons.length); offset += 5) payload.components.push({ type: 1, components: buttons.slice(offset, offset + 5) });
     }
     var changes=record.reviewChanges||(record.approvedSnapshot&&record.approvedRevision!==record.revision?reviewChanges(record.approvedSnapshot,text,record.approvedRevision,'approved'):null);
     var changedKeys=changes?Object.keys(changes.before):[],changeEmbed=null;
@@ -230,7 +454,7 @@ var BandReview = (function () {
           if (current.approvedSnapshot) current.approvedSnapshot[key] = current.approvedSnapshot[key] || '';
         }
       });
-      if (legacyMembers) { var normalized = {}; fields.forEach(function (key) { normalized[key] = current.snapshot[key] || ''; }); current.snapshot = normalized; current.hash = io.hash(JSON.stringify(current.snapshot)); }
+      if (legacyMembers) { var normalized = {}; fields.forEach(function (key) { if (key !== Links.field || current.snapshot[key]) normalized[key] = current.snapshot[key] || ''; }); current.snapshot = normalized; current.hash = io.hash(JSON.stringify(current.snapshot)); }
       var applied = owner || managed ? {content:content,overrides:{}} : overlay(content, current); content = applied.content;
       var hash = io.hash(JSON.stringify(content));
       if (current && current.hash === hash && !(owner && current.source !== 'user')) {
@@ -254,11 +478,24 @@ var BandReview = (function () {
       store.save(record); // Durable first: notification retries must not invent new IDs.
       return record;
     }
+    function importBand(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) fail('INVALID_IMPORT');
+      var band = Object.assign({}, value);
+      if (Array.isArray(band[Links.field])) band[Links.field] = JSON.stringify(band[Links.field]);
+      if (Object.keys(band).some(function (key) {
+        return !fields.includes(key) || typeof band[key] !== 'string' || (key !== Links.field && band[key].length > 4000) || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(band[key]);
+      })) fail('INVALID_IMPORT');
+      if (band[Links.field]) {
+        Links.legacy.forEach(function(key){delete band[key];});
+        try { band[Links.field] = JSON.stringify(Links.read(band)); } catch (error) { fail('INVALID_IMPORT'); }
+      }
+      return band;
+    }
     function addBatch(input, now) {
       if (input.actorRole !== 'admin') fail('ADMIN_REQUIRED');
       if (!Array.isArray(input.bands) || !input.bands.length || input.bands.length > 20) fail('INVALID_IMPORT');
       var contents = input.bands.map(function (band) {
-        if (!band || typeof band !== 'object' || Array.isArray(band) || Object.keys(band).some(function (key) { return fields.indexOf(key) < 0 || typeof band[key] !== 'string' || band[key].length > 4000; })) fail('INVALID_IMPORT');
+        band = importBand(band);
         return snapshot(fields.map(function (key) { return { title: key, value: band[key] || '' }; }));
       });
       // Validate the entire batch before any write; stable interaction/index keys make retries safe.
@@ -278,8 +515,12 @@ var BandReview = (function () {
       var record = input.registrationId ? store.all().find(function (item) { return item.id === input.registrationId; }) : store.all().find(function (item) { return item.responseId === responseId; });
       if ((input.registrationId && !record) || (record && !managed && !(record.ownerUserIds || []).includes(input.actorId))) fail('PORTAL_FORBIDDEN');
       if (record && record.status === 'deleted') fail('REGISTRATION_DELETED');
-      var band = input.band;
-      if (!band || typeof band !== 'object' || Array.isArray(band) || Object.keys(band).some(function (key) { return fields.indexOf(key) < 0 || typeof band[key] !== 'string' || band[key].length > 4000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(band[key]); })) fail('INVALID_IMPORT');
+      var band = importBand(input.band);
+      if (record && record.snapshot[Links.field] && !band[Links.field]) {
+        if (Links.legacy.some(function (key) { return (record.snapshot[key] || '') !== (band[key] || ''); })) fail('STALE_EDIT');
+        band[Links.field] = record.snapshot[Links.field];
+      }
+      if (!managed && band[Links.field] && !Links.read(band).some(function (row) {return row.type === 'x';})) fail('PORTAL_X_REQUIRED');
       var content = snapshot(fields.map(function (key) { return {title:key,value:band[key] || ''}; }));
       var hash = io.hash(JSON.stringify(content));
       if (record && record.lastPortalSubmission === input.submissionId) {
@@ -301,7 +542,7 @@ var BandReview = (function () {
       if (!record && !managed && store.all().filter(function (item) { return (item.ownerUserIds || []).includes(input.actorId); }).length >= 10) fail('PORTAL_BAND_LIMIT');
       var overrides = managed && record ? JSON.parse(JSON.stringify(record.adminOverrides || {})) : {};
       if (managed && record && record.source === 'form') fields.forEach(function (field) {
-        if (record.snapshot[field] !== content[field]) overrides[field] = {baseHash:overrides[field] ? overrides[field].baseHash : io.hash(String(record.snapshot[field] || '')),value:content[field]};
+        if ((record.snapshot[field] || '') !== (content[field] || '')) overrides[field] = {baseHash:overrides[field] ? overrides[field].baseHash : io.hash(String(record.snapshot[field] || '')),value:content[field]};
       });
       record = ingest(record ? record.responseId : responseId, content, now, managed ? null : input.actorId, managed);
       if (managed) { record.adminOverrides = overrides; record.createdBy = record.createdBy || input.actorId; record.lastManagedBy = input.actorId; }
@@ -411,6 +652,8 @@ var BandReview = (function () {
       var record = store.all().find(function (item) { return item.id === input.registrationId; });
       if (!record || record.status === 'deleted') fail('EDIT_UNAVAILABLE');
       var value = input.value.trim(); var field = fields[input.fieldIndex]; var valueHash = io.hash(value);
+      if (record.snapshot[Links.field] && Links.legacy.includes(field)) fail('INVALID_EDIT');
+      if (field === Links.field) value = JSON.stringify(Links.read({[field]: value || '[]'}));
       var previous = record.lastAdminEdit;
       if (previous && previous.fromRevision === input.revision && record.revision === input.revision + 1 && previous.actorId === input.actorId
         && previous.fieldIndex === input.fieldIndex && previous.valueHash === valueHash) return record;

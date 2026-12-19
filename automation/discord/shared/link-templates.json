@@ -1,0 +1,12 @@
+[
+  {"type":"x","label":"X / Twitter","hosts":["x.com","twitter.com"],"aliases":["X","Twitter"],"handle":"https://x.com/"},
+  {"type":"youtube","label":"YouTube","hosts":["youtube.com","youtu.be"],"handle":"https://www.youtube.com/@"},
+  {"type":"vrc","label":"VRC Group","hosts":["vrc.group","vrchat.com"]},
+  {"type":"tiktok","canonicalLabel":true,"label":"TikTok","hosts":["tiktok.com"]},
+  {"type":"instagram","canonicalLabel":true,"label":"Instagram","hosts":["instagram.com"]},
+  {"type":"booth","canonicalLabel":true,"label":"BOOTH","hosts":["booth.pm"]},
+  {"type":"tunecore","canonicalLabel":true,"label":"TuneCore","hosts":["tunecore.co.jp","tunecore.com"]},
+  {"type":"website","label":"公式サイト","aliases":["Website","HP","公式HP"],"titleSuffixes":["公式サイト","オフィシャルサイト","official website","official site"]},
+  {"type":"email","label":"メール","aliases":["mail","email"]},
+  {"type":"other","label":"その他"}
+]

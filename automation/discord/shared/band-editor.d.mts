@@ -3,7 +3,15 @@ export type Member = {
     name: string;
     account: string;
 };
+export type LinkRow = {type:string; label:string; url:string};
 declare const core: {
+    Links: {
+        field: string; limit: number; legacy: string[];
+        templates: {type:string;label:string}[];
+        read(band:Record<string,unknown>): LinkRow[];
+        normalize(rows:LinkRow[]): LinkRow[];
+        display(row:LinkRow): {label:string;url:string};
+    };
     fields: string[];
     required: string[];
     multiple: string[];

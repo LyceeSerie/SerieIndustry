@@ -198,9 +198,13 @@ function publicSchema_(sheet) {
   // Both branches added columns independently. Accept only these known layouts,
   // and remap every existing row by header instead of relabelling its cells.
   var base = BandReview.metadata.concat(BandReview.fields.slice(0, 26));
-  var supported = [base.slice(0, -1), base, base.concat(['_registrationSource']), base.concat(['_registrationSource', '_updatedAt']), base.concat(['_registrationSource', 'YouTube動画URL'])];
+  var supported = [expected.slice(0, -1), base.slice(0, -1), base, base.concat(['_registrationSource']), base.concat(['_registrationSource', '_updatedAt']), base.concat(['_registrationSource', 'YouTube動画URL'])];
   if (rows.length && !supported.some(function (legacy) { return JSON.stringify(actual) === JSON.stringify(legacy); })) throw new Error('PUBLIC_SCHEMA_MISMATCH');
   if (sheet.getMaxColumns() < expected.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), expected.length - sheet.getMaxColumns());
+  if (JSON.stringify(actual) === JSON.stringify(expected.slice(0, -1))) {
+    sheet.getRange(1, expected.length, 1, 1).setValues([['リンク一覧']]);
+    return;
+  }
   var values = [expected].concat(rows.slice(1).map(function (row) {
     return expected.map(function (key) { var index = actual.indexOf(key); return index < 0 ? '' : row[index]; });
   }));
@@ -451,7 +455,9 @@ function adminEdit_(input, cfg, store, service) {
   record = store.all().find(function (item) { return item.id === input.registrationId; });
   if (record.revision !== input.revision) throw new Error('STALE_EDIT');
   var field = BandReview.fields[input.fieldIndex]; var value = record.snapshot[field] || '';
-  if (value.length > 4000) return { ok: true, flush: false, message: 'この項目は4000文字を超えるため、フォームの編集で対応してください。', components: [] };
+  if (record.snapshot['リンク一覧'] && /^(SNSリンク|VRC Groupリンク|その他SNSリンク)/.test(field))
+    return {ok:true,flush:false,message:'この登録は可変リンクに移行済みです。「リンク一覧」を選択してください。',components:[]};
+  if (value.length > 4000) return { ok: true, flush: false, message: 'この項目は4000文字を超えるため、登録画面から編集してください。', components: [] };
   var expires = Math.floor(Date.now() / 1000) + 300;
   var ticket = 'band:editopen:' + record.id + ':' + record.revision + ':' + input.fieldIndex + ':' + expires + ':' + deleteConfirmation_(record, input, cfg, expires, 'edit:' + input.fieldIndex);
   return { ok: true, flush: false, message: '現在の内容を確認し、「内容を編集」から入力してください。空欄にすると項目をクリアします（活動名は必須）。入力画面は5分間有効です。',
@@ -832,6 +838,7 @@ function managementCommand_(input,cfg,store,service,upload){
   }
   if(input.kind==='admin_manage_export'){
     var found=managementBandList_(managed,cfg,store,book).records.find(function(record){return record.id===input.registrationId;});if(!found)throw new Error('NOT_FOUND');
+    if(found.band['リンク一覧']) found.band['リンク一覧']=JSON.parse(found.band['リンク一覧']);
     return {ok:true,flush:false,message:'活動名: '+clean(found.band['活動名'])+'\nID: '+found.id+' / 版: '+found.revision+'\nJSONを編集し /band-save file:JSON id:登録ID revision:版 で通常保存（承認待ち）できます。',file:{name:'band.json',content:JSON.stringify([found.band],null,2)}};
   }
   if(input.kind==='admin_manage_save'){
@@ -841,7 +848,11 @@ function managementCommand_(input,cfg,store,service,upload){
     if(input.registrationId&&input.band&&typeof input.band==='object'&&!Array.isArray(input.band)){
       if(Object.keys(input.band).some(function(field){return BandReview.fields.indexOf(field)<0;}))throw new Error('INVALID_IMPORT');
       var existing=store.all().find(function(record){return record.id===input.registrationId;});
-      if(existing)managed.band=Object.assign({},existing.snapshot,input.band);
+      if(existing){
+        if(existing.snapshot['リンク一覧'] && !Object.prototype.hasOwnProperty.call(input.band,'リンク一覧') &&
+          Object.keys(input.band).some(function(key){return /^(SNSリンク|VRC Groupリンク|その他SNSリンク)/.test(key) && input.band[key]!==existing.snapshot[key];}))throw new Error('STALE_EDIT');
+        managed.band=Object.assign({},existing.snapshot,input.band);
+      }
     }
     var saved=managementSaveBand_(managed,cfg,store,service,book);
     saved.flush=true;saved.message+='\nID: '+saved.id+' / 版: '+saved.revision;return saved;

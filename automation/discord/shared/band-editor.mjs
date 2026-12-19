@@ -1,4 +1,5 @@
-const fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL'];
+import Links from './band-links.mjs'
+const fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL', Links.field];
 const defaults = {
     '活動形態１': ['バンド', 'ユニット', '弾き語り', '歌', '楽器ソロ'],
     '活動形態２': ['オリジナル', 'カバー'],
@@ -40,6 +41,11 @@ function parseImport(text) {
     return data.map((band, index) => {
         if (!band || typeof band !== 'object' || Array.isArray(band))
             throw Error(`${index + 1}件目がオブジェクトではありません。`);
+        if (band[Links.field] === null) throw Error((index + 1) + '件目：リンク一覧は配列で指定してください。');
+        if (band[Links.field] !== undefined && band[Links.field] !== '') {
+            try { band[Links.field] = JSON.stringify(Links.read(band)); }
+            catch (error) { throw Error((index + 1) + '件目：' + error.message); }
+        }
         for (const key of Object.keys(band))
             if (!fields.includes(key) || typeof band[key] !== 'string')
                 throw Error(`${index + 1}件目：項目「${key}」は未対応、または値が文字列ではありません。`);
@@ -76,7 +82,7 @@ function output(bands, options = {}) {
         const full = blank();
         for (const key of fields) {
             const value = String(band[key] || '').trim();
-            if (value.length > 4000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))
+            if ((key !== Links.field && value.length > 4000) || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))
                 throw Error(`${index + 1}件目：${key}の文字数・制御文字を確認してください。`);
             full[key] = value;
         }
@@ -88,8 +94,9 @@ function output(bands, options = {}) {
         catch (error) {
             throw Error(`${index + 1}件目：${error.message}`);
         }
+        const rows = full[Links.field] ? Links.read(full) : null;
         for (const key of (options.admin === true ? ['活動名'] : required))
-            if (!full[key])
+            if (!(key === Links.legacy[0] && rows ? rows.some(row => row.type === 'x') : full[key]))
                 throw Error(`${index + 1}件目：${key}は必須です。`);
         if (full['YouTube動画URL'] && !videoId(full['YouTube動画URL']))
             throw Error(`${index + 1}件目：YouTube動画URLを確認してください。`);
@@ -103,8 +110,13 @@ function output(bands, options = {}) {
                 if (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password)
                     throw Error(`${index + 1}件目：${key}はhttp/httpsのURLにしてください。`);
             }
+        if (rows) {
+            full[Links.field] = JSON.stringify(rows);
+            for (const key of Links.legacy) full[key] = '';
+        }
         if (JSON.stringify(full).length > 12000)
             throw Error(`${index + 1}件目：全体が12000文字を超えています。`);
+        if (rows) full[Links.field] = rows;
         return Object.fromEntries(Object.entries(full).filter(([, value]) => value !== ''));
     });
     const text = JSON.stringify(normalized, null, 2) + '\n';
@@ -118,5 +130,5 @@ function validateOptions(value) { if (!value || typeof value !== 'object' || Arr
         throw Error(`${key}は重複・空欄・カンマを含まない文字列配列にしてください。`);
     result[key] = items;
 } return result; }
-const BandEditor = { fields, defaults, multiple, required, otherAllowed, blank, videoId, parseImport, output, validateOptions, memberRows, memberText, tagItems, tagText };
+const BandEditor = { Links, fields, defaults, multiple, required, otherAllowed, blank, videoId, parseImport, output, validateOptions, memberRows, memberText, tagItems, tagText };
 export default BandEditor;

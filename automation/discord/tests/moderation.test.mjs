@@ -37,8 +37,8 @@ test('form video is reviewed, published, editable and removable through Discord'
   assert.equal((await call({ action: 'approve', registrationId: record.id, revision: record.revision, messageId: record.messageId })).result.ok, true)
   h.context.runMaintenance()
   const sheet = h.books.public.getSheetById(0)
-  assert.equal(sheet.data[0].at(-2), 'YouTube動画URL')
-  assert.equal(sheet.data[1].at(-2), 'https://youtu.be/M7lc1UVf-VE')
+  assert.equal(sheet.data[0].at(-3), 'YouTube動画URL')
+  assert.equal(sheet.data[1][sheet.data[0].indexOf('YouTube動画URL')], 'https://youtu.be/M7lc1UVf-VE')
   const edit = await editor('YouTube動画URL')
   assert.equal(edit.selected.embeds[0].title, 'YouTube動画URL')
   assert.equal((await admin('admin_edit_save', { ...edit.ticket, value: 'https://example.com/video' })).result.code, 'INVALID_YOUTUBE_URL')
@@ -348,7 +348,7 @@ test('emergency editor offers public columns, preserves form answers and persist
   const { h, editor, admin } = fixture()
   const { start, selected, ticket } = await editor('コメント')
   const options = start.components.flatMap(row => row.components[0].options)
-  assert.equal(options.length, 27)
+  assert.equal(options.length, 28)
   assert.deepEqual(options.map(option => option.label), Array.from(h.context.BandReview.fields))
   assert.equal(options.some(option => /メール|registrationId/.test(option.label)), false)
   assert.equal(selected.embeds[0].footer.text, 'empty-value')
@@ -491,7 +491,7 @@ test('member column migrates old public headers and records without resetting ex
   publicSheet.data[0] = publicSheet.data[0].slice(0, -4); publicSheet.columns = publicSheet.data[0].length
   h.context.runMaintenance()
   assert.equal(h.records()[0].revision, record.revision); assert.equal(h.records()[0].status, 'approved')
-  assert.equal(publicSheet.data[0].at(-4), 'バンドメンバー'); assert.equal(publicSheet.data[0].at(-3), '_registrationSource')
+  assert.equal(publicSheet.data[0].at(-5), 'バンドメンバー'); assert.equal(publicSheet.data[0].at(-4), '_registrationSource')
   assert.equal(h.records()[0].publishStatus, 'dispatched')
 })
 
@@ -508,7 +508,7 @@ test('new members require review, are published after approval, and are availabl
   assert.equal(chosen.embeds[0].title, 'バンドメンバー')
   const current = h.records()[0]
   await call({ action: 'approve', registrationId: current.id, revision: current.revision, messageId: current.messageId }); await call({ kind: 'flush' })
-  assert.equal(h.books.public.getSheetById(0).data[1].at(-4), 'ボーカル|芹井|zerry_furai')
+  assert.equal(h.books.public.getSheetById(0).data[1].at(-5), 'ボーカル|芹井|zerry_furai')
 })
 
 test('member header migration refuses unrelated or conflicting headers without changing sheet data', () => {
@@ -534,7 +534,7 @@ test('admin JSON batch stays pending, retries safely, publishes source and suppo
   assert.equal((await call({ action: 'approve', registrationId: record.id, revision: record.revision, messageId: record.messageId })).result.ok, true)
   h.context.runMaintenance()
   const sheet = h.books.public.getSheetById(0)
-  assert.equal(sheet.data.find(row => row[0] === record.id).at(-3), 'admin')
+  assert.equal(sheet.data.find(row => row[0] === record.id).at(-4), 'admin')
   const start = (await admin('admin_edit_start', { registrationId: record.id })).result
   assert.equal(start.ok, true)
   const [, , registrationId, revision, expires, signature] = start.components[0].components[0].custom_id.split(':')
@@ -567,10 +567,10 @@ test('public metadata retains approved update time while a new form revision is 
   h.context.runMaintenance(); record = h.records()[0]
   assert.ok(record.approvedUpdatedAt)
   let rows = h.context.BandReview.publicRows(h.records())
-  assert.equal(rows[0].at(-1), '_updatedAt'); assert.equal(rows[1].at(-1), record.approvedUpdatedAt)
+  assert.equal(rows[0].at(-1), 'リンク一覧'); assert.equal(rows[1][rows[0].indexOf('_updatedAt')], record.approvedUpdatedAt)
   h.context.onBandFormSubmit({source:h.form,response:h.setResponse('response1','新しい未承認名')})
   rows = h.context.BandReview.publicRows(h.records())
-  assert.equal(rows[1].at(-1), record.approvedUpdatedAt)
+  assert.equal(rows[1][rows[0].indexOf('_updatedAt')], record.approvedUpdatedAt)
 })
 
 

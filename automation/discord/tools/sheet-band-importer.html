@@ -10,9 +10,197 @@
 <section><div class="toolbar"><button id="export" disabled>出力ファイルを作成</button><a href="band-json-editor.html" target="_blank" rel="noopener">既存JSONエディターを開く</a></div><p class="note">1ファイル20件・64KiB以内に自動分割します。作成後の保存ボタンから個別にダウンロードしてください。同じJSONを再登録すると別バンドとして追加されます。</p><div id="files"></div></section></main>
 <script id="import-core">
 const SheetImport=(()=>{
+ // BEGIN GENERATED LINKS
+  var Links = (() => {
+const templates = [
+  {
+    "type": "x",
+    "label": "X / Twitter",
+    "hosts": [
+      "x.com",
+      "twitter.com"
+    ],
+    "aliases": [
+      "X",
+      "Twitter"
+    ],
+    "handle": "https://x.com/"
+  },
+  {
+    "type": "youtube",
+    "label": "YouTube",
+    "hosts": [
+      "youtube.com",
+      "youtu.be"
+    ],
+    "handle": "https://www.youtube.com/@"
+  },
+  {
+    "type": "vrc",
+    "label": "VRC Group",
+    "hosts": [
+      "vrc.group",
+      "vrchat.com"
+    ]
+  },
+  {
+    "type": "tiktok",
+    "canonicalLabel": true,
+    "label": "TikTok",
+    "hosts": [
+      "tiktok.com"
+    ]
+  },
+  {
+    "type": "instagram",
+    "canonicalLabel": true,
+    "label": "Instagram",
+    "hosts": [
+      "instagram.com"
+    ]
+  },
+  {
+    "type": "booth",
+    "canonicalLabel": true,
+    "label": "BOOTH",
+    "hosts": [
+      "booth.pm"
+    ]
+  },
+  {
+    "type": "tunecore",
+    "canonicalLabel": true,
+    "label": "TuneCore",
+    "hosts": [
+      "tunecore.co.jp",
+      "tunecore.com"
+    ]
+  },
+  {
+    "type": "website",
+    "label": "公式サイト",
+    "aliases": [
+      "Website",
+      "HP",
+      "公式HP"
+    ],
+    "titleSuffixes": [
+      "公式サイト",
+      "オフィシャルサイト",
+      "official website",
+      "official site"
+    ]
+  },
+  {
+    "type": "email",
+    "label": "メール",
+    "aliases": [
+      "mail",
+      "email"
+    ]
+  },
+  {
+    "type": "other",
+    "label": "その他"
+  }
+]
+
+// Also embedded in Apps Script and the downloadable editors by sync:editor.
+const field = 'リンク一覧'
+const legacy = ['SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク',
+  ...Array.from({length: 5}, (_, i) => 'その他SNSリンク' + (i + 1))]
+const limit = 20
+const byType = new Map(templates.map(item => [item.type, item]))
+const clean = value => String(value ?? '').trim()
+const folded = value => clean(value).normalize('NFKC').toLowerCase()
+const serviceForHost = host => templates.find(item => item.hosts?.some(domain => host === domain || host.endsWith('.' + domain)))
+function byLabel(label) {
+  const text = folded(label)
+  return templates.find(item => [item.label, ...(item.aliases || [])].some(name => folded(name) === text) ||
+    item.titleSuffixes?.some(suffix => text.endsWith(folded(suffix))))
+}
+
+function hostOf(url) {
+  const match = /^https?:\/\/([a-z0-9.-]+)(?::(\d{1,5}))?(?:[/?#]|$)/i.exec(url)
+  if (!match || (match[2] && +match[2] > 65535) || /[\s\\<>"\x00-\x1f]/.test(url)) return ''
+  const host = match[1].toLowerCase()
+  const labels = host.split('.')
+  if (labels.some(label => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return ''
+  // Reject malformed numeric hosts before they reach the browser's URL parser.
+  if (/^[0-9]+$/.test(labels[labels.length-1]) &&
+      (labels.length !== 4 || labels.some(label => !/^(0|[1-9][0-9]{0,2})$/.test(label) || +label > 255))) return ''
+  return host
+}
+
+function fromDisplay(label, url, fixedType) {
+  const host = hostOf(url)
+  const byName = byLabel(label)
+  const named = byName?.type === 'email' && host ? undefined : byName
+  const service = byType.get(fixedType) || named || serviceForHost(host)
+  const type = service?.type || 'other'
+  // Coalesce spelling variants, but keep descriptive titles and legacy contact labels.
+  const canonical = named === service && service?.canonicalLabel
+  return { type, label: canonical || label === service?.label ? '' : label, url }
+}
+
+function readLegacy(band) {
+  return legacy.flatMap((key, index) => {
+    const raw = clean(band[key])
+    if (!raw) return []
+    if (index < 3) {
+      const service = byType.get(['x','youtube','vrc'][index])
+      const url = service.handle && /^@[^\s/?#]+$/.test(raw) ? service.handle + encodeURIComponent(raw.slice(1)) : raw
+      return [{type: service.type, label: '', url}]
+    }
+    if (/^https?:\/\//i.test(raw)) return [fromDisplay('その他リンク' + (index - 2), raw)]
+    const match = /^([^:：]+)[:：]\s*(.+)$/u.exec(raw)
+    return [match ? fromDisplay(clean(match[1]), clean(match[2])) : {type:'other', label:'', url:raw}]
+  })
+}
+
+function read(band) {
+  const value = band[field]
+  if (value === undefined || value === null || value === '') return readLegacy(band)
+  const rows = typeof value === 'string' ? JSON.parse(value) : value
+  return normalize(rows)
+}
+
+function normalize(rows) {
+  if (!Array.isArray(rows) || rows.length > limit) throw Error('リンクは20件以内で指定してください。')
+  return rows.map((row, index) => {
+    const bad = () => { throw Error('リンク' + (index + 1) + 'の種別・タイトル・リンク先を確認してください。') }
+    if (!row || typeof row.type !== 'string' || typeof row.url !== 'string' ||
+        (row.label !== undefined && typeof row.label !== 'string')) bad()
+    const selected = byType.get(folded(row.type))
+    if (!selected) bad()
+    const inferred = selected.type === 'other' ? fromDisplay(clean(row.label), clean(row.url)) : null
+    const service = inferred ? byType.get(inferred.type) : selected
+    if (!service) bad()
+    let url = clean(row.url)
+    const label = clean(row.label)
+    if (/[\x00-\x1f]/.test(label) || label.length > 4000) bad()
+    if (service.handle && /^@[^\s/?#]+$/.test(url)) url = service.handle + encodeURIComponent(url.slice(1))
+    if (service.type === 'email') {
+      url = url.replace(/^mailto:/i, '')
+      if (!/^[^\s@:?&#]+@[^\s@:?&#]+\.[^\s@:?&#]+$/.test(url)) bad()
+      url = 'mailto:' + url
+    } else if (!hostOf(url)) bad()
+    return fromDisplay(label, url, service.type)
+  })
+}
+
+function display(row) {
+  return {label: row.label || byType.get(row.type)?.label || 'その他', url: row.url}
+}
+
+const BandLinks = {field, legacy, limit, templates, fromDisplay, readLegacy, read, normalize, display}
+return BandLinks
+
+})();
+  // END GENERATED LINKS
  const headers=['アーティスト名','形態','解散済み','主な活動場所','X (旧Twitter) URL (なければ他SNS)','YouTube / 公式リンク','VRCグループ','公式サイトなど'];
  const activityTypes=['バンド','ユニット','弾き語り','歌','楽器ソロ'];
- const fields=['活動名','活動形態１','活動形態３','活動プラットフォーム','SNSリンク（X/Twitter）','SNSリンク（Youtube）','YouTube動画URL','VRC Groupリンク',...Array.from({length:5},(_,i)=>'その他SNSリンク'+(i+1))];
+ const fields=['活動名','活動形態１','活動形態３','活動プラットフォーム','YouTube動画URL',Links.field];
  const text=x=>String(x??'').trim();
  function csv(source){
   if(source.length>5000000)throw Error('CSVは5MB以内にしてください。');
@@ -38,16 +226,20 @@ const SheetImport=(()=>{
     const raw=get(key),list=urls(raw);if(raw&&!list.length)issue+='URLとして読めない値（'+key+'）：'+raw+'。';
     for(const url of list){const domain=host(url),u=new URL(url);let field='';if(['x.com','twitter.com'].includes(domain))field='SNSリンク（X/Twitter）';else if(['youtube.com','youtu.be'].includes(domain)){const id=domain==='youtu.be'?u.pathname.slice(1):u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];field=/^[\w-]{11}$/.test(id||'')?'YouTube動画URL':'SNSリンク（Youtube）';}else if(['vrc.group','vrchat.com'].includes(domain)&&key==='VRCグループ')field='VRC Groupリンク';
      if(field&&!band[field])band[field]=url;else if(band[field]!==url&&!other.includes(url))other.push(url);
-    }}if(other.length>5)issue+='その他リンクが5件を超えます。';other.slice(0,5).forEach((url,i)=>band['その他SNSリンク'+(i+1)]='リンク'+(i+1)+': '+url);
+    }}
+    const links=Links.readLegacy(band).concat(other.map(url=>Links.fromDisplay('',url)));
+    for(const key of Links.legacy) delete band[key];
+    if(links.length)band[Links.field]=JSON.stringify(links);
+
    }catch(error){issue=error.message;}
    return [{id:start+index+2,type,inactive,band,issue}];
   });
  }
  function filter(rows,{type='',state='',query=''}={}){const q=query.normalize('NFKC').toLocaleLowerCase().trim();return rows.filter(r=>(!type||r.type===type)&&(!state||(state==='yes')===r.inactive)&&(!q||r.band['活動名'].normalize('NFKC').toLocaleLowerCase().includes(q)));}
  function batches(rows){if(!rows.length)throw Error('出力する行を選択してください。');const groups=[];let group=[];const encode=x=>JSON.stringify(x,null,2),bytes=x=>new TextEncoder().encode(encode(x)).length;
-  for(const row of rows){if(row.issue)throw Error('CSV '+row.id+'行目：'+row.issue+' 内容確認でリンクを修正し、読み取れなかった値の除外を確認してください。');const band={};for(const key of fields){const value=text(row.band[key]);if(value.length>4000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))throw Error('行'+row.id+'：'+key+'の文字数・制御文字を確認してください。');if(value)band[key]=value;}
+  for(const row of rows){if(row.issue)throw Error('CSV '+row.id+'行目：'+row.issue+' 内容確認でリンクを修正し、読み取れなかった値の除外を確認してください。');const band={};for(const key of fields){const value=text(row.band[key]);if((key!==Links.field && value.length>4000)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))throw Error('行'+row.id+'：'+key+'の文字数・制御文字を確認してください。');if(value)band[key]=key===Links.field?Links.read(row.band):value;}
    if(!band['活動名'])throw Error('活動名は必須です。');if(JSON.stringify(band).length>12000)throw Error('行'+row.id+'：全体が12000文字を超えています。');
-   for(const key of fields.filter(k=>/リンク|URL/.test(k))){if(band[key]&&!urls(band[key]).length)throw Error('行'+row.id+'：'+key+'のURLを確認してください。');}
+   for(const key of fields.filter(k=>/リンク|URL/.test(k))){if(key!==Links.field && band[key]&&!urls(band[key]).length)throw Error('行'+row.id+'：'+key+'のURLを確認してください。');}
    if(bytes([band])>65536)throw Error('1件のサイズが64KiBを超えます。');if(group.length===20||bytes([...group,band])>65536){groups.push(encode(group));group=[];}group.push(band);
   }if(group.length)groups.push(encode(group));return groups;
  }
@@ -66,7 +258,7 @@ function resetFiles(){objectUrls.forEach(URL.revokeObjectURL);objectUrls=[];$('f
 function chosen(){return rows.filter(r=>selected.has(r.id));}
 function preview(){resetFiles();$('export').disabled=!selected.size;$('count').textContent='表示 '+visible().length+'件 / 全 '+rows.length+'件 / 選択 '+selected.size+'件';$('preview').textContent=JSON.stringify(chosen().map(r=>Object.fromEntries(Object.entries(r.band).filter(([,v])=>v))),null,2);}
 function visible(){return SheetImport.filter(rows,{type:$('type').value,state:$('state').value,query:$('query').value});}
-function detail(row){current=row;$('resolve').hidden=!row.issue;$('detail-name').textContent='CSV '+row.id+'行目 / '+row.type+(row.issue?' / 要確認：'+row.issue:'');$('fields').replaceChildren();for(const key of SheetImport.fields){const label=document.createElement('label');label.textContent=key;const input=document.createElement(key==='活動形態１'?'select':'input');if(key==='活動形態１'){input.append(new Option('未設定',''),...SheetImport.activityTypes.map(v=>new Option(v,v)));}else input.type='text';input.value=row.band[key]||'';input.addEventListener('input',()=>{if(key==='活動形態１'){SheetImport.overrideType([row],input.value);render();}else{row.band[key]=input.value;preview();}});label.append(input);$('fields').append(label);}}
+function detail(row){current=row;$('resolve').hidden=!row.issue;$('detail-name').textContent='CSV '+row.id+'行目 / '+row.type+(row.issue?' / 要確認：'+row.issue:'');$('fields').replaceChildren();for(const key of SheetImport.fields){const label=document.createElement('label');label.textContent=key;const input=document.createElement(key==='活動形態１'?'select':key==='リンク一覧'?'textarea':'input');if(key==='活動形態１'){input.append(new Option('未設定',''),...SheetImport.activityTypes.map(v=>new Option(v,v)));}else input.type='text';input.value=row.band[key]||'';input.addEventListener('input',()=>{if(key==='活動形態１'){SheetImport.overrideType([row],input.value);render();}else{row.band[key]=input.value;preview();}});label.append(input);$('fields').append(label);}}
 function render(){const body=$('rows');body.replaceChildren();for(const row of visible()){const tr=document.createElement('tr');if(row===current)tr.className='current';const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(row.id);check.setAttribute('aria-label',row.band['活動名']+'を選択');check.onchange=()=>{check.checked?selected.add(row.id):selected.delete(row.id);preview();};const td=document.createElement('td');td.append(check);tr.append(td);const name=document.createElement('button');name.textContent=row.band['活動名']+(row.issue?'（要確認）':'');name.onclick=()=>{detail(row);render();};const nameTd=document.createElement('td');nameTd.append(name);tr.append(nameTd);const sourceType=document.createElement('td');sourceType.textContent=row.type;tr.append(sourceType);const outputType=document.createElement('td');const typeSelect=document.createElement('select');typeSelect.setAttribute('aria-label',row.band['活動名']+'の出力する活動形態');typeSelect.append(new Option('未設定',''),...SheetImport.activityTypes.map(value=>new Option(value,value)));typeSelect.value=row.band['活動形態１']||'';typeSelect.addEventListener('change',()=>{SheetImport.overrideType([row],typeSelect.value);if(current===row)detail(row);preview();});outputType.append(typeSelect);tr.append(outputType);for(const value of [row.inactive?'はい':'記載なし',row.id]){const cell=document.createElement('td');cell.textContent=value;tr.append(cell);}body.append(tr);}preview();}
 function load(text){loadRows(SheetImport.csv(text));}
 function loadRows(values){const next=SheetImport.convert(values);if(!next.length)throw Error('データ行がありません。');rows=next;selected.clear();current=null;$('fields').replaceChildren();$('detail-name').textContent='一覧の名前を押して表示';$('type').replaceChildren(new Option('すべて',''),...[...new Set(rows.map(r=>r.type))].filter(Boolean).map(v=>new Option(v,v)));$('state').value='';$('query').value='';render();status(rows.length+'件を読み込みました。出力する行を選択してください。');}

@@ -14,10 +14,10 @@ test('maps actual sheet headers to import allowlist without publishing observati
  const band=JSON.parse(c.batches([row])[0])[0]
  assert.equal(band['活動形態１'],'バンド');assert.equal(band['活動形態３'],undefined)
  assert.equal(band['活動プラットフォーム'],'Cluster, VRChat');assert.equal(band['コメント'],undefined)
- assert.equal(band['SNSリンク（Youtube）'],'https://www.youtube.com/@test')
- assert.equal(band['その他SNSリンク1'],'リンク1: https://example.com/')
+ assert.equal(band['リンク一覧'][1].url,'https://www.youtube.com/@test')
+ assert.equal(band['リンク一覧'][3].url,'https://example.com/')
  for(const key of Object.keys(band))assert.ok(context.BandReview.fields.includes(key))
- const snapshot=context.BandReview.snapshot(context.BandReview.fields.map(title=>({title,value:band[title]||''})))
+ const snapshot=context.BandReview.snapshot(context.BandReview.fields.map(title=>({title,value:Array.isArray(band[title])?JSON.stringify(band[title]):band[title]||''})))
  assert.equal(snapshot['活動名'],'試験バンド')
  assert.equal(JSON.stringify(band).includes('PRIVATE_'),false)
 })
@@ -40,9 +40,9 @@ test('classifies non-X socials and YouTube videos without confusing playlists wi
  const [row]=rows(['unit','ユニット','','VRChat','https://bsky.app/profile/test','https://www.youtube.com/watch?v=M7lc1UVf-VE','https://vrc.group/A.1234','https://example.com'])
  assert.equal(row.band['SNSリンク（X/Twitter）'],undefined)
  assert.equal(row.band.YouTube動画URL,'https://www.youtube.com/watch?v=M7lc1UVf-VE')
- assert.equal(row.band['その他SNSリンク1'],'リンク1: https://bsky.app/profile/test')
+ assert.equal(JSON.parse(row.band['リンク一覧'])[1].url,'https://bsky.app/profile/test')
  const [playlist]=rows(['list','バンド','','','','https://www.youtube.com/playlist?list=PLtest'])
- assert.equal(playlist.band.YouTube動画URL,undefined);assert.ok(playlist.band['SNSリンク（Youtube）'])
+ assert.equal(playlist.band.YouTube動画URL,undefined);assert.equal(JSON.parse(playlist.band['リンク一覧'])[0].type,'youtube')
  const [bad]=rows(['bad','バンド','','','javascript:alert(1)']);assert.throws(()=>c.batches([bad]))
 })
 test('output batches obey both count and byte limits, preserve duplicates for review, and reject unsupported data',()=>{
@@ -84,4 +84,12 @@ test('activity type override uses supported choices, changes exports and preserv
  c.overrideType([list[0]],'弾き語り');assert.equal(JSON.parse(c.batches(list)[0])[0]['活動形態１'],'弾き語り')
  assert.throws(()=>c.overrideType(list,'個人'));assert.equal(list[0].band['活動形態１'],'弾き語り')
  c.overrideType([list[0]],'');assert.equal(JSON.parse(c.batches(list)[0])[0]['活動形態１'],undefined)
+})
+
+test('exports more than five custom links intact and rejects a twenty-first link',()=>{
+ const urls=Array.from({length:20},(_,i)=>'https://example.com/'+i)
+ const convert=list=>rows(['サンプル','','','','','','',list.join(' ')])
+ const band=JSON.parse(c.batches(convert(urls))[0])[0]
+ assert.deepEqual(band['リンク一覧'].map(row=>row.url),urls)
+ assert.throws(()=>c.batches(convert([...urls,'https://example.org/extra'])),/20/)
 })

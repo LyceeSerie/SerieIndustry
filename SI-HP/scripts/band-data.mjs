@@ -1,3 +1,4 @@
+import Links from '../../automation/discord/shared/band-links.mjs'
 import { bandImage as image, logoLayout, platformLabel } from '../src/band-media.mjs'
 export { logoLayout }
 import { youtubeVideoId } from './youtube-video.mjs'
@@ -39,6 +40,25 @@ export function otherLink(value, index) {
   return url ? { label, url } : null
 }
 
+function publicBandLinks(get) {
+  const value = get(Links.field)
+  if (value) {
+    try {
+      return Links.read({[Links.field]:value}).map(Links.display).map(link => ({
+        ...link, url: link.url.startsWith('mailto:') ? link.url : new URL(link.url).href,
+      }))
+    } catch (error) {
+      throw new Error(get('活動名') + 'のリンク一覧を読み込めません：' + error.message)
+    }
+  }
+  return [
+    { label: 'X / Twitter', url: social(get('SNSリンク（X/Twitter）'), 'https://x.com/') },
+    { label: 'YouTube', url: social(get('SNSリンク（Youtube）'), 'https://www.youtube.com/@') },
+    { label: 'VRC Group', url: webUrl(get('VRC Groupリンク')) },
+    ...Array.from({ length: 5 }, (_, i) => otherLink(get(`その他SNSリンク${i + 1}`), i + 1)),
+  ].filter(link => link?.url).map(link => Links.display(Links.fromDisplay(link.label, link.url)))
+}
+
 export function parseBands(csv, { approvedOnly = false } = {}) {
   const parsed = Papa.parse(csv, { delimiter: ',', header: true, skipEmptyLines: 'greedy', transformHeader: h => h.trim() })
   if (parsed.errors.length) throw new Error('CSVの形式が不正です。公開データは更新しません。')
@@ -53,12 +73,7 @@ export function parseBands(csv, { approvedOnly = false } = {}) {
       seenIds.add(registrationId.toLowerCase())
     }
     const get = prefix => clean(row[headers.find(h => h === prefix || h.startsWith(prefix + '\n') || h.startsWith(prefix + '（') || h.startsWith(prefix + 'リンク')) || prefix])
-    const links = [
-      { label: 'X / Twitter', url: social(get('SNSリンク（X/Twitter）'), 'https://x.com/') },
-      { label: 'YouTube', url: social(get('SNSリンク（Youtube）'), 'https://www.youtube.com/@') },
-      { label: 'VRC Group', url: webUrl(get('VRC Groupリンク')) },
-      ...Array.from({ length: 5 }, (_, i) => otherLink(get(`その他SNSリンク${i + 1}`), i + 1)),
-    ].filter(link => link?.url)
+    const links = publicBandLinks(get)
     return {
       id: approvedOnly ? registrationId : `band-${index + 1}`, name: get('活動名'), reading: get('活動名（よみがな）※ひらがなで入力'), englishName: get('活動名（英語）'),
       types: splitTags(get('活動形態１')), styles: splitTags(get('活動形態２')), platforms: [...new Set(get('活動プラットフォーム').replace(/(^|[,、，。\s])その他\s*[:：]\s*/gu, '$1').split(/[,、，。\s]+/u).filter(Boolean).map(platformLabel))],
