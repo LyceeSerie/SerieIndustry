@@ -12,7 +12,18 @@
     "コメント": "サンプルです。実際のバンド情報へ書き換えてください。",
     "バンドメンバー": "ボーカル | メンバー名",
     "募集パート": "ドラム",
-    "ロゴ配置位置": "アー写に重ねない"
+    "ロゴ": "https://example.com/logo.png",
+    "アイコン": "https://example.com/icon.png",
+    "アー写": "https://example.com/artist.png",
+    "ロゴ配置位置": "v1:0.2,0.2,0.3,0",
+    "画像表示切り抜き": "{\"ロゴ\":[0,5,0,5],\"アー写\":[5,0,5,0]}",
+    "リンク一覧": [
+      { "type": "x", "url": "https://x.com/example" },
+      { "type": "youtube", "url": "https://www.youtube.com/@example" },
+      { "type": "tiktok", "url": "https://www.tiktok.com/@example" },
+      { "type": "instagram", "url": "https://www.instagram.com/example/" },
+      { "type": "other", "label": "ライブ配信", "url": "https://example.com/live" }
+    ]
   },
   {
     "活動名": "サンプルバンドB",

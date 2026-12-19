@@ -16,12 +16,15 @@ const complete = band => ({...band,...Object.fromEntries(Object.entries(required
 test('editor fields match the actual GAS allowlist and exported batches round-trip without losing values', () => {
   assert.deepEqual(plain(editor.fields), plain(context.BandReview.fields))
   const sample = readFileSync(new URL('../examples/追加バンド.json', import.meta.url), 'utf8')
-  const imported = editor.parseImport(sample).map(complete)
-  const text = editor.output(imported)
+  const imported = editor.parseImport(sample)
+  const text = editor.output(imported, {admin:true})
   assert.deepEqual(plain(editor.parseImport(text)), plain(imported))
   for (const band of JSON.parse(text)) {
-    const entries = editor.fields.map(title => ({ title, value: band[title] || '' }))
-    assert.equal(context.BandReview.snapshot(entries)['活動名'], band['活動名'])
+    const entries = editor.fields.map(title => ({ title, value: title === 'リンク一覧' && band[title] ? JSON.stringify(band[title]) : band[title] || '' }))
+    const snapshot = context.BandReview.snapshot(entries)
+    assert.equal(snapshot['活動名'], band['活動名'])
+    if (band['リンク一覧']) assert.deepEqual(JSON.parse(snapshot['リンク一覧']), band['リンク一覧'])
+    if (band['画像表示切り抜き']) assert.equal(snapshot['画像表示切り抜き'], band['画像表示切り抜き'])
   }
   const custom = editor.parseImport('[{"活動名":"<script>test</script>","活動形態１":"未知の形態","活動プラットフォーム":"音源/動画のみ","コメント":"改行\\n内容"}]')
   assert.equal(editor.parseImport(editor.output(custom.map(complete)))[0]['活動プラットフォーム'], '音源/動画')
