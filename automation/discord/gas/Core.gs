@@ -244,7 +244,9 @@ return LogoPosition
   var fields = ['活動名', '活動名（よみがな）※ひらがなで入力', '活動名（英語）', '活動形態１', '活動形態２', '活動形態３', '活動プラットフォーム', 'メインジャンル', 'サブジャンル', '属性', '募集パート', 'ロゴ', 'アイコン', 'アー写', 'ロゴ配置位置', 'SNSリンク（X/Twitter）', 'SNSリンク（Youtube）', 'VRC Groupリンク', 'その他SNSリンク1', 'その他SNSリンク2', 'その他SNSリンク3', 'その他SNSリンク4', 'その他SNSリンク5', 'コメント', '活動時間帯', 'バンドメンバー', 'YouTube動画URL', 'リンク一覧', '画像表示切り抜き'];
   var metadata = ['_registrationId', '_approvedRevision', '_reviewStatus'];
   var uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  var noticeFormatVersion = 12;
+  var noticeFormatVersion = 13;
+  // GENERATED REGISTRATION URL
+  var reviewPortalUrl = "https://vrc-band-db-review.serieindustry.workers.dev/VRCBandDB/register";
   var defaultVoteThreshold = 3;
   var adminVoteWeight = 2;
   function voteWeight(votes, action) { return votes.filter(function (vote) { return vote.action === action; }).reduce(function (sum, vote) { return sum + (vote.role === 'admin' ? adminVoteWeight : 1); }, 0); }
@@ -409,6 +411,10 @@ return LogoPosition
       components: [{ type: 1, components: ['approve', 'reject'].map(function (action) { return { type: 2, style: action === 'approve' ? 3 : 4, label: action === 'approve' ? '承認' : '却下', custom_id: 'band:' + action + ':' + record.id + ':' + record.revision, disabled: state !== 'pending' }; }) }]
     };
     if(state==='rejected')payload.components[0].components=[{type:2,style:1,label:'再承認',custom_id:'band:reopen:'+record.id+':'+record.revision}];
+    if (['pending','rejected'].includes(state)) {
+      payload.components[0].components.push({type:2,style:5,label:'Webで確認',
+        url:reviewPortalUrl+'?start=1&tab=moderation&registrationId='+encodeURIComponent(record.id)+'&revision='+record.revision});
+    }
     ['ロゴ', 'アイコン', 'アー写'].forEach(function (label) {
       var asset = noticeImage(text[label]);
       payload.embeds[0].fields.push({ name: label, value: asset ? '[画像を開く](<' + asset.source + '>)' : (text[label] ? '有効な画像URLを確認できません' : '未登録') });
@@ -649,11 +655,11 @@ return LogoPosition
       if(input.requestId)record.lastOwnershipRequest={id:input.requestId,actorId:input.actorId,ownerId:input.ownerId};
       rememberOperation(record,input.actorId,'transfer',now);record.noticeDirty=true;store.save(record);return record;
     }
-    function decide(input, now) {
+    function decide(input, now, fromPortal) {
       command(input);
       var record = store.all().find(function (item) { return item.id === input.registrationId; });
       if (!record) fail('NOT_FOUND');
-      if (record.revision !== input.revision || record.messageId !== input.messageId) fail('STALE_REVIEW');
+      if (record.revision !== input.revision || (!fromPortal && record.messageId !== input.messageId)) fail('STALE_REVIEW');
       if (record.lastInteractionId === input.interactionId) return record;
       if (record.status !== 'pending') {
         if ((record.status === 'approved' && input.action === 'approve') || (record.status === 'rejected' && input.action === 'reject')) return record;

@@ -165,7 +165,21 @@ function repository_(cfg) {
     }
     return null;
   }
-  return { all: all, save: save, reserveNonce: reserveNonce, recoverApproval: recoverApproval };
+  function reviewHistory(id) {
+    var rows = audit.getLastRow()>1 ? audit.getRange(2,1,audit.getLastRow()-1,6).getValues() : [];
+    var seen = {};
+    return rows.reverse().filter(function(row) {
+      if (row[1] !== id) return false;
+      var key = JSON.stringify([row[2],row[3],row[5]]);
+      if (seen[key]) return false;
+      seen[key] = true; return true;
+    }).map(function(row) {
+      var source = JSON.parse(row[5]), band = {};
+      BandReview.fields.forEach(function(key){if(typeof source[key]==='string')band[key]=source[key];});
+      return {at:row[0],revision:Number(row[2]),status:row[3],band:band};
+    });
+  }
+  return { all: all, save: save, reserveNonce: reserveNonce, recoverApproval: recoverApproval, reviewHistory:reviewHistory };
 }
 function readResponse_(response) {
   return BandReview.snapshot(response.getItemResponses().map(function (itemResponse) {
@@ -612,7 +626,7 @@ function doPost(event) {
     });
     // Login and reads never create notifications. Avoid a second global lock
     // and a GitHub wake-up check for these high-frequency portal requests.
-    var portalNeedsWake = !['user_event_start','user_event_save'].includes(input.kind) && (!input.kind || input.kind.indexOf('portal_') !== 0 || ['portal_save', 'portal_delete', 'portal_assign_owner'].includes(input.kind));
+    var portalNeedsWake = !['user_event_start','user_event_save'].includes(input.kind) && (!input.kind || input.kind.indexOf('portal_') !== 0 || ['portal_save', 'portal_delete', 'portal_assign_owner', 'portal_review_action'].includes(input.kind));
     var reviewNeedsWake = !result.ok && ['STALE_REVIEW','NOTIFICATION_PENDING','WRONG_REVIEW_MESSAGE'].includes(result.code) && result.details && result.details.notificationPending;
     if ((result.ok || reviewNeedsWake) && !local && portalNeedsWake) {
       try { locked_(function () { wakeNotificationActions_(cfg, repository_(cfg)); }); }
@@ -620,7 +634,7 @@ function doPost(event) {
     }
   } catch (error) {
     var busy = error && error.message === 'BUSY_RETRY';
-    var editErrors = {NO_OWNED_BAND:'このアカウントに紐づくバンドがありません。登録または編集権の移譲を依頼してください。',USER_EVENT_EXPIRED:'入力画面の期限が切れています。/live-add から開き直してください。',USER_EVENT_FORBIDDEN:'現在このバンドを所有していません。',DUPLICATE_BAND_NAME:'同じ活動名のバンドが既に登録されています。新規追加せず、既存データを確認してください。',STALE_REOPEN:'却下状態・版・通知が変更されています。最新の却下済み通知の「再承認」から確認し直してください。掲載削除済みの場合はband-restoreを使用してください。',INVALID_EVENT:'イベントの入力内容・日時・参加バンドを確認してください。',EVENT_NOT_FOUND:'イベントが見つかりません。',STALE_EVENT:'イベントが更新または削除されています。再読み込みして確認してください。',EVENT_DISABLED:'イベント登録は停止中です。',EVENT_CONFIGURATION:'イベントシートの接続設定を確認してください。',EVENT_SCHEMA_MISMATCH:'イベント公開シートの列が一致していません。', INVALID_READING:'ひらがなで入力してください。', PORTAL_DAILY_LIMIT:'本日の保存回数の上限です。', PORTAL_DISABLED:'本人登録は停止中です。', PORTAL_FORBIDDEN:'このバンドの編集権限がありません。', PORTAL_INVALID_REQUEST:'入力を確認してください。', PORTAL_BAND_LIMIT:'管理できるバンド数の上限です。', PORTAL_CONSENT_REQUIRED:'登録時の同意事項をご確認ください。画面を再読み込みして同意後に進んでください。', PORTAL_SESSION_EXPIRED:'ログインし直してください。', UPLOAD_DAILY_LIMIT:'本日の画像送信上限です。', UPLOAD_PENDING:'前回の画像保存を確認中です。運営へ連絡してください。', UPLOAD_CONFIGURATION:'画像保存先が設定されていません。', INVALID_IMAGE:'画像の容量・寸法を確認してください。', INVALID_PNG:'PNG画像を確認してください。', INVALID_YOUTUBE_URL: 'YouTube動画URLにhttpsの動画URLを入力してください。チャンネルURL・iframeコードは使用できません。', INVALID_IMPORT: 'JSONの項目名・文字列型・1〜20件の配列を確認し、修正して再実行してください。', STALE_OWNERSHIP:'所有者情報が更新されています。再読み込みして確認してください。', STALE_EDIT: '最新状態が変わったため保存していません。band-editから開き直してください。', INVALID_EDIT_TICKET: '編集画面の期限が切れたか無効です。band-editから開き直してください。', EDIT_UNAVAILABLE: 'この登録は編集できません。登録IDと削除状態を確認してください。', MISSING_BAND_NAME: '活動名は空欄にできません。', INVALID_EDIT: '編集内容の文字数・項目を確認してください。', ANSWER_TOO_LONG: '登録全体の文字数上限を超えるため保存していません。', NOT_FOUND: '登録IDが見つかりません。管理人がband-infoで確認してください。', FORM_RESPONSE_READ_FAILED: '元フォームの回答を読み取れません。管理人がフォームの回答とGAS実行アカウントの権限を確認してください。', STALE_VOTE: '以前の投票リクエストです。最新の通知で現在の投票先を確認し、変更したい場合だけ再操作してください。', INVALID_DELETE_CONFIRMATION: '削除・復元・再審査の確認が期限切れ、または無効です。対応するコマンドから確認画面を開き直してください。', STALE_DELETE: '登録が更新されています。band-infoで現在の状態を確認し、削除する場合はband-deleteを再実行してください。', STALE_RESTORE: '登録が更新されています。band-infoで削除状態を確認し、復元する場合はband-restoreを再実行してください。', ROLE_REQUIRED: '運営ロールが必要です。管理人またはモデレーターロールを確認してください。', ADMIN_REQUIRED: '管理人専用の操作です。管理人に実行を依頼してください。', WRONG_DESTINATION: '操作チャンネルが設定と一致しません。通知チャンネルと管理人用チャンネルの設定を確認してください。', INTEGRATION_DISABLED: 'GAS連携が停止しています。管理人がENABLEDを確認してください。', INVALID_SIGNATURE: '署名を検証できません。管理人がGASとWorkerのGAS_HMAC_SECRETを一致させてください。', INVALID_ENVELOPE: 'リクエストの形式または有効期限が無効です。GASとWorkerの配置を確認して再操作してください。', REPLAY: '処理済みのリクエストです。現在の状態を確認してDiscordから再操作してください。' };
+    var editErrors = {STALE_REVIEW:'審査対象の版が更新されています。再読み込みして最新版を確認してください。',ALREADY_REVIEWED:'審査は確定済みです。再読み込みして結果を確認してください。',NO_OWNED_BAND:'このアカウントに紐づくバンドがありません。登録または編集権の移譲を依頼してください。',USER_EVENT_EXPIRED:'入力画面の期限が切れています。/live-add から開き直してください。',USER_EVENT_FORBIDDEN:'現在このバンドを所有していません。',DUPLICATE_BAND_NAME:'同じ活動名のバンドが既に登録されています。新規追加せず、既存データを確認してください。',STALE_REOPEN:'却下状態・版・通知が変更されています。最新の却下済み通知の「再承認」から確認し直してください。掲載削除済みの場合はband-restoreを使用してください。',INVALID_EVENT:'イベントの入力内容・日時・参加バンドを確認してください。',EVENT_NOT_FOUND:'イベントが見つかりません。',STALE_EVENT:'イベントが更新または削除されています。再読み込みして確認してください。',EVENT_DISABLED:'イベント登録は停止中です。',EVENT_CONFIGURATION:'イベントシートの接続設定を確認してください。',EVENT_SCHEMA_MISMATCH:'イベント公開シートの列が一致していません。', INVALID_READING:'ひらがなで入力してください。', PORTAL_DAILY_LIMIT:'本日の保存回数の上限です。', PORTAL_DISABLED:'本人登録は停止中です。', PORTAL_FORBIDDEN:'このバンドの編集権限がありません。', PORTAL_INVALID_REQUEST:'入力を確認してください。', PORTAL_BAND_LIMIT:'管理できるバンド数の上限です。', PORTAL_CONSENT_REQUIRED:'登録時の同意事項をご確認ください。画面を再読み込みして同意後に進んでください。', PORTAL_SESSION_EXPIRED:'ログインし直してください。', UPLOAD_DAILY_LIMIT:'本日の画像送信上限です。', UPLOAD_PENDING:'前回の画像保存を確認中です。運営へ連絡してください。', UPLOAD_CONFIGURATION:'画像保存先が設定されていません。', INVALID_IMAGE:'画像の容量・寸法を確認してください。', INVALID_PNG:'PNG画像を確認してください。', INVALID_YOUTUBE_URL: 'YouTube動画URLにhttpsの動画URLを入力してください。チャンネルURL・iframeコードは使用できません。', INVALID_IMPORT: 'JSONの項目名・文字列型・1〜20件の配列を確認し、修正して再実行してください。', STALE_OWNERSHIP:'所有者情報が更新されています。再読み込みして確認してください。', STALE_EDIT: '最新状態が変わったため保存していません。band-editから開き直してください。', INVALID_EDIT_TICKET: '編集画面の期限が切れたか無効です。band-editから開き直してください。', EDIT_UNAVAILABLE: 'この登録は編集できません。登録IDと削除状態を確認してください。', MISSING_BAND_NAME: '活動名は空欄にできません。', INVALID_EDIT: '編集内容の文字数・項目を確認してください。', ANSWER_TOO_LONG: '登録全体の文字数上限を超えるため保存していません。', NOT_FOUND: '登録IDが見つかりません。管理人がband-infoで確認してください。', FORM_RESPONSE_READ_FAILED: '元フォームの回答を読み取れません。管理人がフォームの回答とGAS実行アカウントの権限を確認してください。', STALE_VOTE: '以前の投票リクエストです。最新の通知で現在の投票先を確認し、変更したい場合だけ再操作してください。', INVALID_DELETE_CONFIRMATION: '削除・復元・再審査の確認が期限切れ、または無効です。対応するコマンドから確認画面を開き直してください。', STALE_DELETE: '登録が更新されています。band-infoで現在の状態を確認し、削除する場合はband-deleteを再実行してください。', STALE_RESTORE: '登録が更新されています。band-infoで削除状態を確認し、復元する場合はband-restoreを再実行してください。', ROLE_REQUIRED: '運営ロールが必要です。管理人またはモデレーターロールを確認してください。', ADMIN_REQUIRED: '管理人専用の操作です。管理人に実行を依頼してください。', WRONG_DESTINATION: '操作チャンネルが設定と一致しません。通知チャンネルと管理人用チャンネルの設定を確認してください。', INTEGRATION_DISABLED: 'GAS連携が停止しています。管理人がENABLEDを確認してください。', INVALID_SIGNATURE: '署名を検証できません。管理人がGASとWorkerのGAS_HMAC_SECRETを一致させてください。', INVALID_ENVELOPE: 'リクエストの形式または有効期限が無効です。GASとWorkerの配置を確認して再操作してください。', REPLAY: '処理済みのリクエストです。現在の状態を確認してDiscordから再操作してください。' };
     var editCode = error && Object.prototype.hasOwnProperty.call(editErrors, error.message) ? error.message : '';
     result = { ok: false, retryable: busy, code: busy ? 'BUSY_RETRY' : editCode || 'OPERATION_REJECTED', message: busy ? '別の操作を処理中です。完了後に通知の状態を確認してください。' : editCode ? editErrors[editCode] : '操作を確定できません。最新版・設定・審査状態を確認してください。' };
     var kind = error && ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError'].includes(error.name) ? error.name : 'Error';
@@ -688,6 +702,7 @@ function portalOperation_(input, cfg, store, service, upload) {
     if(input.kind==='portal_list')return {ok:true,records:[],consentRequired:true,termsVersion:termsVersion};
     throw new Error('PORTAL_CONSENT_REQUIRED');
   }
+  if(['portal_review_read','portal_review_action'].includes(input.kind))return moderationPortal_(input,cfg,store,service);
   if(input.kind==='portal_list')return managementBandList_(input,cfg,store,book);
   if(['portal_event_list','portal_event_save','portal_event_delete'].includes(input.kind))return managementEvents_(input,cfg,book,store);
   if(input.kind==='portal_assign_owner'){
@@ -815,6 +830,47 @@ function publicRegistrationSuggestionBands_(records){
   return band;
  });
 }
+function moderationPortal_(input,cfg,store,service){
+ var role=input.reviewRole;
+ if(!['admin','moderator'].includes(role))throw new Error('ROLE_REQUIRED');
+ var records=store.all();
+ if(input.kind==='portal_review_read' && !input.registrationId){
+  return {ok:true,records:records.map(function(record){
+   return {id:record.id,name:record.snapshot['活動名'],status:record.status,revision:record.revision};
+  })};
+ }
+ var record=records.find(function(item){return item.id===input.registrationId;});
+ if(!record)throw new Error('NOT_FOUND');
+ if(input.kind==='portal_review_action'){
+  if(!Number.isSafeInteger(input.revision)||!['approve','reject','reopen'].includes(input.action))throw new Error('PORTAL_INVALID_REQUEST');
+  var now=new Date().toISOString();
+  var request=Object.assign({},input,{actorRole:role,guildId:cfg.DISCORD_GUILD_ID,channelId:cfg.DISCORD_CHANNEL_ID,messageId:record.messageId||cfg.DISCORD_CHANNEL_ID});
+  if(input.action==='reopen'){
+   if(role!=='admin')throw new Error('ADMIN_REQUIRED');
+   record=service.reopen(request,now);
+  }else{
+   service.ingest(record.responseId,currentContent_(record,cfg),now);
+   record=service.decide(request,now,true);
+  }
+  service.publish();
+  service.notify();
+  return {ok:true,status:record.status,revision:record.revision,summary:BandReview.reviewSummary(record)};
+ }
+ var page=input.page;
+ if(!Number.isSafeInteger(page)||page<1)throw new Error('PORTAL_INVALID_REQUEST');
+ var history=store.reviewHistory(record.id);
+ var requestedIndex = Number.isSafeInteger(input.revision) && input.revision !== record.revision ?
+  history.findIndex(function(entry){return entry.revision===input.revision;}) : -1;
+ if (requestedIndex >= 0) page = Math.floor(requestedIndex/12)+1;
+ var start=(page-1)*12;
+ return {ok:true,history:history.slice(start,start+12).map(function(entry,index) {
+  var previous=history.slice(start+index+1).find(function(item){return item.revision<entry.revision;});
+  return Object.assign({},entry,{previous:previous ? previous.band : null});
+ }),pages:Math.max(1,Math.ceil(history.length/12)),
+  page:page,record:{id:record.id,revision:record.revision,status:record.status,band:record.snapshot,
+  published:record.approvedSnapshot,summary:BandReview.reviewSummary(record)},canReopen:role==='admin'};
+}
+
 function managementBandList_(input,cfg,store,book){
  var records=store.all(),managed=input.portalAdmin===true;
  var result={ok:true,eventsEnabled:cfg.EVENTS_ENABLED==='true',suggestionBands:publicRegistrationSuggestionBands_(records)};

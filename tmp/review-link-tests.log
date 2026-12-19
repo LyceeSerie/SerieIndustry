@@ -1,0 +1,878 @@
+
+> my-portfolio@0.0.0 test
+> node --test scripts/*.test.mjs ../automation/discord/tests/*.test.mjs
+
+✔ Actions drains and acknowledges GAS outbox without a local file or public payload logs (29.1872ms)
+✔ lost acknowledgement across runners recovers message by durable notification marker instead of reposting (10.6044ms)
+✔ existing notices are patched with disabled mentions, never replaced by a new message (7.6186ms)
+✔ notification test posts then reads back one labeled message and never touches GAS registrations (3.6539ms)
+✔ delivery validates queue destination and stops on Discord errors without acknowledging (5.7702ms)
+✔ only the latest pending notice survives revisions and finalized reviews (9.3585ms)
+✔ the current rejected notice retains the reopen button (6.7173ms)
+✔ canonical public allowlist keeps reading, multi-selects and upload IDs but drops private columns (1.5647ms)
+✔ new responses are durable pending records, never public; duplicate events send once (1.8837ms)
+✔ review notice includes all image links and separate Drive/external previews without publishing files (0.756ms)
+✔ missing, unsafe and oversized image URLs do not break Discord payload limits (0.6705ms)
+✔ already delivered notices refresh image format in place once without a new review (0.2862ms)
+✔ review links normalize handles and named URLs into review buttons with domain diagnostics (1.0719ms)
+✔ lookalike domains, wrong VRChat page, malformed links and email are distinguished without network calls (0.4908ms)
+✔ eight review link buttons fit action rows and embed budget alongside three images (1.3434ms)
+✔ approval publishes a stable UUID snapshot before dispatch; duplicate interaction is idempotent (1.1531ms)
+✔ rejecting a new submission does not publish or dispatch (0.3634ms)
+✔ answer edits create a new review, keep last approved snapshot, invalidate old buttons (0.9065ms)
+✔ a conflicting second moderator cannot override a completed decision (0.2592ms)
+✔ notification and publish failures retain retry state and do not duplicate approved rows (0.3476ms)
+✔ update notices compare against published data and retain additions, deletions and image changes after approval (0.8881ms)
+✔ unpublished changes use the previous submission and legacy records explain unavailable comparisons (0.6379ms)
+✔ many long changes stay within Discord embed limits without omitting changed field names (1.3379ms)
+✔ notices show only other peoples operations and do not retain a stale admin editor on a self edit (1.5688ms)
+✔ review notices identify multiple reviewers and replace an actors previous vote (0.2783ms)
+✔ legacy form and admin registrations can be assigned without changing publication or content revision (0.8883ms)
+✔ public export drops all private record and unknown snapshot metadata (0.1914ms)
+✔ ownership controls the public badge immediately without publishing pending content (0.459ms)
+✔ ownership transfer ends legacy form sync without changing the review revision; portal and emergency edits still work (1.0204ms)
+✔ management new-band saves reject existing names, but edits, retries and user registrations remain allowed (1.4901ms)
+✔ management duplicate check also protects the published name while a rename is pending (0.8354ms)
+✔ admin approval counts as two points, combines with another voter and never duplicates (0.3526ms)
+✔ admin replacing their vote has two points total for either decision (0.197ms)
+✔ ordered links survive review, old clients and removal; mixed-case TikTok is one template (1.8933ms)
+✔ review exposes all twenty links and the separate video within Discord component limits (0.5992ms)
+✔ migration persists legacy coordinates without reopening approval or creating a new revision (0.4145ms)
+✔ standalone offline editor embeds the canonical shared module without drift (5.3312ms)
+✔ shared editor preserves member, genre and named platform values during admin import/export (1.4495ms)
+✔ maintenance logs Discord HTTP failure and pending counts without response content or credentials (9.5301ms)
+✔ Discord failure logs only numeric API code, never the returned message (3.3711ms)
+✔ Discord notification identifies the Bot using the documented User-Agent format (3.2701ms)
+✔ read-only diagnostics isolate a bad form and still check both sheets without exposing secrets (2.4598ms)
+✔ initialization identifies the exact failing step and validates pasted Google IDs (3.0726ms)
+✔ GAS initialization is guarded, uses separate sheets and trigger install is idempotent (3.5324ms)
+✔ GAS rejects bad HMAC before touching sheets, and rejects reused nonces (9.8854ms)
+✔ GAS form → Discord → signed approval → public snapshot → dispatch works with fake external services (7.852ms)
+✔ GAS reads the live form before approval, preventing edited snapshots from bypassing review (3.9847ms)
+✔ periodic GAS retry recovers failed dispatch without publishing pending edits (4.7747ms)
+✔ sheet save locates UUID across blank rows; wrong destination and busy locks cannot decide (7.3114ms)
+✔ forged administrative and private-sheet requests never access spreadsheets (13.2832ms)
+✔ spreadsheet formula-looking values remain literal text (2.6186ms)
+✔ legacy production branch settings dispatch site updates to main (5.2498ms)
+✔ GAS wakes notification Actions for queued work, throttles duplicates and retries failures (3.1864ms)
+✔ signed Discord action crosses the real Worker and GAS code and yields approved-only site JSON (40.7505ms)
+✔ signed edit command, field selection, immediate modal and submit cross the real Worker/GAS implementations (11.8268ms)
+✔ editor fields match the actual GAS allowlist and exported batches round-trip without losing values (5.5488ms)
+✔ editor rejects unsupported keys, invalid types, videos, image URLs and batch limits (2.7053ms)
+✔ choice settings preserve official compound names and allow controlled custom settings (0.8741ms)
+✔ HTML scripts parse according to JavaScript or JSON type (0.6208ms)
+✔ member controls serialize multiple people and reopen existing member strings (0.3303ms)
+✔ repeatable tag entries export comma-separated values and reopen as individual entries (0.2575ms)
+✔ PDF choices remain supported and required fields reflect optional registration images (0.5423ms)
+✔ all three image fields are optional while supplied image URLs remain validated (0.1753ms)
+✔ admin portal accepts name-only data while normal validation and invalid-value checks remain (0.228ms)
+✔ registration choices match app settings for separate statuses and virtual performer attributes (1.2907ms)
+✔ platform Other is a fixed choice with no free-input control (0.9463ms)
+✔ local queue survives PC downtime, delivers, durably acknowledges and never calls Discord from GAS (29.832ms)
+✔ leases exclude a second claim and expired lease returns identical job and nonce (6.2347ms)
+✔ local notifier refreshes old message format with image previews using PATCH without resubmission (7.1571ms)
+✔ separate local key cannot approve, worker key cannot claim, bad signature never writes (5.7703ms)
+✔ edit during delivery retires obsolete posted message before sending new revision (5.8004ms)
+✔ saved receipt retries ACK after restart without another Discord request (5.5218ms)
+✔ local-delivered message still supports signed approval, site dispatch and notification removal (7.3035ms)
+✔ local ACK validates job and message, and an approval while updating keeps display queued (4.1724ms)
+✔ Discord rate limit is sanitized and malicious jobs cannot redirect token or channel (4.4235ms)
+✔ durable receipt file can be read by a fresh state instance (8.249ms)
+✔ management commands share the registry and reject malformed or unconfirmed operations (1.1485ms)
+✔ normal command save, export and web management use the same pending records, owners and revision checks (48.5685ms)
+✔ event commands share web validation, show ended on request, export, update and delete by revision (22.7107ms)
+✔ owner command supports admin ownership and user search returns names without credentials (12.3603ms)
+✔ PNG command shares Drive validation and storage and retries without duplicate files (14.7769ms)
+✔ normal partial changes retain omitted fields, explicit empty clears, internal keys cannot be imported (8.4093ms)
+{"event":"discord_authorization_denied","reason":"COMMAND_ADMIN_REQUIRED","interactionId":"700000000000000006","command":"band-save","actorRole":"moderator","channelId":"999999999999999999","expectedCommandChannelId":"999999999999999999","memberRoleCount":1,"adminRoleMatched":false,"moderatorRoleMatched":true}
+{"event":"discord_authorization_denied","reason":"COMMAND_CHANNEL_REQUIRED","interactionId":"700000000000000007","command":"event-list","actorRole":"admin","channelId":"333333333333333333","expectedCommandChannelId":"999999999999999999","memberRoleCount":1,"adminRoleMatched":true,"moderatorRoleMatched":false}
+✔ merge migration preserves both independent Discovery and video sheet layouts by column name (13.1273ms)
+✔ form video is reviewed, published, editable and removable through Discord (19.3472ms)
+✔ an empty new video field does not reset legacy approval (5.3663ms)
+✔ only the third distinct moderator approval can queue public data and dispatch Actions (7.0334ms)
+✔ duplicate votes do not count twice; votes can change before quorum and old retries cannot revert them (6.0817ms)
+✔ common threshold is inherited; approve and reject overrides can be set independently (9.3369ms)
+✔ admin plus a distinct moderator resolves approval; an answer edit resets votes and does not erase last approved content (9.0851ms)
+✔ admin deletion requires bound, current, unexpired confirmation; removes listing and never restores via form edits (9.2946ms)
+✔ form edits invalidate a deletion preview and local-notifier key cannot delete (4.0926ms)
+✔ guild command registration verifies bot identity, upserts only named commands and preserves unrelated commands (19.6048ms)
+✔ name search returns every duplicate with its own ID across pages, then the selected ID can be deleted (15.0193ms)
+✔ name search normalizes full width and case, preserves role checks, handles no results and rejects ambiguous input (8.9587ms)
+✔ fresh double clicks on approved/rejected decisions and on unchanged votes report success without extra dispatch (10.2652ms)
+✔ repeated deletion confirmation with a new interaction ID is a no-op, and old deletion cannot remove a restored record (25.8398ms)
+✔ restore republishes only the old approved snapshot while edited data returns to pending (13.7622ms)
+✔ legacy deleted registrations recover approved data from Audit; unapproved registrations stay pending (15.8957ms)
+✔ restore confirmations are role-, actor-, operation- and revision-bound (6.5405ms)
+✔ GAS lock contention has a retryable response and never fabricates a completed vote (3.9472ms)
+✔ emergency editor offers public columns, preserves form answers and persists through maintenance (6.7005ms)
+✔ emergency edit updates only one approved field and keeps other pending changes out of public data (12.4661ms)
+✔ a form change to another field retains the override; a corrected field releases it even when effective content is unchanged (6.4773ms)
+✔ emergency editor rejects stale field selections and tickets, and repeated modal submissions are no-ops (10.452ms)
+✔ edit tickets are admin-, actor-, field- and expiry-bound; metadata and deleted records cannot be edited (9.1456ms)
+✔ blank values clear optional fields, but empty names and overlong modal values do not mutate data (11.537ms)
+✔ unapproved delete/restore rejects old buttons with revision details, then current local notification can be approved (21.5346ms)
+✔ approval after visible local delivery but before ACK reports pending, then succeeds after ACK (8.3715ms)
+✔ unreadable original response has an actionable code without logging external secrets (3.3799ms)
+✔ member column migrates old public headers and records without resetting existing approval (4.6308ms)
+✔ new members require review, are published after approval, and are available in the second editor menu (9.9054ms)
+✔ member header migration refuses unrelated or conflicting headers without changing sheet data (3.803ms)
+✔ admin JSON batch stays pending, retries safely, publishes source and supports existing edit/delete/restore (16.0311ms)
+✔ batch validates all entries before writes and enforces admin/channel/input limits (9.6417ms)
+✔ public metadata retains approved update time while a new form revision is pending (6.554ms)
+✔ rejected notice offers admin-only reopen, resets votes and produces a fresh review without publishing (15.5953ms)
+✔ reopen maintains last approved snapshot and rejects stale, expired and wrong-channel requests (12.517ms)
+✔ band-reopen slash preview resolves latest rejected revision in command channel and confirmation binds channel (6.0814ms)
+✔ command registration respects Discord rate limits and retries only the limited command (1.1912ms)
+✔ latest form review stays valid after ownership transfer despite old form changes or revoked form access (9.7775ms)
+✔ a genuinely obsolete review stays rejected and pending notification recovery is requested (6.2494ms)
+✔ production default needs admin two points plus another voter and refreshes old pending notices (5.6745ms)
+✔ vote replies and notices report identical weighted counts for admins and moderators (8.1106ms)
+✔ cloud notifier claims and acknowledges only successful Discord posts using the same nonce as local notifier (23.4801ms)
+✔ Discord rejection leaves the durable job unacknowledged; feature flag does not make calls (1.7702ms)
+{"event":"worker_notification_failed","code":"DISCORD_HTTP_403_CODE_40333"}
+✔ only reads reuse a bounded role result; writes recheck and a revoked grant replaces the cached role (7.0904ms)
+✔ parallel reads share one check while concurrent writes never use a cached/in-flight grant (1.0286ms)
+✔ tokens, sessions, users, guilds and role configuration never share cached grants; cache size is bounded (1.5839ms)
+✔ a failed fresh check discards old privileges; 429 respects Retry-After without calling Discord again (1.7535ms)
+✔ registration entry explains login without contacting Discord or GAS; authenticated users skip it (30.1885ms)
+✔ image stream is sent once and Google result redirects are fetched as GET without a body (5.4035ms)
+✔ portal retains safe GAS failure codes and gives failures a non-sensitive diagnostic ID (2.7573ms)
+✔ GAS save diagnostics expose only a fixed stage, error type and source location (13.7377ms)
+✔ Discord role check grants only configured admins and fails closed on API errors (1.9986ms)
+✔ save ignores client role and refreshes real admin role for each write (4.1481ms)
+✔ admins can choose personal mode without granting that choice any extra privileges (10.0489ms)
+✔ ownership transfer requires a real admin in management mode (5.2963ms)
+✔ delete refreshes Discord role and refuses forged admin flags before GAS (3.8174ms)
+✔ encrypted sessions reject tampering, wrong purpose and expiration; anonymous/CSRF requests make no calls (3.8796ms)
+✔ OAuth uses state and PKCE, derives identity from Discord and never returns its access token (4.0853ms)
+✔ portal save ignores forged identity, signs trusted identity and upload streams are bounded (5.2165ms)
+✔ initial consent is required for save/upload, recorded once per account and version, and never published (16.905ms)
+✔ reading and English language warnings do not prevent server saves or alter input (8.8569ms)
+✔ management portal lists and edits all active bands, keeps source and ownership, and creates admin registrations (14.1028ms)
+✔ portal admin delete is revision-safe, idempotent and keeps a restore backup (9.6147ms)
+✔ self registration is private, revision-safe, retry-safe and uses existing approval flow without Forms (12.0244ms)
+✔ admin-owned records require explicit assignment; ownership reassignment blocks old retry keys (8.2183ms)
+✔ ownership metadata is admin-only and transfer replaces access with audit, conflict and retry protection (12.3371ms)
+✔ PNG upload validates identity, hash, CRC, dimensions and quotas, saves to existing folders and retries once (11.0304ms)
+✔ upload failures identify blob versus Drive writes and redact details shown only to admins (6.9092ms)
+✔ portal initialization explicitly requires Drive write consent before reading folders (3.7619ms)
+✔ registered user names persist independently of sessions and are admin-only (10.7015ms)
+✔ expired or cross-user sessions cannot read private records even with signed requests (6.9975ms)
+✔ personal mode does not need Discord membership and UI hints never authorize management (6.8853ms)
+✔ successful admin list seals only a UI switch hint without extending login expiry (2.741ms)
+✔ admin target revokes personal ownership and updates registration badge in portal responses (8.7606ms)
+✔ live events are owner-scoped, revision safe and publish no private actor metadata (12.7619ms)
+✔ unlinked events require admin and invalid links or participant IDs never publish (7.7117ms)
+✔ event public write failure can retry without duplicate creation or another content revision (8.261ms)
+✔ event write routes use trusted identity, CSRF and fresh admin roles (6.7479ms)
+✔ transferring a band immediately revokes its creators event editing rights (8.883ms)
+✔ events require consent, keep public and private sheets separate and preserve revision in CSV (5.0476ms)
+✔ deleting an ended event removes only that event from public rows and survives reload and retry (7.427ms)
+✔ login list keeps one request pending while GAS busy is retried twice with fresh nonces (1.726ms)
+✔ busy list stops after three attempts and never retries writes, permissions or other failures (5.3737ms)
+{"event":"portal_request_failed","code":"OPERATION_REJECTED","requestId":"6b2d0437-35e2-48c1-9454-f018f9c2f396","operation":"/api/upload"}
+{"event":"portal_request_failed","code":"PORTAL_TRANSPORT_FAILED","requestId":"e49ff353-c8f4-4eb4-a3e8-970a8a1b4b1a","operation":"/api/upload"}
+{"event":"portal_request_failed","code":"OPERATION_REJECTED","requestId":"14c97e2a-446a-4695-90f1-59cf3f6ff1d5","operation":"/api/save"}
+{"event":"portal_request_failed","code":"PORTAL_FORBIDDEN","requestId":"8454a892-ce8a-4c2c-8e1d-5627f5d42c7d","operation":"portal"}
+{"event":"portal_request_failed","code":"PORTAL_FORBIDDEN","requestId":"67d13bbc-c28e-4a77-812f-ac9231eb2493","operation":"portal"}
+{"event":"portal_request_failed","code":"PORTAL_FORBIDDEN","requestId":"a5239fcd-3beb-4338-b36a-0acf1d08a596","operation":"portal"}
+{"event":"portal_request_failed","code":"PORTAL_FORBIDDEN","requestId":"c95eccff-a2d3-4046-abcc-9c6e5641f2c4","operation":"/api/delete"}
+{"event":"portal_request_failed","code":"LOGIN_REQUIRED","requestId":"afa339bf-4aaa-4893-88a7-94ca58a2d917","operation":"/api/me"}
+{"event":"portal_request_failed","code":"CSRF_REJECTED","requestId":"57c5f0d9-b9d6-409a-9e94-bbb1043d692d","operation":"/api/save"}
+{"event":"portal_request_failed","code":"CSRF_REJECTED","requestId":"47b4c033-21d5-4f46-9d42-1a39d0d851ab","operation":"/api/save"}
+{"event":"portal_request_failed","code":"OAUTH_STATE_MISMATCH","requestId":"90e91461-cc94-450d-a9b9-662727a4c810","operation":"/auth/callback"}
+{"event":"portal_request_failed","code":"INVALID_IMAGE","requestId":"b57c92dc-3a84-4d76-b2c0-7cb67855cca0","operation":"/api/upload-ticket"}
+{"event":"discord_rate_limited","operation":"DISCORD_IDENTITY","scope":"unknown","retryAfter":13,"discordCode":null}
+{"event":"portal_request_failed","code":"DISCORD_IDENTITY_HTTP_429","requestId":"4e22fea8-c801-4c34-91c3-251e0729213d","operation":"/api/me"}
+{"event":"portal_request_failed","code":"DISCORD_IDENTITY_HTTP_429","requestId":"e922c06b-ada8-4d34-a404-cf2fc23dd3d9","operation":"/api/delete"}
+{"event":"portal_request_failed","code":"DISCORD_IDENTITY_HTTP_429","requestId":"7fdc5581-5bb7-496d-a953-0e671e5da4bf","operation":"portal"}
+{"event":"portal_request_failed","code":"CSRF_REJECTED","requestId":"8d56a202-c6d5-4bf0-a5a3-f60e48939296","operation":"portal"}
+{"event":"portal_login_busy","round":1}
+✔ busy login resumes after a refresh without reusing the Discord code or creating another session (3007.6686ms)
+{"event":"portal_login_busy","round":3}
+✔ login wait is bounded and an invalid or expired continuation cannot authenticate (3005.9831ms)
+✔ GAS login upserts the same session once and does not wake notification Actions for login or reads (4.2498ms)
+✔ logout clears all auth cookies after cookie expiry without calling GAS (1.2655ms)
+{"event":"portal_logout_revoke_failed"}
+{"event":"portal_logout_revoke_failed"}
+{"event":"portal_logout_revoke_failed"}
+{"event":"portal_logout_revoke_failed"}
+{"event":"portal_request_failed","code":"CSRF_REJECTED","requestId":"34647b1c-ca2f-43e6-920e-c14b0ce50b4e","operation":"portal"}
+{"event":"portal_request_failed","code":"CSRF_REJECTED","requestId":"9137825e-26af-421c-ac83-bac8b8cc3be2","operation":"portal"}
+{"event":"portal_request_failed","code":"CSRF_REJECTED","requestId":"2bf0f9c3-e1bc-42f5-9157-f4bfb604166e","operation":"portal"}
+✔ logout attempts server revocation but GAS expiry, lock contention and connection failure cannot trap users (3.1583ms)
+{"event":"portal_request_failed","code":"PORTAL_FORBIDDEN","requestId":"28f83d72-ee38-425d-9073-0b747563ab4f","operation":"/api/delete"}
+✔ cached management reads never authorize writes after the real admin role is removed (3.6232ms)
+✔ registration suggestions expose only approved public tag fields, never other pending data or ownership metadata (3.6133ms)
+✔ web moderation shares quorum and history, rejects ordinary users and restricts reopening (6.9031ms)
+{"event":"portal_request_failed","code":"PORTAL_FORBIDDEN","requestId":"80daf735-c25d-481e-a453-563b358fdd10","operation":"portal"}
+{"event":"portal_request_failed","code":"CSRF_REJECTED","requestId":"c4279fae-6407-4aa8-b69a-cd8cbff7d5a7","operation":"portal"}
+✔ worker derives moderation access from verified roles and keeps reads private (1.8908ms)
+✔ maps actual sheet headers to import allowlist without publishing observational notes or inferring missing information (2.9081ms)
+✔ filters strictly by source type, name and explicit dissolved marker, leaving ambiguous personal type unassigned (0.2867ms)
+✔ CSV handles BOM, CRLF, quoted comma/newline/escaped quotes and rejects malformed headers and quote structure (0.7289ms)
+✔ classifies non-X socials and YouTube videos without confusing playlists with video IDs (0.4028ms)
+✔ output batches obey both count and byte limits, preserve duplicates for review, and reject unsupported data (4.3006ms)
+✔ source URL is restricted to HTTPS Google Sheets and honors the requested tab (0.9752ms)
+✔ Google browser JSONP uses fixed Google host and maps table response without CSV fetch (0.7838ms)
+✔ activity type override uses supported choices, changes exports and preserves source filters (0.6404ms)
+✔ exports more than five custom links intact and rejects a twenty-first link (2.524ms)
+✔ roleless user selects only owned bands and creates an event through the existing public sheet service (50.2133ms)
+✔ wrong channels, other actors, expired UI and invalid dates are rejected before GAS (14.1885ms)
+✔ GAS independently rejects foreign bands, changed ownership, expired submissions and notification-only secrets (8.7012ms)
+✔ more than 25 owned bands show page controls without adding slash-command arguments (16.1084ms)
+{"event":"discord_authorization_denied","reason":"OPERATOR_ROLE_REQUIRED","interactionId":"900000000000000007","command":"band-edit","actorRole":"none","expectedCommandChannelId":"333333333333333333","memberRoleCount":0,"adminRoleMatched":false,"moderatorRoleMatched":false}
+{"event":"discord_endpoint_rejected","reason":"wrong_application_id","status":401}
+{"event":"discord_endpoint_rejected","reason":"missing_or_invalid_timestamp","status":401}
+{"event":"discord_endpoint_rejected","reason":"expired_timestamp","status":401}
+{"event":"discord_endpoint_rejected","reason":"signature_mismatch_check_public_key","status":401}
+{"event":"discord_authorization_denied","reason":"OPERATOR_ROLE_REQUIRED","interactionId":"555555555555555555","command":null,"actorRole":"none","channelId":"333333333333333333","expectedCommandChannelId":"999999999999999999","memberRoleCount":0,"adminRoleMatched":false,"moderatorRoleMatched":false}
+{"event":"discord_endpoint_rejected","reason":"wrong_application_id","status":401}
+{"event":"gas_request_failed","operation":"review","attempt":1,"code":"GAS_NETWORK_ERROR","elapsedMs":1}
+{"event":"gas_request_failed","operation":"review","attempt":2,"code":"GAS_NETWORK_ERROR","elapsedMs":0}
+{"event":"discord_authorization_denied","reason":"COMMAND_ADMIN_REQUIRED","interactionId":"555555555555555555","command":"band-delete","actorRole":"moderator","channelId":"999999999999999999","expectedCommandChannelId":"999999999999999999","memberRoleCount":1,"adminRoleMatched":false,"moderatorRoleMatched":true}
+{"event":"discord_authorization_denied","reason":"COMMAND_CHANNEL_REQUIRED","interactionId":"555555555555555555","command":"band-delete","actorRole":"admin","channelId":"333333333333333333","expectedCommandChannelId":"999999999999999999","memberRoleCount":1,"adminRoleMatched":true,"moderatorRoleMatched":false}
+{"event":"discord_authorization_denied","reason":"COMMAND_ADMIN_REQUIRED","interactionId":"555555555555555555","command":"band-restore","actorRole":"moderator","channelId":"999999999999999999","expectedCommandChannelId":"999999999999999999","memberRoleCount":1,"adminRoleMatched":false,"moderatorRoleMatched":true}
+{"event":"discord_authorization_denied","reason":"COMMAND_ADMIN_REQUIRED","interactionId":"555555555555555555","command":"band-add","actorRole":"moderator","channelId":"999999999999999999","expectedCommandChannelId":"999999999999999999","memberRoleCount":1,"adminRoleMatched":false,"moderatorRoleMatched":true}
+{"event":"discord_authorization_denied","reason":"COMMAND_ADMIN_REQUIRED","interactionId":"555555555555555555","command":"band-reopen","actorRole":"moderator","channelId":"999999999999999999","expectedCommandChannelId":"999999999999999999","memberRoleCount":1,"adminRoleMatched":false,"moderatorRoleMatched":true}
+{"event":"discord_endpoint_ping_ok"}
+{"event":"discord_endpoint_ping_ok"}
+✔ valid Discord PING succeeds; unsigned, expired and malformed signatures do nothing (28.7649ms)
+✔ wrong guild, channel, role, app, message author and invalid buttons cannot invoke GAS (8.7191ms)
+✔ a valid button defers immediately; authenticated GAS review and flush are background work (3.399ms)
+✔ GAS transport errors are retried but never echo tokens or raw error data (1.582ms)
+✔ HMAC signs UTF-8 payloads without cross-runtime normalization (0.6204ms)
+✔ moderators are signed as moderators; admin role takes priority and an uncompleted vote never flushes (2.5222ms)
+✔ slash commands and delete confirmation reject moderators, wrong channels and other bots without GAS calls (7.8334ms)
+✔ admin deletion preview returns only an ephemeral confirmation and does not flush (1.757ms)
+✔ confirmed admin delete flushes in notification channel rather than command channel (1.4693ms)
+✔ admin name search passes the name and page to GAS without changing deletion to name-based targeting (5.2428ms)
+✔ restore command and confirmation keep admin/channel restrictions and use the restore operation (5.6877ms)
+✔ GAS busy responses retry with a fresh nonce and show processing rather than a false failure (3.9237ms)
+✔ field selection returns a current-value preview asynchronously without a public update (1.8288ms)
+✔ edit modal opens immediately with the exact current value, then submits as an admin operation (3.6696ms)
+✔ edit modals and selections reject other roles, actors, fields, expired tickets and unsupported inputs without I/O (6.0119ms)
+✔ review errors show safe code, revision comparison, notification link and recovery steps without raw errors (1.7359ms)
+✔ the additional editor menu accepts appended member field without changing old field indexes (1.8302ms)
+✔ band-add only fetches Discord CDN attachments, bounds streamed bytes and defers admin import (4.9621ms)
+✔ slash command temporary attachments are accepted and download errors remain distinguishable (2.2291ms)
+✔ reopen review button is admin-only in notice channel and confirmation is deferred safely (8.0401ms)
+✔ band-reopen slash command targets an ID and preserves admin command-channel restrictions (1.9684ms)
+✔ slow reopen preview retries safely and distinguishes timeouts from invalid GAS responses (2.2168ms)
+✔ command authorization distinguishes wrong channel from missing administrator role without external IO (2.2024ms)
+✔ moderated source is explicit, validated and never silently falls back (1.5634ms)
+✔ only approved snapshots enter JSON; fixed IDs survive row reordering (5.8012ms)
+✔ missing approval schema, invalid revision and duplicate UUID stop the import (1.0442ms)
+✔ default and explicitly disabled approval flags cannot re-enable raw Form imports (0.4724ms)
+✔ carousel loops automatically then uses bounded manual scrolling and suppresses drag clicks (164.5231ms)
+✔ logo placement follows the five form options and defaults to separate (0.7021ms)
+✔ activity status distinguishes inactive and missing answers (0.8192ms)
+✔ multiple main genres become separate tags without splitting compound genre names (3.0065ms)
+✔ subgenres accept the delimiters described by the form (0.2337ms)
+✔ named links preserve URL colons and handle bare URLs and contact mail (0.6308ms)
+✔ CSV handles multiline headers, ignores private columns and normalizes social handles (1.9009ms)
+✔ invalid source pages fail instead of silently erasing the directory (0.5849ms)
+✔ recruitment and attributes preserve checkbox labels and support old sheets (0.4983ms)
+✔ attributes with the form description share free-text tag delimiters (0.2935ms)
+✔ both Other fields strip prefixes before shared splitting and deduplication (0.6417ms)
+✔ shared tag parser removes Other prefixes for all free-text tag fields (0.2443ms)
+✔ platforms preserve slashes inside option names (0.3358ms)
+✔ registration source is retained for admin badge and defaults to form for old CSV (0.3653ms)
+✔ per-band dates come from public metadata, never the build date (1.6506ms)
+✔ display crop is optional and does not change the original image URL (0.5961ms)
+✔ discovery samples at most ten unique bands without changing the original (1.975ms)
+✔ loop positions wrap in either direction without changing the visible item offset (0.3555ms)
+✔ fixed Discovery mode samples at most three bands while carousel mode samples ten (0.5698ms)
+✔ editor defaults and three-hour duration share JST arithmetic across day and year boundaries (3.9783ms)
+✔ JST inputs roundtrip and invalid dates are rejected (0.4568ms)
+✔ event fields, times and owner participation are validated; unlinked organizer events allowed (0.6095ms)
+✔ daily overlap uses JST and end-exclusive bounds; band links include all registered participants (8.1623ms)
+✔ public sheet CSV rejects duplicate IDs and missing schema; unknown private fields dropped (3.4969ms)
+✔ preview storage is owner-scoped and is never used on a public host; sheet fetch happens at runtime (24.3584ms)
+✔ ended events disappear at the exact end boundary and ongoing events remain (0.1712ms)
+✔ week starts on Sunday across year boundaries; month includes all surrounding weekdays (0.736ms)
+✔ daily grid clips midnight spans and allocates lanes only for actual time overlaps (0.3417ms)
+✔ event detail links escape IDs and keep only calendar navigation filters (0.2695ms)
+✔ calendar may include ended events explicitly while preserving location filters (0.2342ms)
+✔ expanded fixtures cover late-night visibility, all places, overlaps, ended and future dates without overwriting edits (1.3894ms)
+✔ existing local events receive fixtures once per JST day while preserving saved records (3.1419ms)
+✔ venue name and link are separate from event format and unsafe links are refused (0.2582ms)
+✔ venue fields survive new CSV export and legacy CSV without venue columns still loads (0.3148ms)
+✔ date selectors clamp month length and expose leap days without free-form dates (0.2094ms)
+✔ week selector anchors inside the chosen month even when its Sunday belongs to the previous month (1.3441ms)
+✔ subtitle is optional, bounded and survives editing and CSV without requiring old columns (0.3329ms)
+✔ new specification fixtures cover subtitle and venue variations without showing unsafe HTML as markup (0.5501ms)
+✔ fixture upgrade fills new empty fields but preserves manual content and non-fixture records (0.8227ms)
+✔ a dense day allocates a separate lane for each simultaneous event without adding lanes for later events (0.8442ms)
+✔ minimum visual duration separates consecutive short cards without changing their actual event times (0.2941ms)
+✔ AND limits subgenre candidates by main genre; OR and no main genre show all (10.6731ms)
+✔ genre AND/OR combines only specified genre conditions and preserves other filters (0.6945ms)
+✔ actual page search matches names, reading, English and width/case variants (0.2833ms)
+✔ activity filter includes only active answers, not inactive or unknown (0.3229ms)
+✔ search combines fields with AND and platform selections with OR (0.4424ms)
+✔ production and test never share a sheet or output directory (0.3877ms)
+✔ 21 spreadsheet cases produce 20 public bands and never publish private fields (0.5325ms)
+✔ all five logo layouts and missing/unknown values (0.1576ms)
+✔ activity states distinguish active, dissolved, paused and missing (0.1753ms)
+✔ multiple categories and delimiters preserve compound genre names (0.2104ms)
+✔ missing images, malformed links, line breaks and HTML-like comments (0.1334ms)
+✔ recruitment and attributes use OR within each field and AND between fields (0.2263ms)
+✔ sheet fixtures cover recruitment selection, attributes OR and combined filters (0.352ms)
+✔ admin fixtures cover populated and minimal entries while form entries retain their source (0.217ms)
+✔ dissolved and hiatus filters are independent, preserve legacy data and match new attributes (0.8574ms)
+✔ search choices come only from loaded records, not registration settings (0.2719ms)
+✔ music fixtures include distinct videos, duplicates, missing and unavailable samples (0.1819ms)
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_vocal" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_vocal" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_vocal" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_vocal" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_vocal" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_bass" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_bass" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_bass" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_bass" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="example_bass" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [
+  { part: 'ボーカル / ギター', name: 'テスト太郎', twitterId: 'example_vocal' },
+  { part: 'ベース', name: 'テスト花子', twitterId: 'example_bass' }
+] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [ { part: 'ドラム', name: 'リンクなし', twitterId: '' } ] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous members= [ { part: 'ドラム', name: 'リンクなし', twitterId: '' } ] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <XAvatar class="member-avatar" twitter-id="" onAvailability=fn<onAvailability> > 
+  at <Anonymous members= [ { part: 'ドラム', name: 'リンクなし', twitterId: '' } ] > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous twitterId="example_vocal" > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous twitterId="example_vocal" > 
+  at <App>
+✔ member lines preserve part/name spaces and slashes, normalize X handles and URLs, and reject unsafe links (1.2079ms)
+✔ members render after comments and before tags with clickable X pills, and empty data has no section (26.0606ms)
+✔ missing account or failed image uses person placeholder and keeps member text readable (5.2423ms)
+✔ actual avatar events enable the link on load and remove it on failure without reloading the failed image (146.2233ms)
+✔ one player survives band navigation, queue addition never starts playback, hidden tab pauses and close stops (22.2037ms)
+✔ duplicate queue entries have independent IDs and can be moved, selected and removed individually (1.2953ms)
+✔ random completes a unique round and avoids repeats at the round boundary (0.9839ms)
+✔ zero/one candidates and all failures stop; manual retry is explicit and close preserves the pending queue (0.1548ms)
+✔ direct play preserves waiting copies; exhausting a manual queue stops without random playback (0.0998ms)
+✔ bulk queue keeps result order and duplicate/current videos, skips only invalid videos, and never interrupts playback (0.1368ms)
+✔ player sizing stays within viewport and reserves the minimum visible video dimensions (0.1388ms)
+✔ window movement clamps to screen edges and keeps the title accessible in a short viewport (0.1275ms)
+✔ drag reorder moves an individual queue copy to the target row and ignores missing rows (0.1525ms)
+✔ random ignores queued videos, starts from filtered results immediately and preserves the manual queue (0.13ms)
+✔ each random click redraws, retries failed candidates and reloads even a single result (0.2262ms)
+✔ landing → list → band A → band B supports back and forward within the SPA (6.5573ms)
+✔ featured card returns directly to landing and duplicate clicks do not add history (1.0112ms)
+✔ direct list/detail URLs survive initialization, preserve other query keys and allow leaving the site (0.6844ms)
+✔ disabled Discovery starts at list, preserves detail links and returns to list on back/home (1.0761ms)
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=undefined  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=undefined  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=undefined  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=undefined  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=undefined  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=undefined  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber' ] searchable=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ '男性ボーカル' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ '男性ボーカル' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ '男性ボーカル' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ '男性ボーカル' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ '男性ボーカル' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'ベース' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'ベース' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'ベース' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'ベース' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'ベース' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'ベース' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'インスト', 'VTuber', 'VSinger' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'インスト', 'VTuber', 'VSinger' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'インスト', 'VTuber', 'VSinger' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'インスト', 'VTuber', 'VSinger' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'インスト', 'VTuber', 'VSinger' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'インスト', 'VTuber', 'VSinger' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'インスト', 'VTuber', 'VSinger' ] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'パーカッション' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'パーカッション' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'パーカッション' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'パーカッション' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'パーカッション' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [ 'パーカッション' ] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [] showHeading=false > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="募集パート" tags= [] showHeading=true > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=true  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=true  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=true  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=true  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=true  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="VTuber" selected=true  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="インスト" selected=false  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="インスト" selected=false  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="インスト" selected=false  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="インスト" selected=false  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="インスト" selected=false  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <BandTagButton key=0 tag="インスト" selected=false  ... > 
+  at <Anonymous title="属性" tags= [ 'VTuber', 'インスト' ] searchable=true  ... > 
+  at <App>
+✔ searchable tag groups render keyboard-operable buttons with a descriptive search label (10.8058ms)
+✔ TC01: detail headings and tags follow the actual optional answers (3.4394ms)
+✔ TC06: detail headings and tags follow the actual optional answers (1.5417ms)
+✔ TC11: detail headings and tags follow the actual optional answers (1.01ms)
+✔ TC20: detail headings and tags follow the actual optional answers (0.5977ms)
+✔ TC09: detail headings and tags follow the actual optional answers (0.4143ms)
+✔ selected optional tags expose their pressed state from the current search conditions (1.8261ms)
+✔ X sharing preserves band name, newline and hashtag without treating the name as URL parameters (0.8577ms)
+✔ shared band links use the same fragment-free path as generated OGP pages (0.1528ms)
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous source="admin" > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous source="user" > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous source="form" > 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous source=undefined > 
+  at <App>
+✔ rights contact is rendered only for admin-owned fixture bands and does not replace the original badge (10.141ms)
+✔ actual modal opens before scrolling to the policy, focuses the heading and reuses an open dialog (58.4054ms)
+✔ tilt wheel scrolls calendar horizontally while ordinary and mostly vertical wheel input stays native (0.6191ms)
+✔ shift-wheel and line/page units work and edge input is not swallowed (0.1265ms)
+✔ zoom, canceled events and non-overflowing calendars are left untouched (0.14ms)
+✔ external contact links isolate the new tab and static cards are non-interactive (1.6658ms)
+✔ Pages deployment uses an isolated artifact and rejects development directories (1.1439ms)
+✔ calendar date formats consistently use Japan time across UTC date boundaries (22.9087ms)
+✔ Google calendar uses UTC times across midnight, escapes URL parameters and includes public details (3.0751ms)
+✔ ICS escapes text, folds UTF-8 safely, uses stable identity and never injects properties (1.2982ms)
+✔ resizing fits all upload dimensions without enlarging small sources or losing a boundary pixel (1.3786ms)
+✔ crop selection handles reverse drags, out-of-image points and fixed aspect ratios (0.3375ms)
+✔ PNG capacity fallback shrinks dimensions until bytes fit and propagates encoder errors (1.276ms)
+✔ moving a crop preserves its size and stops at every image boundary (0.2031ms)
+✔ fixed square crop stays inside image when drag ends far outside any edge (0.1982ms)
+✔ only discovery thumbnails and detail artist photos are resized; icons, logos and previews keep alpha-safe source URLs (1.0836ms)
+✔ external, signed, uploaded-preview and invalid URLs are not rewritten (0.1648ms)
+✔ image links warn about expiring attachments, signed URLs and local-only resources without blocking (0.9202ms)
+✔ Drive opacity probe uses the CORS-compatible direct URL and preserves transparent/unknown handling (1.7972ms)
+✔ event source ignores stale responses, refreshes on notification and removes listeners on unmount (5.7357ms)
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+[Vue warn]: Property undefined was accessed during render but is not defined on instance. 
+  at <Anonymous> 
+  at <App>
+✔ privacy notice is readable without authentication or third-party embedded content (11.2059ms)
+✔ team modal and registration retain privacy links while the original site menu omits the item (5.4666ms)
+✔ dynamic tag choices load as selected checkboxes and deselect without retaining a hidden free-text duplicate (1.1893ms)
+✔ explicit form groups cover all fields exactly once including the adjacent logo placement control (1.6273ms)
+✔ editable draft rows round-trip to the original storage format without changing ownership or server metadata (1.5205ms)
+✔ management draft guard recognizes saved duplicates but ignores unsaved drafts and deleted records (0.2655ms)
+✔ band avatar fills missing images in priority order without checking availability (0.5991ms)
+✔ variable link drafts retain input order, explicit clears, custom titles, and links from an older session (0.7127ms)
+✔ migrated presets retain their legacy layout and explicit coordinates keep free placement (1.2752ms)
+✔ reading validation allows hiragana, katakana and long vowels, rejects numbers and Latin (0.4157ms)
+✔ English warnings allow Latin names, numbers and symbols, and flag Japanese names (0.969ms)
+✔ shared image normalization supports Drive and bounded local PNG URLs, rejects unsafe links (0.3286ms)
+✔ separate title and URL fields round-trip existing storage format (0.7053ms)
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "preview" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "photoDimensions" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "preview" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "photoDimensions" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "preview" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "photoDimensions" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "preview" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "photoDimensions" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "naturalPhoto" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "preview" was accessed during render but is not defined on instance. 
+  at <App>
+[Vue warn]: Property "photoDimensions" was accessed during render but is not defined on instance. 
+  at <App>
+✔ DB and registration share all logo positions and the visual component (36.274ms)
+✔ Vue registration compiles as standalone HTML; production contains no test bypass (1464.9444ms)
+✔ operation log remains visible outside either tab and band save still submits the correct form (37.0656ms)
+✔ live editor forwards load, save validation and delete errors to the shared log (48.4478ms)
+✔ hidden event tab defers loading and preserves input without refetching on every tab switch (18.6944ms)
+✔ event edits preserve saved end times, while start changes set a three-hour end and invalid dates do not send (17.2191ms)
+✔ event draft survives repeated form recreation and cancel clears recovery (45.9671ms)
+✔ preview saves only locally and reloads saved edits (3.6479ms)
+✔ preview cannot bypass authentication on a public host (1.7316ms)
+✔ local preview requires explicit consent and remembers it on reload (5.0854ms)
+✔ test role switch exposes all bands only in admin mode (2.7425ms)
+✔ local delete is admin-only and persists a soft deletion across reloads (3.1863ms)
+✔ admin personal mode lists only owned bands and saves new bands as user registrations (2.3136ms)
+✔ local ownership transfer exposes unassigned admin bands to the target and preserves history on edits (5.2813ms)
+✔ moderation fixtures provide multi-version diffs and model shared role-specific voting (5.1979ms)
+✔ ownership retries reuse the request ID; failed, dirty or unauthorized transfers do not change the owner (3.5242ms)
+✔ image upload validates dimensions before sending and retries with the original upload ID (4.6152ms)
+✔ translated portal errors retain diagnostic locations and useful fallback messages (0.3492ms)
+✔ all saved tags and member parts become unique suggestions without mixing fields (15.1511ms)
+✔ share entries expose artwork before JavaScript redirects readers to the interactive band page (5.3919ms)
+✔ build generates readable directory and band pages using stable crawlable URLs and approved public fields (2.258ms)
+✔ HTML, JSON-LD and outbound URLs are escaped and cannot inject executable markup (0.9893ms)
+✔ test data stays noindex with no sitemap entries; production refuses a test dataset and invalid/duplicate IDs (0.8508ms)
+✔ base HTML has Japanese metadata and root canonical; test builds never advertise indexability (0.2899ms)
+✔ draft recovery isolates users and modes, preserves incomplete input, and clears only recovery data (1.5641ms)
+✔ expired, corrupt and unavailable storage fail safely; metadata is excluded (0.3266ms)
+✔ both sources fetch public CSV without credentials (23.0852ms)
+✔ permission errors and network failures stop the import (0.5322ms)
+✔ login pages are rejected rather than treated as CSV (0.3521ms)
+✔ website, collection, artist and breadcrumbs are distinct linked entities with canonical URLs (3.3915ms)
+✔ activity type is not guessed and invisible or unsafe images are not described (0.6267ms)
+✔ sameAs includes identity profiles, not videos, posts, invitations or arbitrary outbound links (0.8271ms)
+✔ structured breadcrumbs appear in visible HTML and JSON-LD cannot close the script tag (2.9108ms)
+✔ each profile tag targets its own filter and matches the originating band when starting from an empty search (2.7279ms)
+✔ tag searches preserve other conditions, accumulate multi-select fields and replace single-select fields (0.3195ms)
+✔ clicking an active tag toggles only that condition off and preserves every other field (0.2424ms)
+✔ UI messages resolve nested keys and interpolate values without changing missing placeholders (1.8228ms)
+✔ all UI dictionary leaves are nonempty messages (2.0733ms)
+✔ sticky mobile list fits below headers and follows the visual viewport; listeners are removed (33.0893ms)
+✔ build and GAS agree on supported video URLs and reject unsafe or non-video inputs (1.2619ms)
+✔ video CSV field maps to embed ID independently of the channel link (4.3671ms)
+ℹ tests 374
+ℹ suites 0
+ℹ pass 374
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6554.802

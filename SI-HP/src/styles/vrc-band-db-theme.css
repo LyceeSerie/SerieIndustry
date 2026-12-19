@@ -15,6 +15,9 @@ html:has(.band-db), .band-db {
   --db-radius-pill: 999px;
   --db-radius-circle: 50%;
   --db-header-button-height: 40px;
+  --db-registration-preview-width: 480px;
+  --db-review-approve: #237447;
+  --db-review-reject: #a52c38;
   --db-profile-meta-height: 28px;
   --db-profile-meta-font-size: 12px;
   --db-header-button-padding: 12px;

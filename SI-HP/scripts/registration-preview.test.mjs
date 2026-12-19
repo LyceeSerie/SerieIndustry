@@ -81,3 +81,40 @@ test('local ownership transfer exposes unassigned admin bands to the target and 
   const updated=(await api('/api/me?mode=admin')).records.find(item=>item.id===record.id)
   assert.equal(updated.source,'user');assert.equal(updated.ownershipVersion,1);assert.equal(updated.ownershipAudit.length,1)
 })
+
+test('moderation fixtures provide multi-version diffs and model shared role-specific voting',async()=>{
+  const store=new Map()
+  function api(role){
+    const ctx=context('localhost',store)
+    ctx.location.search='?role='+role
+    runInNewContext(source,ctx)
+    return ctx.window.VBD_PREVIEW_API
+  }
+  const admin=api('admin'), mod=api('moderator'), ordinary=api('user')
+  await admin('/api/consent',{accepted:true,version:'2026-11-21-v1'})
+  assert.equal((await mod('/api/me')).canModerate,true)
+  assert.equal((await mod('/api/me')).canManage,false)
+  await assert.rejects(ordinary('/api/moderation'),/権限/)
+  const {records}=await admin('/api/moderation')
+  const textOnly=records.find(row=>row.name==='審査テスト・テキストのみ')
+  const comparison=await admin('/api/moderation?registrationId='+textOnly.id)
+  for(const key of ['ロゴ','アイコン','アー写','ロゴ配置位置','画像表示切り抜き']){
+    assert.equal(comparison.record.band[key],comparison.record.published[key])
+  }
+  assert.notEqual(comparison.record.band['コメント'],comparison.record.published['コメント'])
+  const pending=records.find(row=>row.status==='pending')
+  const rejected=records.find(row=>row.status==='rejected')
+  const path='/api/moderation?registrationId='+rejected.id
+  assert.equal((await admin(path)).history.length,3)
+  assert.equal((await admin(path)).history[0].previous['コメント'],'第2版。公式サイトを追加しました。')
+  assert.equal((await mod(path)).canReopen,false)
+  const reopen={action:'reopen',registrationId:rejected.id,revision:3}
+  await assert.rejects(mod('/api/moderation',reopen),/管理人のみ/)
+  assert.equal((await admin('/api/moderation',reopen)).revision,4)
+  assert.equal((await admin(path)).history.length,4)
+  const approve={action:'approve',registrationId:rejected.id,revision:4}
+  assert.equal((await mod('/api/moderation',approve)).summary,'承認 1/3、却下 0/3')
+  assert.equal((await mod('/api/moderation',approve)).summary,'承認 1/3、却下 0/3')
+  assert.equal((await admin('/api/moderation',approve)).status,'approved')
+  assert.equal((await admin('/api/moderation?registrationId='+pending.id)).record.status,'pending')
+})

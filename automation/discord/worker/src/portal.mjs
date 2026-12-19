@@ -33,6 +33,13 @@ function cookie(name,value,age) { return `${name}=${value}; Path=/; HttpOnly; Se
 function redirect(url,cookieValues=[]) { const h=new Headers(headers);h.set('Location',url);cookieValues.forEach(value=>h.append('Set-Cookie',value));return new Response(null,{status:302,headers:h}) }
 const pendingLoginCookie = '__Host-vbd_login'
 const loginResumePath = '/auth/complete'
+function reviewDestination(params) {
+  const id=params.get('registrationId')||''
+  const revision=params.get('revision')||''
+  if(params.get('tab')!=='moderation'||!/^\w{8}(?:-\w{4}){3}-\w{12}$/.test(id)||
+    !/^[a-f0-9-]+$/i.test(id)||!/^\d{1,9}$/.test(revision)||Number(revision)<1)return ''
+  return '?'+new URLSearchParams({tab:'moderation',registrationId:id,revision}).toString()
+}
 const maxAutomaticLoginRounds = 3
 
 async function pendingLogin(request,env) {
@@ -92,7 +99,9 @@ async function fetchPortalRole(user,env,fetchImpl) {
   const member=await discordResult(response,'DISCORD_IDENTITY')
   if(!Array.isArray(member.roles))throw Error('DISCORD_IDENTITY_INVALID')
   const admins=(env.ADMIN_ROLE_IDS||'').split(',').map(value=>value.trim()).filter(validId)
-  return member.roles.some(role=>admins.includes(role))?'admin':'user'
+  if(member.roles.some(role=>admins.includes(role)))return 'admin'
+  const moderators=(env.MODERATOR_ROLE_IDS||'').split(',').map(value=>value.trim()).filter(validId)
+  return member.roles.some(role=>moderators.includes(role))?'moderator':'user'
 }
 const checkPortalRole = createRoleChecker(fetchPortalRole)
 export function portalRole(user,env,fetchImpl=fetch,options={}) {
@@ -131,7 +140,7 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
       const challenge=b64(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(verifier))))
       const target=new URL('https://discord.com/oauth2/authorize')
       target.search=new URLSearchParams({client_id:env.DISCORD_APPLICATION_ID,redirect_uri:callback,response_type:'code',scope:'identify guilds.members.read',state,code_challenge:challenge,code_challenge_method:'S256'}).toString()
-      return redirect(target.href,[cookie('__Host-vbd_oauth',await seal({state,verifier,exp:Date.now()+600000},env.PORTAL_SESSION_SECRET,'oauth'),600)])
+      return redirect(target.href,[cookie('__Host-vbd_oauth',await seal({state,verifier,reviewQuery:reviewDestination(url.searchParams),exp:Date.now()+600000},env.PORTAL_SESSION_SECRET,'oauth'),600)])
     }
     if(url.pathname==='/auth/callback'&&request.method==='GET') {
       // A refreshed callback must not exchange a single-use Discord code again.
@@ -148,7 +157,7 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
       const value={uid:user.id,sid:crypto.randomUUID(),csrf:crypto.randomUUID(),accessToken:token.access_token,exp:Date.now()+Math.min(8*3600,Number(token.expires_in)||3600)*1000}
       // Commit a resumable encrypted identity before the contended GAS request.
       // OAuth tokens remain in HttpOnly cookies and never enter HTML or URLs.
-      const pending={value,username:user.username,displayName:user.global_name||user.username,round:0,exp:Date.now()+600000}
+      const pending={value,reviewQuery:auth.reviewQuery,username:user.username,displayName:user.global_name||user.username,round:0,exp:Date.now()+600000}
       return redirect(loginResumePath,[cookie('__Host-vbd_oauth','',0),cookie(pendingLoginCookie,await seal(pending,env.PORTAL_SESSION_SECRET,'login'),600)])
     }
     if(url.pathname===loginResumePath&&request.method==='GET') {
@@ -166,14 +175,14 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
         console.warn(JSON.stringify({event:'portal_login_busy',round:pending.round}))
         return loginWaitingPage(pending.round<maxAutomaticLoginRounds,cookie(pendingLoginCookie,await seal(pending,env.PORTAL_SESSION_SECRET,'login'),Math.max(0,Math.floor((pending.exp-Date.now())/1000))))
       }
-      return redirect('/VRCBandDB/register',[cookie(pendingLoginCookie,'',0),cookie('__Host-vbd_session',await seal(value,env.PORTAL_SESSION_SECRET,'session'),Math.max(0,Math.floor((value.exp-Date.now())/1000)))])
+      return redirect('/VRCBandDB/register'+reviewDestination(new URLSearchParams(pending.reviewQuery)),[cookie(pendingLoginCookie,'',0),cookie('__Host-vbd_session',await seal(value,env.PORTAL_SESSION_SECRET,'session'),Math.max(0,Math.floor((value.exp-Date.now())/1000)))])
     }
     if(url.pathname==='/register'&&request.method==='GET')return redirect('/VRCBandDB/register'+url.search)
     if(['/VRCBandDB/register','/VRCBandDB/register/'].includes(url.pathname)&&request.method==='GET') {
       let loginEntry=false
       try{await session(request,env)}catch{
         try{await pendingLogin(request,env);return redirect(loginResumePath)}catch{}
-        if(url.searchParams.get('start')==='1')return redirect('/auth/login')
+        if(url.searchParams.get('start')==='1')return redirect('/auth/login'+reviewDestination(url.searchParams))
         loginEntry=true
       }
       const page=editorHtml.replace('<script',`<script>window.VBD_LOGIN_ENTRY=${loginEntry};</script><script`).replaceAll('運営登録JSONエディター','バンド登録・編集').replace('<script id="editor-core">','<script>window.VBD_PORTAL=true;</script><script id="editor-core">')
@@ -184,13 +193,26 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
     const base={actorRole:'user',actorId:user.uid,sessionId:user.sid}
     if(url.pathname==='/api/me'&&request.method==='GET') {
       const personal=url.searchParams.get('mode')==='user'
-      const role=personal?'user':await portalRole(user,env,fetchImpl,{allowCache:true})
-      const managed=role==='admin'
+      const checkReview=url.searchParams.get('moderation')==='1'
+      const role=personal&&!checkReview?'user':await portalRole(user,env,fetchImpl,{allowCache:true})
+      const managed=!personal&&role==='admin'
       const canManage=personal?user.canManage===true:managed
+      const canModerate=personal&&!checkReview?user.canModerate===true:role==='admin'||role==='moderator'
       const data=await portalGas(env,{...base,portalAdmin:managed,kind:'portal_list'},fetchImpl)
-      const response=json({ok:true,userId:user.uid,role:managed?'admin':'user',canManage,csrf:user.csrf,records:data.records,suggestionBands:data.suggestionBands||[],eventsEnabled:data.eventsEnabled===true,...(managed?{users:data.users||[]}:{}),consentRequired:data.consentRequired===true,termsVersion:data.termsVersion,limits:IMAGE_LIMITS})
-      if(!personal)response.headers.append('Set-Cookie',cookie('__Host-vbd_session',await seal({...user,canManage},env.PORTAL_SESSION_SECRET,'session'),Math.max(0,Math.floor((user.exp-Date.now())/1000))))
+      const response=json({ok:true,userId:user.uid,role:managed?'admin':'user',canManage,canModerate,csrf:user.csrf,records:data.records,suggestionBands:data.suggestionBands||[],eventsEnabled:data.eventsEnabled===true,...(managed?{users:data.users||[]}:{}),consentRequired:data.consentRequired===true,termsVersion:data.termsVersion,limits:IMAGE_LIMITS})
+      if(!personal)response.headers.append('Set-Cookie',cookie('__Host-vbd_session',await seal({...user,canManage,canModerate},env.PORTAL_SESSION_SECRET,'session'),Math.max(0,Math.floor((user.exp-Date.now())/1000))))
       return response
+    }
+    if(url.pathname==='/api/moderation'&&['GET','POST'].includes(request.method)){
+      const writing=request.method==='POST'
+      const role=await portalRole(user,env,fetchImpl,{allowCache:!writing})
+      if(!['admin','moderator'].includes(role))throw Error('PORTAL_FORBIDDEN')
+      const input=writing?await bodyJson(request,4096):Object.fromEntries(url.searchParams)
+      const interactionId=String((BigInt(Date.now())-1420070400000n)*4194304n+BigInt(crypto.getRandomValues(new Uint32Array(1))[0]%4194304))
+      const data=await portalGas(env,{...base,reviewRole:role,kind:writing?'portal_review_action':'portal_review_read',
+        registrationId:input.registrationId,revision:writing?input.revision:Number(input.revision)||undefined,page:Number(input.page||1),action:input.action,interactionId},fetchImpl)
+      if(writing)ctx.waitUntil(Promise.resolve(onSaved(env)).catch(()=>{}))
+      return json(data)
     }
     if(url.pathname==='/api/events'&&request.method==='GET'){
       const role=url.searchParams.get('mode')==='user'?'user':await portalRole(user,env,fetchImpl,{allowCache:true})

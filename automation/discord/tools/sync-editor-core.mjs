@@ -20,7 +20,9 @@ export async function syncEditorCore() {
     const core = await embeddedEditorCore();
     const gas = new URL('../gas/Core.gs', import.meta.url);
     const placement = await readFile(new URL('../shared/logo-position.mjs', import.meta.url), 'utf8');
-    const gasSource = await readFile(gas, 'utf8');
+    const appSettings = JSON.parse(await readFile(new URL('../../../SI-HP/src/config/app-settings.json',import.meta.url),'utf8'));
+    const gasSource = (await readFile(gas, 'utf8')).replace(/(var reviewPortalUrl = ).*;/,
+        (_, prefix) => prefix + JSON.stringify(appSettings.vrcBandDb.registrationUrl) + ';');
     await writeFile(gas, gasSource.replace(/(\/\/ BEGIN GENERATED LOGO POSITION)[\s\S]*?(\/\/ END GENERATED LOGO POSITION)/, (_, start, end) =>
         start + '\n  var Position = (() => {\n' + placement.replace('export default LogoPosition', 'return LogoPosition') + '})();\n  ' + end));
     const importer = new URL('./sheet-band-importer.html', import.meta.url);

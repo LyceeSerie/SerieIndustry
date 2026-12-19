@@ -4,8 +4,11 @@ if (!['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
   throw new Error('Local preview only');
 }
 window.VBD_PORTAL = true;
-const previewRole = new URLSearchParams(location.search).get('role') === 'admin' ? 'admin' : 'user';
-const previewUserId='111111111111111111';
+const previewParams = new URLSearchParams(location.search);
+const requestedPreviewRole = previewParams.get('role');
+const previewRole = ['admin','moderator'].includes(requestedPreviewRole) ? requestedPreviewRole : 'user';
+const previewCanModerate = previewRole !== 'user';
+const previewUserId=previewRole==='moderator'?'222222222222222222':'111111111111111111';
 window.VBD_PREVIEW_OUTPUT = (core, target, options = {}) => {
   const input = { ...target }, images = {};
   for (const field of ['ロゴ', 'アイコン', 'アー写']) if (String(input[field] || '').startsWith('data:image/png;base64,')) {
@@ -37,10 +40,88 @@ if(!previewRecords.some(record=>record.id==='00000000-0000-4000-8000-00000000000
   ...structuredClone(previewRecords[0]), id:'00000000-0000-4000-8000-000000000002',owner:'other',source:'admin',
   band:{...previewRecords[0].band,'活動名':'管理用テストバンド（他の登録者）'},
 });
+const moderationKey = 'vbd-moderation-preview-v1';
+function moderationFixtures(){
+  const asset=name=>(location.origin || 'http://127.0.0.1:5174')+'/test-assets/'+name+'.png';
+  return ['pending','rejected','pending'].map((status,index)=>{
+    const name = ['審査テスト・承認待ち','審査テスト・却下済み','審査テスト・テキストのみ'][index];
+    const id = '00000000-0000-4000-8000-00000000001'+index;
+    const first = {'活動名':name,'ロゴ':asset('logo'),'アー写':asset('photo'),'アイコン':asset('icon'),'ロゴ配置位置':'アー写に重ねない','コメント':'初版。イベント出演を開始しました。'};
+    const second={...first,'コメント':'第2版。公式サイトを追加しました。','リンク一覧':JSON.stringify([{type:'website',url:'https://example.com/'}])};
+    const third=index===2 ? {...second,'コメント':'第3版。公式サイトと出演予定を公開しました。'} : {...second,'コメント':index?'第3版。ロゴの配置を変更しました（却下済み）。':'第3版。ロゴを右下に移動し、アー写とアイコンを切り抜きました。',
+      'ロゴ配置位置':index?'v2:0.25,0.15,0.36,345':'v2:0.76,0.7,0.24,12',
+      '画像表示切り抜き':JSON.stringify({'アー写':[8,12,8,0],'アイコン':[10,10,10,10]})};
+    const versions=[first,second,third];
+    const history=versions.map((band,at)=>({band,revision:at+1,status:at===2?status:'approved',at:'2026-12-'+(10+at)+'T12:00:00Z'})).reverse();
+    const votes=status==='rejected' ? [{actor:'seed-admin',action:'reject',weight:2},{actor:'seed-mod',action:'reject',weight:1}] : [{actor:'seed-mod',action:'approve',weight:1}];
+    return {id,name,status,revision:3,band:third,published:second,history,votes};
+  });
+}
+function previewModeration(target,body){
+  let records;
+  try{records=JSON.parse(localStorage.getItem(moderationKey)||'null')}catch{}
+  if(!Array.isArray(records))records=[];
+  const editingRecords=previewRecords.map(record=>({
+    id:record.id,name:record.band['活動名'],status:record.status,revision:record.revision,band:record.band,
+    published:record.status==='approved'?record.band:null,votes:[],
+    history:[{revision:record.revision,status:record.status,band:record.band,at:new Date().toISOString()}],
+  }));
+  for(const fixture of [...moderationFixtures(),...editingRecords]){
+    const index=records.findIndex(record=>record.id===fixture.id);
+    if(index<0)records.push(fixture);
+    else if(fixture.revision>records[index].revision){
+      const old=records[index];
+      records[index]={...fixture,published:fixture.published||old.published,history:[...fixture.history,...old.history]};
+    }
+  }
+  const summary=record=>{
+    const count=action=>record.votes.filter(vote=>vote.action===action).reduce((total,vote)=>total+vote.weight,0);
+    return '承認 '+count('approve')+'/3、却下 '+count('reject')+'/3';
+  };
+  const summarize=({id,name,status,revision})=>({id,name,status,revision});
+  const id=body?.registrationId||target.searchParams.get('registrationId');
+  if(!id)return {records:records.map(summarize)};
+  const record=records.find(row=>row.id===id);
+  if(!record)throw Error('登録が見つかりません。');
+  if(body?.action){
+    if(body.revision!==record.revision)throw Error('版が更新されています。');
+    if(body.action==='reopen'){
+      if(previewRole!=='admin')throw Error('再承認は管理人のみ実行できます。');
+      if(record.status!=='rejected')throw Error('却下済みの版を選んでください。');
+      record.revision++;
+      record.status='pending';
+      record.votes=[];
+    }else{
+      if(!['approve','reject'].includes(body.action)||record.status!=='pending')throw Error('承認待ちの版を選んでください。');
+      record.votes=record.votes.filter(vote=>vote.actor!==previewUserId);
+      record.votes.push({actor:previewUserId,action:body.action,weight:previewRole==='admin'?2:1});
+      if(record.votes.filter(vote=>vote.action===body.action).reduce((sum,vote)=>sum+vote.weight,0)>=3){
+        record.status=body.action==='approve'?'approved':'rejected';
+        if(record.status==='approved')record.published=record.band;
+      }
+    }
+    if(record.history[0]?.revision!==record.revision||record.history[0]?.status!==record.status){
+      record.history.unshift({revision:record.revision,status:record.status,at:new Date().toISOString(),band:record.band});
+    }
+    localStorage.setItem(moderationKey,JSON.stringify(records));
+    return {status:record.status,revision:record.revision,summary:summary(record)};
+  }
+  const page=Math.max(1,Number(target.searchParams.get('page'))||1),start=(page-1)*12;
+  const history=record.history.slice(start,start+12).map((entry,index)=>({
+    ...entry,previous:record.history.slice(start+index+1).find(previous=>previous.revision<entry.revision)?.band||null,
+  }));
+  return {pages:Math.ceil(record.history.length/12),page,canReopen:previewRole==='admin',
+    history,record:{...summarize(record),band:record.band,published:record.published,summary:summary(record)}};
+}
 window.VBD_PREVIEW_API = async (path, body) => {
   const target=new URL(path,'https://preview.invalid');path=target.pathname;
   const managed=previewRole==='admin'&&(path==='/api/me'?target.searchParams.get('mode'):body?.mode)!=='user';
-  if (path === '/api/me') return { suggestionBands:previewRecords.filter(record=>record.status!=='deleted').map(record=>record.band),userId:previewUserId,...(managed?{users:[{id:previewUserId,username:'preview_admin',displayName:'テスト管理人'},{id:'222222222222222222',username:'preview_user',displayName:'テスト登録者'},{id:'333333333333333333',username:'preview_other',displayName:'テスト登録者'}]}:{}),role:managed?'admin':'user',canManage:previewRole==='admin',records: previewConsented()?structuredClone(previewRecords.filter(record=>record.status!=='deleted'&&(managed||record.owner==='self')).map(record=>({...record,...(managed?{registrationSource:record.ownershipType==='admin'?'admin':record.ownerUserIds?.length||record.owner==='self'?'user':record.source||'form',ownershipType:record.ownershipType||(record.owner==='self'?'user':record.source==='admin'?'admin':'unassigned'),ownerUserIds:record.ownerUserIds||(record.owner==='self'?[previewUserId]:[]),ownershipVersion:record.ownershipVersion||0,ownershipAudit:record.ownershipAudit||[]}:{} )}))):[], consentRequired:!previewConsented(),termsVersion:previewTermsVersion,csrf: 'local-preview', limits: previewLimits };
+  if(path==='/api/moderation'){
+    if(!previewCanModerate)throw Error('モデレーションの権限がありません。');
+    if(!previewConsented())throw Error('登録時の同意事項への同意が必要です。');
+    return previewModeration(target,body);
+  }
+  if (path === '/api/me') return { suggestionBands:previewRecords.filter(record=>record.status!=='deleted').map(record=>record.band),userId:previewUserId,...(managed?{users:[{id:previewUserId,username:'preview_admin',displayName:'テスト管理人'},{id:'222222222222222222',username:'preview_user',displayName:'テスト登録者'},{id:'333333333333333333',username:'preview_other',displayName:'テスト登録者'}]}:{}),role:managed?'admin':'user',canManage:previewRole==='admin',canModerate:previewCanModerate,records: previewConsented()?structuredClone(previewRecords.filter(record=>record.status!=='deleted'&&(managed||record.owner==='self')).map(record=>({...record,...(managed?{registrationSource:record.ownershipType==='admin'?'admin':record.ownerUserIds?.length||record.owner==='self'?'user':record.source||'form',ownershipType:record.ownershipType||(record.owner==='self'?'user':record.source==='admin'?'admin':'unassigned'),ownerUserIds:record.ownerUserIds||(record.owner==='self'?[previewUserId]:[]),ownershipVersion:record.ownershipVersion||0,ownershipAudit:record.ownershipAudit||[]}:{} )}))):[], consentRequired:!previewConsented(),termsVersion:previewTermsVersion,csrf: 'local-preview', limits: previewLimits };
   if(path==='/api/consent'){
     if(body?.accepted!==true||body.version!==previewTermsVersion)throw Error('同意事項を確認してください。');
     localStorage.setItem(previewConsentKey,previewTermsVersion);return {ok:true};
@@ -89,8 +170,13 @@ document.addEventListener('DOMContentLoaded', () => {
   banner.style.cssText = 'padding:12px;background:#fff3cd;color:#332700;font-weight:bold';
   const label=document.createElement('label');label.textContent=' 確認モード：';
   const select=document.createElement('select');select.setAttribute('aria-label','確認モード');
-  for(const [value,text]of [['user','通常用（ロールなし・未参加）'],['admin','管理用（管理人ロール）']]){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
-  select.value=previewRole;select.onchange=()=>{location.search='?role='+select.value;};label.append(select);banner.append(label);
+  for(const [value,text]of [['user','通常用（ロールなし・未参加）'],['moderator','モデレーターのみ'],['admin','管理用（管理人ロール）']]){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
+  select.value=previewRole;select.onchange=()=>{location.search='?start=1&role='+select.value+(select.value==='user'?'':'&tab=moderation');};label.append(select);banner.append(label);
   const reset=document.createElement('button');reset.type='button';reset.textContent='初回同意を再表示';reset.onclick=()=>{localStorage.setItem(previewConsentKey,'');location.reload();};banner.append(reset);
+  if(previewCanModerate){
+    const resetReview=document.createElement('button');resetReview.type='button';resetReview.textContent='審査テストを初期状態に戻す';
+    resetReview.onclick=()=>{localStorage.removeItem(moderationKey);location.search='?start=1&role='+previewRole+'&tab=moderation';};
+    banner.append(resetReview);
+  }
   document.body.prepend(banner);
 });

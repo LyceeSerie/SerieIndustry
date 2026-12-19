@@ -16,6 +16,7 @@ import { bandAvatar } from '../band-avatar';
 import BandVisual from '../components/BandVisual.vue';
 import BandVideo from '../components/BandVideo.vue';
 import FileUploadButton from '../components/FileUploadButton.vue';
+import BandModeration from '../components/BandModeration.vue';
 import ImageCropDialog from '../components/ImageCropDialog.vue';
 import { cropField, readCrops, withCrop, type ImageCrop } from '../image-crop';
 import LogoPosition from '../../../automation/discord/shared/logo-position.mjs';
@@ -43,6 +44,9 @@ const active = ref(0);
 const linkTemplate = ref('other');
 const linkTemplateChoices = C.Links.templates;
 const admin = ref(false);
+const canModerate = ref(false);
+const editorScroll = ref<HTMLElement>();
+watch(() => active.value, () => { if (admin.value) editorScroll.value?.scrollTo({top:0}); });
 const loaded = ref(false);
 const busy = ref(false);
 const dirty = ref(false);
@@ -74,6 +78,19 @@ async function openPersonalMode() {
     }
 }
 const editorTab = ref('band');
+const reviewQuery = new URLSearchParams(location.search);
+const linkedReviewId = reviewQuery.get('tab')==='moderation' ? reviewQuery.get('registrationId')||'' : '';
+const linkedReviewRevision = linkedReviewId ? Number(reviewQuery.get('revision'))||undefined : undefined;
+const moderationOnlyId = ref('');
+const moderationRecords = ref<{id:string;name:string}[]>([]);
+const extraModerationRecords = computed(() => {
+    const ids = new Set(drafts.value.map(draft=>draft.id));
+    return moderationRecords.value.filter(record=>!ids.has(record.id));
+});
+function selectDraft(index:number) {
+    moderationOnlyId.value = '';
+    active.value = index;
+}
 const eventsEnabled = ref(false);
 const loggingOut = ref(false);
 const loginId = ref('');
@@ -124,7 +141,7 @@ function message(text: string, isError = false) {
 async function load() {
     try {
         restoring = true;
-        const data: Me = await api('/api/me?mode=' + requestedMode.value);
+        const data: Me = await api('/api/me?mode=' + requestedMode.value + (linkedReviewId?'&moderation=1':''));
         csrf.value = data.csrf;
         const suggestions=registrationSuggestions([...(data.suggestionBands||[]),...data.records.map(record=>record.band)]);
         fieldChoices.value={...C.defaults,...suggestions.choices,'属性':[...new Set([...(C.defaults['属性']||[]),...(suggestions.choices['属性']||[])])]};
@@ -132,6 +149,8 @@ async function load() {
         limits.value = data.limits;
         eventsEnabled.value = local || data.eventsEnabled === true;
         admin.value = data.role === 'admin';
+        canModerate.value = data.canModerate === true;
+        if(!canModerate.value && editorTab.value==='moderation')editorTab.value='band';
         canManage.value = data.canManage === true;
         loginId.value = data.userId || '';
         registeredUsers.value = data.users || [];
@@ -156,6 +175,16 @@ async function load() {
         if (restored && recovery) {
             active.value = Math.min(Math.max(0,recovery.active || 0),drafts.value.length-1);
             editorTab.value = recovery.tab === 'events' ? 'events' : 'band';
+        }
+        if(canModerate.value && (local || linkedReviewId) && reviewQuery.get('tab')==='moderation'){
+            editorTab.value='moderation';
+            if(linkedReviewId){
+                const index=drafts.value.findIndex(draft=>draft.id===linkedReviewId);
+                if(index>=0)selectDraft(index);
+                else moderationOnlyId.value=linkedReviewId;
+            }
+        } else if(linkedReviewId && !canModerate.value) {
+            message(t('moderationDiff.forbidden'),true);
         }
         ownerInput.value = '';
         loaded.value = true;
@@ -456,12 +485,12 @@ onUnmounted(() => {
 
 <template>
   <RegistrationIntro v-if="loginEntry" :local-preview="local" @preview="openPreviewEditor"/>
-  <div v-else class="registration band-db" :aria-busy="loggingOut">
+  <div v-else class="registration band-db" :class="{'independent-panes':admin||editorTab==='moderation'}" :aria-busy="loggingOut">
     <div v-if="loggingOut" class="logout-overlay" role="status" aria-live="polite"><p>ログアウトしています…</p></div>
     <ImageCropDialog v-if="displayCrop" :display-url="displayCrop.url" :label="displayCrop.key" :initial-crop="imageCrops[displayCrop.key]"
       @cancel="displayCrop=undefined" @apply-crop="applyDisplayCrop"/>
     <ImageCropDialog v-if="cropUpload" :file="cropUpload.file" :label="cropUpload.key" :limit="cropUpload.limit" @cancel="cancelCrop" @confirm="uploadCropped"/>
-    <div :inert="loggingOut">
+    <div class="registration-body" :inert="loggingOut">
     <header><div class="registration-brand-row"><a class="registration-brand-link" :href="local?uiLinks.bandHome:'https://serieindustry.com'+uiLinks.bandHome" :aria-label="t('registration.backToDb')"><BandWordmark/></a><span aria-hidden="true">｜</span><h1>{{ admin?'バンド管理':'バンド登録・編集' }}</h1></div><span class="mode">{{ admin?'管理用':canManage?'個人用':'通常用' }}</span>
       <div v-if="canManage" class="mode-switch" role="group" aria-label="利用モード"><button type="button" :aria-pressed="admin" :disabled="busy||roleBlockedUntil>0" @click="switchMode('admin')">{{ t('registration.adminMode') }}</button><button type="button" :aria-pressed="!admin" :disabled="busy" @click="switchMode('user')">{{ t('registration.personalMode') }}</button></div>
       <p>{{ admin?'登録済みバンドの編集と運営登録ができます。':t('registration.personalDescription') }}変更は承認後に公開されます。</p>
@@ -476,15 +505,29 @@ onUnmounted(() => {
       <label><input v-model="accepted" type="checkbox" :disabled="busy"> 上記の内容を確認し、誓約・同意します。</label>
       <button class="primary" :disabled="!accepted||busy" @click="consent">同意して登録画面へ進む</button>
     </section>
-    <main v-else-if="current">
+    <div v-else-if="current" class="registration-workspace">
+      <nav v-if="canModerate" class="editor-tabs moderation-tabs" aria-label="運営機能">
+        <button type="button" :aria-pressed="editorTab!=='moderation'" @click="moderationOnlyId='';editorTab='band'">登録・編集</button>
+        <button type="button" :aria-pressed="editorTab==='moderation'" @click="editorTab='moderation'">モデレーション</button>
+      </nav>
+      <main class="registration-editor">
       <aside class="card"><h2>{{ admin?t('registration.registeredBands'):t('registration.myBands') }}（{{ drafts.length }}）</h2>
         <ol><li v-for="(draft,index) in drafts" :key="draft.id||index" class="draft-row" @contextmenu="openDraftMenu($event,draft)">
-          <button class="draft-select" :aria-current="active===index" :disabled="busy" @click="active=index" @keydown.shift.f10.prevent="openDraftMenu($event,draft)">{{ draft.band['活動名']||'新規バンド' }}<span v-if="admin" class="source-badge" :class="{managed:draft.registrationSource==='admin'||!draft.id}">{{ sourceLabel(draft) }}</span><span v-if="!draft.id" class="draft-status">{{ t('common.unregistered') }}</span></button>
+          <button class="draft-select" :aria-current="active===index&&!moderationOnlyId" :disabled="busy" @click="selectDraft(index)" @keydown.shift.f10.prevent="openDraftMenu($event,draft)">{{ draft.band['活動名']||'新規バンド' }}<span v-if="admin" class="source-badge" :class="{managed:draft.registrationSource==='admin'||!draft.id}">{{ sourceLabel(draft) }}</span><span v-if="!draft.id" class="draft-status">{{ t('common.unregistered') }}</span></button>
           <button v-if="!draft.id" class="draft-remove" type="button" :disabled="busy" :aria-label="`未登録の${draft.band['活動名']||'新規バンド'}を削除`" title="未登録のバンドを削除" @click="removeUnsaved(draft)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
         </li></ol>
         <button :disabled="busy||(!admin&&drafts.length>=10)" @click="addBand">＋ バンド追加</button><FileUploadButton v-if="admin" class="import-label" label="JSONを読み込む" accept=".json,application/json" :disabled="busy" @change="importBands"/><p v-if="admin" class="hint">1〜20件・64KiB以内。読み込み後、各バンドを保存してください。</p>
+        <template v-if="editorTab==='moderation' && extraModerationRecords.length">
+          <h3>{{ local ? '審査テスト・その他のバンド' : 'その他の審査対象' }}</h3>
+          <ol><li v-for="record in extraModerationRecords" :key="record.id">
+            <button type="button" :aria-current="moderationOnlyId===record.id" @click="moderationOnlyId=record.id">{{ record.name }}</button>
+          </li></ol>
+        </template>
       </aside>
-      <div class="editor-column"><div v-if="eventsEnabled" class="editor-tabs" role="group" aria-label="登録する情報"><button type="button" :aria-pressed="editorTab==='band'" @click="editorTab='band'">バンド情報</button><button type="button" :aria-pressed="editorTab==='events'" @click="editorTab='events'">ライブ予定登録</button><a :href="local?'/#/VRCBandDB/events':'https://serieindustry.com/#/VRCBandDB/events'" target="_blank" rel="noopener noreferrer">{{ t('navigation.events') }} <UiIcon/></a></div><form id="band-registration-form" v-show="editorTab==='band'" @submit.prevent="save">
+      <div ref="editorScroll" class="editor-column">
+        <BandModeration v-if="editorTab==='moderation'&&canModerate" :request="api"
+          :registration-id="moderationOnlyId || current.id" :linked-id="linkedReviewId" :linked-revision="linkedReviewRevision" @records="moderationRecords=$event"/>
+        <div :hidden="editorTab==='moderation'" class="band-edit-content"><div v-if="eventsEnabled" class="editor-tabs" role="group" aria-label="登録する情報"><button type="button" :aria-pressed="editorTab==='band'" @click="editorTab='band'">バンド情報</button><button type="button" :aria-pressed="editorTab==='events'" @click="editorTab='events'">ライブ予定登録</button><a :href="local?'/#/VRCBandDB/events':'https://serieindustry.com/#/VRCBandDB/events'" target="_blank" rel="noopener noreferrer">{{ t('navigation.events') }} <UiIcon/></a></div><form id="band-registration-form" v-show="editorTab==='band'" @submit.prevent="save">
         <div class="editor-title-row"><h2>{{ current.band['活動名']||'新規バンド' }}{{ current.id?' の編集':' の登録' }}</h2><p class="required-note"><span class="required" aria-hidden="true">*</span> は必須項目です。</p></div>
         <p v-if="admin"><span class="source-badge" :class="{managed:current.registrationSource==='admin'||!current.id}">{{ sourceLabel(current) }}</span></p>
         <section v-if="admin&&current.id" class="card ownership" aria-labelledby="ownership-title">
@@ -552,8 +595,9 @@ onUnmounted(() => {
           </section>
           </section>
         </fieldset>
-      </form><LiveEventEditor :recovery-key="loginId ? `${local?'test':'live'}:${loginId}:${admin?'admin':'user'}:events:${current.id||active}` : undefined" :active="editorTab==='events'" @notice="message($event.text,$event.error)" v-if="eventsEnabled" :request="api" v-show="editorTab==='events'" :band-id="current.id" :band-name="current.band['活動名']||'新規バンド'" :admin="admin" :local-preview="local"/><div class="save-bar"><p v-if="notice" class="save-notice db-multiline" role="status" aria-live="polite" :class="{error}">{{ notice }}</p><button v-if="editorTab==='band'" form="band-registration-form" class="primary save" :disabled="busy" type="submit">{{ busy?'処理中…':'登録・変更を保存' }}</button></div></div>
-    </main>
+      </form><LiveEventEditor :recovery-key="loginId ? `${local?'test':'live'}:${loginId}:${admin?'admin':'user'}:events:${current.id||active}` : undefined" :active="editorTab==='events'" @notice="message($event.text,$event.error)" v-if="eventsEnabled" :request="api" v-show="editorTab==='events'" :band-id="current.id" :band-name="current.band['活動名']||'新規バンド'" :admin="admin" :local-preview="local"/><div class="save-bar"><p v-if="notice" class="save-notice db-multiline" role="status" aria-live="polite" :class="{error}">{{ notice }}</p><button v-if="editorTab==='band'" form="band-registration-form" class="primary save" :disabled="busy" type="submit">{{ busy?'処理中…':'登録・変更を保存' }}</button></div></div></div>
+      </main>
+    </div>
     <div v-if="draftMenu" ref="menuElement" class="draft-menu" role="menu" :style="{left:`${draftMenu.x}px`,top:`${draftMenu.y}px`}" @pointerdown.stop><button role="menuitem" type="button" @click="removeUnsaved(draftMenu.draft)">未登録のバンドを削除</button></div>
   </div>
   </div>
@@ -572,7 +616,7 @@ onUnmounted(() => {
 
 .source-badge{display:inline-block;border:1px solid var(--db-border-divider);border-radius:var(--db-radius-pill);padding:1px 9px;font-size:11px;line-height:1.7;margin:3px 6px;vertical-align:middle}.source-badge.managed{background:var(--db-text);color:var(--db-surface-white);border-color:var(--db-text)}
 
-.registration{font-family:Arial,'Yu Gothic',sans-serif;background:var(--db-background);color:var(--db-text);line-height:1.7;min-height:100vh}.registration *{box-sizing:border-box}header{padding:24px max(24px,calc((100vw - 1200px)/2));background:var(--db-surface-white);border-bottom:1px solid var(--db-border-divider)}h1{font-size:24px;margin:0 0 8px}h2{font-size:19px}h3{margin:0 0 22px;padding-bottom:10px;border-bottom:1px solid var(--db-border-divider)}p{font-size:13px}.mode-switch{display:inline-flex;gap:6px;margin:10px 0 0 12px}.mode-switch button{padding:6px 14px;font-size:12px}.mode-switch [aria-pressed=true]{background:var(--db-primary);border-color:var(--db-primary);color:var(--db-surface-white)}.mode{font-size:12px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-tag);padding:3px 12px}button,input,select,textarea{font:inherit}button{cursor:pointer;padding:9px 14px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);background:var(--db-surface-white);color:inherit}button:disabled{opacity:.5;cursor:default}.primary{background:var(--db-primary);color:var(--db-surface-white);border-color:var(--db-primary)}main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;max-width:1250px;margin:auto;padding:24px}.card{padding:24px;background:var(--db-surface-white);border:1px solid var(--db-border-divider);border-radius:var(--db-radius-dialog);margin-bottom:20px}aside{align-self:start;position:sticky;top:20px}aside ol{list-style:none;padding:0}aside li{margin:8px 0}aside button{width:100%;text-align:left;overflow-wrap:anywhere}aside [aria-current=true]{border-color:var(--db-primary)}.draft-row{display:flex;gap:5px;align-items:stretch}.draft-select{flex:1;min-width:0}.draft-status{display:block;font-size:11px;color:var(--db-text-muted);margin-top:3px}aside .draft-remove{width:32px;flex-shrink:0;padding:6px;display:grid;place-items:center;color:#bc202b}.draft-remove svg{width:16px;height:16px}.draft-menu{position:fixed;z-index:1000;border:1px solid var(--db-border-input);border-radius:7px;padding:5px;background:var(--db-surface-white);box-shadow:0 4px 18px #0002}.draft-menu button{border:0;color:#bc202b}.draft-menu button:hover{background:var(--db-surface-muted)}.ownership a{display:inline-block;margin-right:12px;overflow-wrap:anywhere;color:var(--db-link)}.ownership>label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}.ownership-input{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ownership-input input{flex:1;min-width:180px}.ownership-input button{flex-shrink:0}.ownership details{font-size:12px;overflow-wrap:anywhere}.form-body{border:0;margin:0;padding:0;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.field{min-width:0}.field>label{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;font-size:13px;font-weight:bold;margin-bottom:7px}.wide{grid-column:1/-1}input:not([type=checkbox]):not([type=file]),textarea,select{width:100%;padding:10px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-small);background:var(--db-surface-white);color:inherit}textarea{min-height:130px;resize:vertical}.input-warning{color:#896300;background:#fff4be;border:1px solid #e7c95c;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:normal}.required,.error{color:#bc202b}.hint{font-size:12px;color:var(--db-text-muted)}.checks{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.checks label{border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);padding:5px 8px;font-size:12px}.checks label:has(:checked){border-color:var(--db-primary)}.item-row{display:flex;align-items:end;gap:8px;margin:10px 0}.item-row label{flex:1}.member{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control)}.member input,.member>button{height:44px}.member>button{align-self:end}.member label,.named-link label{font-size:12px}.named-link{display:grid;gap:10px}.upload{margin-top:12px}.upload input{display:block;font-size:12px;font-weight:normal;margin-top:5px;max-width:100%}.layout-preview{border-top:1px solid var(--db-border-divider);margin-top:24px}.layout-control{max-width:480px;margin-bottom:16px}.layout-control label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}.preview-body{max-width:480px}.layout-preview :deep(.artist-visual){margin:14px 0}.layout-preview :deep(.separate-logo){height:100px;margin:14px 0}.preview-heading{display:flex;align-items:center;gap:14px}.input-icon-preview{width:112px;height:112px;margin-top:12px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-surface)}.icon-preview{width:48px;height:48px;border-radius:var(--db-radius-surface)}.consent{max-width:900px;margin:24px auto;line-height:1.9}.consent li{margin-bottom:18px}.consent button{display:block;margin-top:20px}.import-label{display:block;margin-top:16px;font-size:12px}.delete-band{display:block;margin:20px 0 0 auto;color:#bc202b;border-color:#bc202b}.save-bar{position:sticky;bottom:16px;z-index:5;display:flex;align-items:stretch;gap:12px;margin-bottom:30px}.save-notice{min-height:48px;font-size:14px;line-height:1.4;flex:1;min-width:0;margin:0;padding:12px 16px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-surface);background:var(--db-surface-white);box-shadow:0 3px 16px #0002;overflow-wrap:anywhere;max-height:30vh;overflow:auto}.save{display:block;min-height:48px;font-size:14px;line-height:1.4;width:fit-content;flex-shrink:0;padding:12px 24px;margin-left:auto}.save-notice.error{border-color:#bc202b}@media(max-width:760px){.save-bar{flex-direction:column;align-items:stretch}.save-notice{flex:none}.save{align-self:flex-end}}.loading{padding:24px}input[aria-invalid=true]{border-color:#bc202b}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:2px}@media(max-width:760px){main{display:block;padding:16px}.grid{grid-template-columns:1fr}aside{position:static}.card{padding:18px}.member{grid-template-columns:1fr}.consent{margin:16px}h1{font-size:20px}}
+.registration{font-family:Arial,'Yu Gothic',sans-serif;background:var(--db-background);color:var(--db-text);line-height:1.7;min-height:100vh}.registration *{box-sizing:border-box}header{padding:24px max(24px,calc((100vw - 1200px)/2));background:var(--db-surface-white);border-bottom:1px solid var(--db-border-divider)}h1{font-size:24px;margin:0 0 8px}h2{font-size:19px}h3{margin:0 0 22px;padding-bottom:10px;border-bottom:1px solid var(--db-border-divider)}p{font-size:13px}.mode-switch{display:inline-flex;gap:6px;margin:10px 0 0 12px}.mode-switch button{padding:6px 14px;font-size:12px}.mode-switch [aria-pressed=true]{background:var(--db-primary);border-color:var(--db-primary);color:var(--db-surface-white)}.mode{font-size:12px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-tag);padding:3px 12px}button,input,select,textarea{font:inherit}button{cursor:pointer;padding:9px 14px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);background:var(--db-surface-white);color:inherit}button:disabled{opacity:.5;cursor:default}.primary{background:var(--db-primary);color:var(--db-surface-white);border-color:var(--db-primary)}main{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;max-width:1250px;margin:auto;padding:24px}.card{padding:24px;background:var(--db-surface-white);border:1px solid var(--db-border-divider);border-radius:var(--db-radius-dialog);margin-bottom:20px}aside{align-self:start;position:sticky;top:20px}aside ol{list-style:none;padding:0}aside li{margin:8px 0}aside button{width:100%;text-align:left;overflow-wrap:anywhere}aside [aria-current=true]{border-color:var(--db-primary)}.draft-row{display:flex;gap:5px;align-items:stretch}.draft-select{flex:1;min-width:0}.draft-status{display:block;font-size:11px;color:var(--db-text-muted);margin-top:3px}aside .draft-remove{width:32px;flex-shrink:0;padding:6px;display:grid;place-items:center;color:#bc202b}.draft-remove svg{width:16px;height:16px}.draft-menu{position:fixed;z-index:1000;border:1px solid var(--db-border-input);border-radius:7px;padding:5px;background:var(--db-surface-white);box-shadow:0 4px 18px #0002}.draft-menu button{border:0;color:#bc202b}.draft-menu button:hover{background:var(--db-surface-muted)}.ownership a{display:inline-block;margin-right:12px;overflow-wrap:anywhere;color:var(--db-link)}.ownership>label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}.ownership-input{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ownership-input input{flex:1;min-width:180px}.ownership-input button{flex-shrink:0}.ownership details{font-size:12px;overflow-wrap:anywhere}.form-body{border:0;margin:0;padding:0;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.field{min-width:0}.field>label{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;font-size:13px;font-weight:bold;margin-bottom:7px}.wide{grid-column:1/-1}input:not([type=checkbox]):not([type=file]),textarea,select{width:100%;padding:10px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-small);background:var(--db-surface-white);color:inherit}textarea{min-height:130px;resize:vertical}.input-warning{color:#896300;background:#fff4be;border:1px solid #e7c95c;border-radius:4px;padding:2px 7px;font-size:11px;font-weight:normal}.required,.error{color:#bc202b}.hint{font-size:12px;color:var(--db-text-muted)}.checks{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.checks label{border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);padding:5px 8px;font-size:12px}.checks label:has(:checked){border-color:var(--db-primary)}.item-row{display:flex;align-items:end;gap:8px;margin:10px 0}.item-row label{flex:1}.member{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:15px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control)}.member input,.member>button{height:44px}.member>button{align-self:end}.member label,.named-link label{font-size:12px}.named-link{display:grid;gap:10px}.upload{margin-top:12px}.upload input{display:block;font-size:12px;font-weight:normal;margin-top:5px;max-width:100%}.layout-preview{border-top:1px solid var(--db-border-divider);margin-top:24px}.layout-control{max-width:480px;margin-bottom:16px}.layout-control label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}.preview-body{max-width:var(--db-registration-preview-width)}.layout-preview :deep(.artist-visual){margin:14px 0}.layout-preview :deep(.separate-logo){height:100px;margin:14px 0}.preview-heading{display:flex;align-items:center;gap:14px}.input-icon-preview{width:112px;height:112px;margin-top:12px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-surface)}.icon-preview{width:48px;height:48px;border-radius:var(--db-radius-surface)}.consent{max-width:900px;margin:24px auto;line-height:1.9}.consent li{margin-bottom:18px}.consent button{display:block;margin-top:20px}.import-label{display:block;margin-top:16px;font-size:12px}.delete-band{display:block;margin:20px 0 0 auto;color:#bc202b;border-color:#bc202b}.save-bar{position:sticky;bottom:16px;z-index:5;display:flex;align-items:stretch;gap:12px;margin-bottom:30px}.save-notice{min-height:48px;font-size:14px;line-height:1.4;flex:1;min-width:0;margin:0;padding:12px 16px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-surface);background:var(--db-surface-white);box-shadow:0 3px 16px #0002;overflow-wrap:anywhere;max-height:30vh;overflow:auto}.save{display:block;min-height:48px;font-size:14px;line-height:1.4;width:fit-content;flex-shrink:0;padding:12px 24px;margin-left:auto}.save-notice.error{border-color:#bc202b}@media(max-width:760px){.save-bar{flex-direction:column;align-items:stretch}.save-notice{flex:none}.save{align-self:flex-end}}.loading{padding:24px}input[aria-invalid=true]{border-color:#bc202b}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:2px}@media(max-width:760px){main{display:block;padding:16px}.grid{grid-template-columns:1fr}aside{position:static}.card{padding:18px}.member{grid-template-columns:1fr}.consent{margin:16px}h1{font-size:20px}}
 .link-editor,.link-entry{display:grid;gap:8px}
 .link-entry{grid-template-columns:minmax(0,25%) minmax(0,1fr) var(--db-header-button-height);align-items:center}
 .link-entry input,.link-entry select,.link-entry .link-remove{box-sizing:border-box;height:var(--db-header-button-height);min-width:0}
@@ -583,4 +627,13 @@ onUnmounted(() => {
 @media(max-width:580px){.link-entry{grid-template-columns:minmax(0,1fr) var(--db-header-button-height)}.link-entry select{grid-column:1/-1}.link-entry input{grid-column:1}.link-entry:first-child input:first-of-type{grid-column:1/-1}.link-entry input:nth-of-type(2){grid-column:1;grid-row:auto}.link-entry .link-remove{grid-column:2;grid-row:2}}
 
 .image-crop-controls{display:flex;gap:8px;flex-wrap:wrap;margin-block:8px}
+
+.band-edit-content[hidden]{display:none}
+.moderation-tabs{margin:12px auto 0;padding-inline:24px;width:min(100%,1250px)}
+@media(min-width:761px){
+ .independent-panes .registration-editor{height:100dvh;width:100%;grid-template-rows:minmax(0,1fr);padding-bottom:12px}
+ .independent-panes .registration-editor>aside,.independent-panes .editor-column{height:100%;min-height:0;overflow:auto}
+ .independent-panes .registration-editor>aside{position:static;margin-bottom:0;padding:16px}
+ .independent-panes .editor-column{padding-inline-end:8px}
+}
 </style>

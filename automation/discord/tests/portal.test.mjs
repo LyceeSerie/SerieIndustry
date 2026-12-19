@@ -646,3 +646,73 @@ test('registration suggestions expose only approved public tag fields, never oth
  assert.deepEqual(Object.keys(data.suggestionBands[0]).sort(),['サブジャンル','属性','募集パート','バンドメンバー'].sort())
  assert.doesNotMatch(JSON.stringify(data.suggestionBands),/PRIVATE_/)
 })
+
+test('web moderation shares quorum and history, rejects ordinary users and restricts reopening',async()=>{
+ const {h,call,session}=backend()
+ h.properties.MODERATOR_APPROVE_THRESHOLD='3'
+ h.properties.MODERATOR_REJECT_THRESHOLD='3'
+ const mod='777777777777777777'
+ await session();await session(mod)
+ const created=await call({kind:'portal_save',submissionId:randomUUID(),band:{活動名:'Web審査テスト',コメント:'最初の版'}})
+ const id=created.id
+ const read=(reviewRole,actor=uid)=>call({kind:'portal_review_read',reviewRole,registrationId:id,page:1},actor)
+ let sequence=900000000000000000n
+ const act=(reviewRole,action,revision,actor=uid)=>call({kind:'portal_review_action',reviewRole,action,revision,registrationId:id,interactionId:String(++sequence)},actor)
+ assert.equal((await read('user')).code,'ROLE_REQUIRED')
+ assert.equal((await act('user','approve',1)).code,'ROLE_REQUIRED')
+ assert.equal((await act('admin','reject',1)).status,'pending')
+ assert.equal((await act('moderator','reject',1,mod)).status,'rejected')
+ assert.equal((await act('moderator','reopen',1,mod)).code,'ADMIN_REQUIRED')
+ const rejected=await read('moderator',mod)
+ assert.equal(rejected.canReopen,false)
+ assert.equal(rejected.history[0].status,'rejected')
+ assert.equal((await act('admin','reopen',1)).revision,2)
+ assert.equal((await act('admin','approve',1)).code,'STALE_REVIEW')
+ assert.equal((await act('admin','approve',2)).status,'pending')
+ assert.equal((await act('moderator','approve',2,mod)).status,'approved')
+ const result=await read('admin')
+ assert.equal(result.record.published['コメント'],'最初の版')
+ assert.ok(result.history.some(entry=>entry.revision===1&&entry.status==='rejected'))
+ assert.ok(result.history.find(entry=>entry.revision===2).previous)
+ assert.equal(JSON.stringify(result).includes('ownerUserIds'),false)
+})
+
+test('worker derives moderation access from verified roles and keeps reads private',async()=>{
+ const moderatorId='777777777777777777'
+ const settings={...env,MODERATOR_ROLE_IDS:moderatorId}
+ const ordinary=await login()
+ const blocked=await handlePortal(request('/api/moderation?reviewRole=admin',ordinary),settings,{},'',noIO)
+ assert.equal((await blocked.json()).code,'PORTAL_FORBIDDEN')
+ const mod={...ordinary,accessToken:'moderator-token'}
+ mod.cookie='__Host-vbd_session='+await seal(mod,env.PORTAL_SESSION_SECRET,'session')
+ const calls=[]
+ const io=async(url,options)=>{
+  if(url.startsWith('https://discord.com/'))return Response.json({roles:[moderatorId]})
+  calls.push(JSON.parse(JSON.parse(options.body).payload))
+  return Response.json({ok:true,history:[]})
+ }
+ const result=await handlePortal(request('/api/moderation?reviewRole=admin',mod),settings,{},'',io)
+ assert.equal(result.ok,true)
+ assert.match(result.headers.get('Cache-Control'),/no-store/)
+ assert.equal(calls[0].reviewRole,'moderator')
+ const csrf=await handlePortal(request('/api/moderation',mod,{action:'reopen'},{'X-CSRF-Token':'invalid'}),settings,{},'',noIO)
+ assert.equal((await csrf.json()).code,'CSRF_REJECTED')
+})
+
+test('review notice link keeps only its validated band and version through login completion',async()=>{
+ const id='12345678-1234-4234-8234-123456789abc'
+ const query='tab=moderation&registrationId='+id+'&revision=2'
+ const entry=await handlePortal(request('/VRCBandDB/register?start=1&'+query+'&redirect=https://bad.example'),env,{},'',noIO)
+ assert.equal(entry.headers.get('Location'),'/auth/login?'+query)
+ const auth=await handlePortal(request('/auth/login?'+query),env,{},'',noIO)
+ const oauth=auth.headers.get('Set-Cookie').match(/__Host-vbd_oauth=([^;]+)/)[1]
+ const authState=await open(oauth,env.PORTAL_SESSION_SECRET,'oauth')
+ assert.equal(authState.reviewQuery,'?'+query)
+ const callback=await handlePortal(request('/auth/callback?code=test&state='+authState.state,{cookie:'__Host-vbd_oauth='+oauth}),env,{},'',async url=>
+   url.includes('/oauth2/token')?Response.json({access_token:'test-token',expires_in:600}):Response.json({id:uid,username:'test'}))
+ const pending=callback.headers.get('Set-Cookie').match(/__Host-vbd_login=([^;]+)/)[1]
+ const done=await handlePortal(request('/auth/complete',{cookie:'__Host-vbd_login='+pending}),env,{},'',async()=>Response.json({ok:true}))
+ assert.equal(done.headers.get('Location'),'/VRCBandDB/register?'+query)
+ const invalid=await handlePortal(request('/VRCBandDB/register?start=1&tab=moderation&registrationId=https://bad.example&revision=2'),env,{},'',noIO)
+ assert.equal(invalid.headers.get('Location'),'/auth/login')
+})

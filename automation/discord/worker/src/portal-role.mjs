@@ -6,7 +6,7 @@ export function createRoleChecker(readRole, { now = Date.now, ttlMs = 30000, max
   return async function checkRole(user, env, fetchImpl, { allowCache = false } = {}) {
     if (!user.accessToken) return 'user'
     const scope = JSON.stringify([
-      env.DISCORD_APPLICATION_ID, env.DISCORD_GUILD_ID, env.ADMIN_ROLE_IDS || '',
+      env.DISCORD_APPLICATION_ID, env.DISCORD_GUILD_ID, env.ADMIN_ROLE_IDS || '', env.MODERATOR_ROLE_IDS || '',
       user.uid || '', user.sid || '', user.accessToken,
     ])
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(scope))

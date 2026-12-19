@@ -39,6 +39,7 @@ export type Me = {
     role?: string;
     userId?: string;
     canManage?: boolean;
+    canModerate?: boolean;
     csrf: string;
     records: ({
         id: string;

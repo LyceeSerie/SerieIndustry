@@ -1,4 +1,5 @@
 {
+  "moderationDiff":{"forbidden":"Webで審査内容を確認できるのは管理人とモデレーターです。","historicalLink":"通知の版 {revision} を表示しています。投票する場合は最新版を開いてください。","missingLinkedVersion":"通知の版 {revision} は履歴にありません。最新版を表示しています。","before":"変更前","after":"変更後","layout":"差分の表示方法","images":"画像","text":"テキスト","updated":"変更項目：{fields}","noChanges":"変更なし","missingVersion":"比較する版がありません。","empty":"未入力"},
   "imageCrop":{"apply":"切り抜きを適用","loadError":"画像を読み込めませんでした。URLと公開設定を確認してください。","title":"表示用の切り抜き","reset":"切り抜きをリセット"},
   "logoPlacement": {"resetTransform":"サイズ・回転をリセット","move":"ロゴを移動","resize":"ロゴを拡大・縮小","rotate":"ロゴを回転","help":"ロゴ本体をドラッグして移動、右下の四角で拡大・縮小、上の丸で回転できます。キーボードでは各ハンドルを選んで矢印キーを使います。"},
   "linkEditor": {"domainMismatch":"選択したサービスとリンク先のドメインが一致しません。","template":"追加するサービス","service":"サービス","title":"表示名（任意）","up":"上へ","down":"下へ","requiredX":"X のリンクを1件以上入力してください。","add":"＋ リンクを追加"},

@@ -91,7 +91,7 @@ test('the current rejected notice retains the reopen button',async()=>{
  record.status='rejected';record.noticeDirty=true;store.save(record)
  await drain(f.config,f.options)
  assert.equal(f.messages.size,1)
- assert.deepEqual(f.messages.get(record.messageId).components[0].components.map(button=>button.label),['再承認'])
+ assert.deepEqual(f.messages.get(record.messageId).components[0].components.map(button=>button.label),['再承認','Webで確認'])
  assert.equal(store.all()[0].messageId,record.messageId)
  assert.equal(f.requests.some(request=>request.options.method==='DELETE'),false)
  assert.deepEqual(await drain(f.config,f.options),{processed:0,idle:true})
