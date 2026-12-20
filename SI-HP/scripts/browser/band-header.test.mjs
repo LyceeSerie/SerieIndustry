@@ -4,7 +4,7 @@ import { webkit } from 'playwright'
 import { createServer } from 'vite'
 
 const actionOrder = [
-  '動画プレーヤー', 'イベントカレンダー', 'メンバー募集検索', 'Discord', '運営情報', 'マイページ',
+  '動画プレーヤー', 'イベントカレンダー', 'メンバー募集検索', 'Discord', '運営情報', '登録・編集',
 ]
 
 // The original bug let the wordmark overflow its button into the first action.
