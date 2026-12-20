@@ -127,7 +127,7 @@
     "genre": "ジャンル",
     "recruitmentAttributes": "募集属性",
     "recruitingBands": "メンバー募集中のバンド",
-    "availableMusicians": "バンド参加希望の奏者",
+    "availableMusicians": "バンド参加希望のユーザー",
     "noRecruitingBands": "募集パートのあるバンドはありません。",
     "noAvailableMusicians": "掲載中の奏者はいません。",
     "directoryError": "一覧を読み込めませんでした。",
