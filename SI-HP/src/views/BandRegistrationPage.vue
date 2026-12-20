@@ -225,20 +225,27 @@ async function load() {
     }
 }
 async function switchMode(mode: string) {
-    if (!canManage.value || busy.value || mode === (admin.value ? 'admin' : 'user'))
+    if (busy.value || (mode === 'admin' ? admin.value || roleBlockedUntil.value > 0 : !canManage.value || !admin.value))
         return;
-    if (dirty.value && !confirm('未保存の入力があります。破棄してモードを切り替えますか？'))
+    if ((dirty.value || recruitmentDirty.value || musicianProfileDirty.value) && !confirm('未保存の入力があります。破棄してモードを切り替えますか？'))
         return;
-    recoveryStore?.clear();
+    const previousRecovery = recoveryStore;
     const previous = requestedMode.value;
     busy.value = true;
     requestedMode.value = mode;
     closeDraftMenu();
     try {
-        if (await load())
+        if (await load()) {
+            if (mode === 'admin' && !admin.value) {
+                requestedMode.value = previous;
+                message(t('registration.managementRoleMissing'), true);
+                return;
+            }
+            previousRecovery?.clear();
             sessionStorage.setItem('vbd-portal-mode', mode);
-        else
+        } else {
             requestedMode.value = previous;
+        }
     }
     finally {
         busy.value = false;
@@ -479,6 +486,7 @@ async function logout() {
     try {
         await api('/api/logout', {});
         clearSessionDrafts(sessionStorage);
+        sessionStorage.removeItem('vbd-portal-mode');
         recoveryStore = undefined;
         dirty.value = false;
         location.href = '/auth/logged-out';
@@ -534,6 +542,7 @@ onUnmounted(() => {
     <div class="registration-body" :inert="loggingOut">
     <header><div class="registration-brand-row"><a class="registration-brand-link" :href="local?uiLinks.bandHome:'https://serieindustry.com'+uiLinks.bandHome" :aria-label="t('registration.backToDb')"><BandWordmark/></a><span aria-hidden="true">｜</span><h1>{{ t('navigation.register') }}</h1></div><span class="mode">{{ admin?'管理用':canManage?'個人用':'通常用' }}</span>
       <div v-if="canManage" class="mode-switch" role="group" aria-label="利用モード"><button type="button" :aria-pressed="admin" :disabled="busy||roleBlockedUntil>0" @click="switchMode('admin')">{{ t('registration.adminMode') }}</button><button type="button" :aria-pressed="!admin" :disabled="busy" @click="switchMode('user')">{{ t('registration.personalMode') }}</button></div>
+      <div v-else-if="loaded" class="mode-switch"><button type="button" :disabled="busy||roleBlockedUntil>0" @click="switchMode('admin')">{{ t('registration.checkManagementRole') }}</button></div>
       <p>{{ admin?'登録済みバンドの編集と運営登録ができます。':t('registration.personalDescription') }}変更は承認後に公開されます。</p>
       <p class="privacy-link">ログイン状態の維持と安全な操作のためにCookieを使用します。<br><a :href="local?'/#/privacy':'https://serieindustry.com/#/privacy'" target="_blank" rel="noopener noreferrer">プライバシー・外部送信について（別タブ）</a></p>
       <div class="header-account-area"><p class="discord-announcement" id="discord-updates">{{ t('registration.discordUpdates') }}</p><div class="header-account-actions"><a class="account-action discord-action" :href="uiLinks.discord" target="_blank" rel="noopener noreferrer" aria-describedby="discord-updates" :aria-label="t('common.openNewTab',{label:t('navigation.discord')})">{{ t('navigation.discord') }} <UiIcon/></a><button class="account-action logout-action" type="button" :disabled="busy" @click="logout">{{ loggingOut?'ログアウト中…':t('common.logout') }}</button></div></div>

@@ -206,6 +206,8 @@
     },
     "imageHelp": "画像リンクの入力、または画像のアップロードで表示できます。アップロードした画像は芹井産業のGoogle Driveに保存されます。",
     "adminMode": "管理用",
+    "checkManagementRole": "管理権限を確認",
+    "managementRoleMissing": "管理人ロールを確認できませんでした。ログイン中のDiscordアカウントと、サーバーで付与されているロールを確認してください。",
     "personalMode": "個人用",
     "openPersonal": "個人用で開く",
     "save": "登録・変更を保存",
