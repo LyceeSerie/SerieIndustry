@@ -12,17 +12,22 @@ function xImage(value: string): Image | null {
   if (!/^[a-zA-Z0-9_]{1,15}$/.test(id)) return null
   return { url: `https://unavatar.io/x/${encodeURIComponent(id)}?fallback=false`, source: `https://x.com/${id}` }
 }
+export function xProfileAvatar(link: string): Image | null {
+  try {
+    const url = new URL(link)
+    if (!['https:', 'http:'].includes(url.protocol) ||
+        !['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'].includes(url.hostname)) return null
+    const path = url.pathname.split('/').filter(Boolean)
+    return path.length === 1 ? xImage(path[0]!) : null
+  } catch {
+    return null
+  }
+}
 export function bandAvatar(band: AvatarBand): Image | null {
   if (band.icon || band.logo || band.photo) return band.icon || band.logo || band.photo
   for (const link of band.links) {
-    try {
-      const url = new URL(link.url)
-      if (!['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com'].includes(url.hostname)) continue
-      const path = url.pathname.split('/').filter(Boolean)
-      if (path.length !== 1 || ['home', 'intent', 'share', 'search', 'explore', 'i'].includes(path[0]!.toLowerCase())) continue
-      const image = xImage(path[0]!)
-      if (image) return image
-    } catch { /* Invalid links do not provide a profile icon. */ }
+    const image = xProfileAvatar(link.url)
+    if (image) return image
   }
   for (const member of band.members || []) {
     const image = xImage(member.twitterId)

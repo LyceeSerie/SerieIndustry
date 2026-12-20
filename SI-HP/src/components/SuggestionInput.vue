@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
 import { filterSuggestions } from '../registration/suggestions.mjs'
-const props=defineProps<{modelValue:string;options:string[];label:string}>()
-const emit=defineEmits<{'update:modelValue':[value:string]}>()
+const props=defineProps<{modelValue:string;options:string[];label:string;maxLength?:number;form?:string;placeholder?:string;keepOpenOnSelect?:boolean}>()
+const emit=defineEmits<{'update:modelValue':[value:string];select:[value:string]}>()
 const id=useId(),root=ref<HTMLElement|null>(null),input=ref<HTMLInputElement|null>(null),opened=ref(false),active=ref(-1)
 const matches=computed(()=>filterSuggestions(props.options,props.modelValue))
-function choose(value:string){if(input.value?.matches(':disabled'))return;emit('update:modelValue',value);opened.value=false;active.value=-1;input.value?.focus()}
-function outside(event:PointerEvent){if(event.target instanceof Node&&!root.value?.contains(event.target))opened.value=false}
+function choose(value:string){
+  if(input.value?.matches(':disabled'))return
+  emit('update:modelValue',value)
+  opened.value=props.keepOpenOnSelect
+  active.value=-1
+  input.value?.focus()
+  emit('select',value)
+}
+function outside(event:PointerEvent){if(root.value&&!event.composedPath().includes(root.value))opened.value=false}
 function blur(event:FocusEvent){if(!root.value?.contains(event.relatedTarget as Node|null))opened.value=false}
 function key(event:KeyboardEvent){
   if(event.isComposing)return
@@ -24,7 +31,7 @@ onUnmounted(()=>document.removeEventListener('pointerdown',outside))
 <template>
   <div ref="root" class="suggestion-input" @focusout="blur">
     <label :for="id">{{ label }}</label>
-    <input :id="id" ref="input" :value="modelValue" maxlength="1000" role="combobox" autocomplete="off" :aria-expanded="opened&&matches.length>0" :aria-controls="`${id}-options`" aria-autocomplete="list" :aria-activedescendant="opened&&active>=0?`${id}-${active}`:undefined" @input="emit('update:modelValue',($event.target as HTMLInputElement).value);opened=true;active=-1" @focus="opened=true" @keydown="key">
+    <input :id="id" ref="input" :value="modelValue" :form="form" :maxlength="maxLength??1000" :placeholder="placeholder" role="combobox" autocomplete="off" :aria-expanded="opened&&matches.length>0" :aria-controls="`${id}-options`" aria-autocomplete="list" :aria-activedescendant="opened&&active>=0?`${id}-${active}`:undefined" @input="emit('update:modelValue',($event.target as HTMLInputElement).value);opened=true;active=-1" @focus="opened=true" @keydown="key">
     <ul v-if="opened&&matches.length" :id="`${id}-options`" role="listbox" :aria-label="label">
       <li v-for="(option,index) in matches" :id="`${id}-${index}`" :key="option" role="option" :aria-selected="active===index" @pointerdown.prevent="choose(option)">{{ option }}</li>
     </ul>

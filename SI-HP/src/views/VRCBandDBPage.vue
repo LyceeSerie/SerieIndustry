@@ -11,6 +11,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createBandNavigation, readBandNavigation } from '../band-navigation.mjs'
 import BandLiveEvents from '../components/BandLiveEvents.vue'
+import { loadPublicRecruitment } from '../band-recruitment'
 import BandOptionalTags from '../components/BandOptionalTags.vue'
 import BandTagButton from '../components/BandTagButton.vue'
 import BandTeamModal from '../components/BandTeamModal.vue'
@@ -108,9 +109,23 @@ const genreMode = ref<'AND' | 'OR'>('AND')
 const subgenreOptions = computed(() => getSubgenreOptions(bands.value, genre.value, genreMode.value))
 watch(subgenreOptions, options => { if (sub.value && !options.includes(sub.value)) sub.value = '' })
 const route = useRoute()
-const navigation = createBandNavigation(useRouter(), appSettings.vrcBandDb)
+const router = useRouter()
+const navigation = createBandNavigation(router, appSettings.vrcBandDb)
 const navigationState = computed(() => readBandNavigation(route.query, appSettings.vrcBandDb))
 const selected = computed(() => bands.value.find(band => band.id === navigationState.value.bandId) || null)
+const bandWithPublicRecruitment = ref('')
+watch(() => selected.value?.recruitingParts.length ? selected.value.id : '', async (id, _, onCleanup) => {
+  bandWithPublicRecruitment.value = ''
+  if (!id) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  try {
+    const listings = await loadPublicRecruitment(id, controller.signal)
+    if (!controller.signal.aborted && listings.length) bandWithPublicRecruitment.value = id
+  } catch {
+    // Keep the parts visible if published listings cannot be confirmed.
+  }
+}, { immediate: true })
 watch(() => selected.value?.id, async () => {
   await nextTick()
   if(window.matchMedia('(min-width:761px)').matches)detailPane.value?.scrollTo({top:0})
@@ -164,9 +179,12 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
     <header ref="dbHeader" class="db-header" :class="{'has-events':showLiveEvents,'has-music':musicEnabled}">
       <button class="mobile-toggle" :aria-expanded="drawer" aria-controls="band-search-panel" aria-label="検索条件を開閉" @click="toggleNavigation"><UiIcon name="menu"/></button>
       <button class="brand" :aria-label="t('navigation.home')" @click="home"><img class="brand-icon" :src="brandIcon" alt="" width="48" height="48"/><BandWordmark header class="brand-text"/></button>
-      <div class="header-actions"><button v-if="musicEnabled" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :aria-label="t('music.title')" :title="t('music.title')" @click="musicPlayer?.openQueue()"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg><span class="header-action-label">{{ t('music.title') }}</span></button><a v-if="showLiveEvents" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.events" :aria-label="t('navigation.events')" :title="t('navigation.events')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18"/></svg><span class="header-action-label">{{ t('navigation.events') }}</span></a><BandTeamModal ref="teamModal"/>
+      <div class="header-actions"><button v-if="musicEnabled" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :aria-label="t('music.title')" :title="t('music.title')" @click="musicPlayer?.openQueue()"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg><span class="header-action-label">{{ t('music.title') }}</span></button><a v-if="showLiveEvents" class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.events" :aria-label="t('navigation.events')" :title="t('navigation.events')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18"/></svg><span class="header-action-label">{{ t('navigation.events') }}</span></a>
+      <RouterLink :to="{name:'BandRecruitmentDirectory'}" class="db-header-button db-header-button--muted db-header-button--icon-mobile" :aria-label="t('recruitment.directory')" :title="t('recruitment.directory')"><UiIcon name="person-entry" class="header-action-icon"/><span class="header-action-label">{{ t('recruitment.directory') }}</span></RouterLink>
       <a class="discord-button db-header-button db-header-button--muted db-header-button--icon-mobile" :href="uiLinks.discord" target="_blank" rel="noopener noreferrer" aria-label="Discordを開く（別タブ）" :title="t('navigation.discord')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 5 5 6C3 10 2 14 3 18l4 2 2-3h6l2 3 4-2c1-4 0-8-2-12l-3-1-1 2H9Z"/><circle cx="8.5" cy="12" r="1"/><circle cx="15.5" cy="12" r="1"/><path d="M8 16c2 1 6 1 8 0"/></svg><span class="header-action-label">{{ t('navigation.discord') }}</span></a>
-      <a class="register db-header-button db-header-button--icon-mobile" :href="formUrl" @click.prevent="registrationModal?.open()" aria-haspopup="dialog" :aria-label="t('navigation.register')" :title="t('navigation.register')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5v15h14v-7M15 4l5 5M10 14l1-5 7-7 5 5-7 7Z"/></svg><span class="header-action-label">{{ t('navigation.register') }}</span></a></div>
+      <BandTeamModal ref="teamModal"/>
+      <a class="register db-header-button db-header-button--icon-mobile" :href="formUrl" @click.prevent="registrationModal?.open()" aria-haspopup="dialog" :aria-label="t('navigation.register')" :title="t('navigation.register')"><svg class="header-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5H5v15h14v-7M15 4l5 5M10 14l1-5 7-7 5 5-7 7Z"/></svg><span class="header-action-label">{{ t('navigation.register') }}</span></a>
+      </div>
     </header>
     <div class="notice selectable-copy" role="status"><strong v-if="isTest">テスト環境（架空データ）｜</strong><template v-if="loading">登録情報を読み込み中…</template><template v-else-if="error">{{ error }} <button @click="load">{{ t('common.retry') }}</button></template><template v-else>登録情報の取込日時：{{ updatedAt }}（日本時間）</template></div>
     <button v-if="drawer" class="scrim" aria-label="検索条件を閉じる" @click="drawer = false"></button>
@@ -237,7 +255,14 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
           <div v-if="selected.genres.length || selected.subgenres.length" class="chips genre-chips" role="group" aria-label="ジャンル"><BandTagButton v-for="tag in selected.genres.filter(Boolean)" :key="`genre-${tag}`" :tag="tag" :selected="genre===tag" @select="searchByTag('genre',tag)"/><BandTagButton v-for="tag in selected.subgenres.filter(Boolean)" :key="`sub-${tag}`" :tag="tag" :selected="sub===tag" @select="searchByTag('sub',tag)"/></div>
           <div v-if="selected.types.length || selected.styles.length || selected.platforms.length || selected.activityLabel" class="chips" role="group" aria-label="活動形態・プラットフォーム"><BandTagButton v-for="tag in selected.types" :key="`type-${tag}`" :tag="tag" :selected="type===tag" @select="searchByTag('type',tag)"/><BandTagButton v-for="tag in selected.styles" :key="`style-${tag}`" :tag="tag" :selected="style===tag" @select="searchByTag('style',tag)"/><BandTagButton v-for="tag in selected.platforms" :key="`platform-${tag}`" :tag="tag" :selected="platforms.includes(tag)" @select="searchByTag('platform',tag)"/><BandTagButton v-if="selected.activityLabel" :tag="selected.activityLabel" :selected="status===selected.activityStatus" @select="searchByTag('status',selected!.activityStatus)"/></div>
           <BandOptionalTags :title="t('labels.attributes')" :show-heading="false" :tags="selected.attributes" :selected-tags="attributes" searchable @select="searchByTag('attribute',$event)"/>
-          <section v-if="selected.recruitingParts.length" class="recruiting-section" :aria-label="t('labels.recruitingParts')"><BandOptionalTags :title="t('labels.recruitingParts')" :tags="selected.recruitingParts" :selected-tags="recruitingPart?[recruitingPart]:[]" searchable @select="searchByTag('recruitingPart',$event)"/></section>
+          <section v-if="selected.recruitingParts.length" class="recruiting-section" aria-labelledby="recruiting-heading">
+            <div class="recruiting-heading">
+              <h2 id="recruiting-heading">{{ t('labels.recruitingParts') }}</h2>
+              <button v-if="bandWithPublicRecruitment===selected.id" type="button" class="db-header-button db-header-button--muted"
+                @click="router.push({name:'BandRecruitmentDetail',params:{bandId:selected.id}})">{{ t('recruitment.detail') }}</button>
+            </div>
+            <BandOptionalTags :title="t('labels.recruitingParts')" :show-heading="false" :tags="selected.recruitingParts" :selected-tags="recruitingPart?[recruitingPart]:[]" searchable @select="searchByTag('recruitingPart',$event)"/>
+          </section>
           <template v-if="selected.links.length"><h2>{{ t('labels.links') }}</h2><div class="links"><a v-for="(link, i) in selected.links" :key="i" :href="link.url" target="_blank" rel="noopener noreferrer"><LinkIcon :url="link.url"/>{{ link.label }} <UiIcon/></a></div></template>
           <BandLiveEvents v-if="showLiveEvents" :key="selected.id" :band-id="selected.id" :local-preview="isTest" :sheet-csv-url="appSettings.vrcBandDb.liveEvents.sheetCsvUrl"/>
         </article>
@@ -250,7 +275,9 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
 
 <style scoped>
 
-.recruiting-section{margin-top:28px;padding-top:16px;border-top:1px solid var(--db-border-divider)}.detail .recruiting-section :deep(h2){margin-top:0}
+.recruiting-section{margin-top:28px;padding-top:16px;border-top:1px solid var(--db-border-divider)}
+.recruiting-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.detail .recruiting-heading h2{margin:0}
 .profile-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 16px}.profile-meta .profile-updated{display:inline-flex;align-items:center;min-height:var(--db-profile-meta-height);margin:0;flex-shrink:0;font-size:var(--db-profile-meta-font-size);line-height:20px}.profile-meta :deep(.band-share){margin-left:auto}
 @media(max-width:480px){.db-header.has-music .brand-text{display:none}}
 

@@ -8,6 +8,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { editor as C, readingKey, imageKeys, labels, sections } from '../registration/schema';
 import terms from 'virtual:registration-terms';
 import LiveEventEditor from '../components/LiveEventEditor.vue';
+import RecruitmentRegistration from '../components/RecruitmentRegistration.vue';
 import BandImage from '../components/BandImage.vue';
 import SuggestionInput from '../components/SuggestionInput.vue';
 import { registrationSuggestions } from '../registration/suggestions.mjs';
@@ -38,7 +39,7 @@ function openPreviewEditor() {
 }
 const drafts = ref<Draft[]>([]);
 const fieldChoices = ref<Record<string,string[]>>({...C.defaults});
-const partChoices = ref<string[]>([...defaultMemberParts,...(C.defaults['募集パート']||[])]);
+const partChoices = ref<string[]>([...defaultMemberParts]);
 function makeFormDraft(band:Band,meta:Partial<Draft>={}){return makeDraft(band,meta,fieldChoices.value)}
 const active = ref(0);
 const linkTemplate = ref('other');
@@ -78,6 +79,14 @@ async function openPersonalMode() {
     }
 }
 const editorTab = ref('band');
+const recruitmentDirty = ref(false);
+const musicianProfileDirty = ref(false);
+const profileSubgenres = ref<string[]>([]);
+const profileAttributeSuggestions = ref<string[]>([]);
+const recruitmentLoaded = ref(false);
+const recruitmentEditor = ref<InstanceType<typeof RecruitmentRegistration>>();
+const recruitmentDisclosure = ref<HTMLDetailsElement>();
+const bandForm = ref<HTMLFormElement>();
 const reviewQuery = new URLSearchParams(location.search);
 const linkedReviewId = reviewQuery.get('tab')==='moderation' ? reviewQuery.get('registrationId')||'' : '';
 const linkedReviewRevision = linkedReviewId ? Number(reviewQuery.get('revision'))||undefined : undefined;
@@ -88,12 +97,22 @@ const extraModerationRecords = computed(() => {
     return moderationRecords.value.filter(record=>!ids.has(record.id));
 });
 function selectDraft(index:number) {
+    if (editorTab.value === 'profile') editorTab.value = 'band';
     moderationOnlyId.value = '';
     active.value = index;
 }
 const eventsEnabled = ref(false);
 const loggingOut = ref(false);
 const loginId = ref('');
+const canEditRecruitment = computed(() => !!current.value?.id && current.value.status !== 'deleted' &&
+  (!admin.value || current.value.ownerUserIds?.includes(loginId.value)));
+function recruitmentRecoveryKey(bandId: string) {
+    return `${local?'test':'live'}:${loginId.value}:recruitment:${bandId}`;
+}
+watch([() => current.value?.id, canEditRecruitment, loginId], ([bandId,allowed]) => {
+    recruitmentLoaded.value = !!(bandId && allowed && draftStore(sessionStorage, recruitmentRecoveryKey(bandId)).read());
+    recruitmentDirty.value = false;
+});
 const { ownerInput, ownerSearch, registeredUsers, matchingUsers, validOwner, ownerLabel, transferOwnership } = useBandOwnership({
     current, admin, busy, dirty, local, api, message
 });
@@ -144,8 +163,11 @@ async function load() {
         const data: Me = await api('/api/me?mode=' + requestedMode.value + (linkedReviewId?'&moderation=1':''));
         csrf.value = data.csrf;
         const suggestions=registrationSuggestions([...(data.suggestionBands||[]),...data.records.map(record=>record.band)]);
+        const publicChoices = registrationSuggestions(data.suggestionBands || []).choices;
+        profileSubgenres.value = publicChoices['サブジャンル'] || [];
+        profileAttributeSuggestions.value = [...(C.defaults['属性']||[]), ...(publicChoices['属性']||[])];
         fieldChoices.value={...C.defaults,...suggestions.choices,'属性':[...new Set([...(C.defaults['属性']||[]),...(suggestions.choices['属性']||[])])]};
-        partChoices.value=[...new Set([...defaultMemberParts,...(C.defaults['募集パート']||[]),...suggestions.parts])];
+        partChoices.value=[...new Set([...defaultMemberParts,...suggestions.parts])];
         limits.value = data.limits;
         eventsEnabled.value = local || data.eventsEnabled === true;
         admin.value = data.role === 'admin';
@@ -159,6 +181,7 @@ async function load() {
         drafts.value = data.records.length ? data.records.map(record => makeFormDraft(record.band, record)) : [makeFormDraft({})];
         drafts.value.forEach(draft => baselines.set(draft, draftText(draft)));
         active.value = 0;
+        if ((!loaded.value || accepted.value) && !data.records.length && !data.consentRequired) editorTab.value = 'profile';
         recoveryStore = data.userId || local ? draftStore(sessionStorage, `${local?'test':'live'}:${data.userId || 'preview'}:${admin.value?'admin':'user'}:bands`) : undefined;
         const recovery = recoveryStore?.read<Recovery>();
         if (!data.records.length && recovery?.entries.some(item => !item.id)) drafts.value = [];
@@ -191,7 +214,7 @@ async function load() {
         restoring = false;
         refreshDirty();
         persistDrafts();
-        document.title = `${t('brand.name')}｜${admin.value ? 'バンド管理' : 'バンド登録・編集'}`;
+        document.title = `${t('brand.name')}｜${t('navigation.register')}`;
         message(restored ? '未保存の入力を復元しました。内容を確認して保存してください。' : skipped ? '一時保存後に登録情報が更新・削除されたため、その入力は復元しませんでした。' : consentRequired.value ? '初回登録の前に、同意事項をご確認ください。' : '');
         return true;
     }
@@ -245,38 +268,56 @@ function imageWarningText(value: string) {
     return kind ? t(`registration.imageLinkWarnings.${kind}`) : '';
 }
 async function save() {
-    if (busy.value || !current.value)
+    if (busy.value || !current.value || recruitmentEditor.value?.busy)
         return;
+    const draft = current.value;
+    const saveBand = !draft.id || baselines.get(draft) !== draftText(draft);
+    const editor = recruitmentEditor.value;
+    const saveRecruitment = editor?.dirty === true;
+    if (saveBand && !bandForm.value?.reportValidity()) return;
+    if (saveRecruitment && !editor.validate(() => {
+        if (recruitmentDisclosure.value) recruitmentDisclosure.value.open = true;
+    })) return;
+    if (!saveBand && !saveRecruitment) {
+        message(t('recruitment.noChanges'));
+        return;
+    }
     busy.value = true;
     message('保存しています…');
+    let bandSaved = false;
     try {
-        const draft = current.value;
-        const band = output(draft);
-        if(admin.value&&!draft.id&&hasDuplicateSavedBand(band['活動名']||'',drafts.value))throw Error(t('registration.errors.DUPLICATE_BAND_NAME'));
-        const hash = JSON.stringify(band);
-        if (hash !== draft.hash) {
-            draft.hash = hash;
-            draft.submissionId = crypto.randomUUID();
+        if (saveBand) {
+            const band = output(draft);
+            if(admin.value&&!draft.id&&hasDuplicateSavedBand(band['活動名']||'',drafts.value))throw Error(t('registration.errors.DUPLICATE_BAND_NAME'));
+            const hash = JSON.stringify(band);
+            if (hash !== draft.hash) {
+                draft.hash = hash;
+                draft.submissionId = crypto.randomUUID();
+            }
+            const saved = await api('/api/save', {
+                mode: admin.value ? 'admin' : 'user', registrationId: draft.id, revision: draft.revision, submissionId: draft.submissionId, band
+            });
+            if (Array.isArray(band[C.Links.field])) {
+                draft.band[C.Links.field] = JSON.stringify(band[C.Links.field]);
+                for (const key of C.Links.legacy) delete draft.band[key];
+                draft.links = makeFormDraft(draft.band).links;
+            }
+            draft.id = saved.id;
+            draft.revision = saved.revision;
+            draft.status = saved.status;
+            draft.registrationSource = saved.registrationSource;
+            baselines.set(draft, draftText(draft));
+            refreshDirty();
+            persistDrafts();
+            bandSaved = true;
         }
-        const saved = await api('/api/save', {
-            mode: admin.value ? 'admin' : 'user', registrationId: draft.id, revision: draft.revision, submissionId: draft.submissionId, band
-        });
-        if (Array.isArray(band[C.Links.field])) {
-            draft.band[C.Links.field] = JSON.stringify(band[C.Links.field]);
-            for (const key of C.Links.legacy) delete draft.band[key];
-            draft.links = makeFormDraft(draft.band).links;
-        }
-        draft.id = saved.id;
-        draft.revision = saved.revision;
-        draft.status = saved.status;
-        draft.registrationSource = saved.registrationSource;
-        baselines.set(draft, draftText(draft));
-        refreshDirty();
-        persistDrafts();
-        message(local ? 'このブラウザ内に保存しました。公開データへの送信は行っていません。' : '保存しました。承認後に公開されます。');
+        if (saveRecruitment) await editor.saveChanges();
+        message(local ? 'このブラウザ内に保存しました。公開データへの送信は行っていません。'
+            : saveBand ? '保存しました。バンド情報は承認後に公開されます。' : t('recruitment.saved'));
     }
     catch (e) {
-        message((e as Error).message, true);
+        const detail = (e as Error).message;
+        message(bandSaved ? t('recruitment.partialSave', {detail}) : detail, true);
     }
     finally {
         busy.value = false;
@@ -430,7 +471,7 @@ async function deleteBand() {
 async function logout() {
     if (busy.value || loggingOut.value)
         return;
-    if (dirty.value && !confirm('未保存の入力があります。ログアウトしますか？'))
+    if ((dirty.value || recruitmentDirty.value || musicianProfileDirty.value) && !confirm('未保存の入力があります。ログアウトしますか？'))
         return;
     loggingOut.value = true;
     busy.value = true;
@@ -450,7 +491,7 @@ async function logout() {
 }
 function unload(event: BeforeUnloadEvent) {
     persistDrafts();
-    if (dirty.value) {
+    if (dirty.value || recruitmentDirty.value || musicianProfileDirty.value) {
         event.preventDefault();
         event.returnValue = '';
     }
@@ -491,7 +532,7 @@ onUnmounted(() => {
       @cancel="displayCrop=undefined" @apply-crop="applyDisplayCrop"/>
     <ImageCropDialog v-if="cropUpload" :file="cropUpload.file" :label="cropUpload.key" :limit="cropUpload.limit" @cancel="cancelCrop" @confirm="uploadCropped"/>
     <div class="registration-body" :inert="loggingOut">
-    <header><div class="registration-brand-row"><a class="registration-brand-link" :href="local?uiLinks.bandHome:'https://serieindustry.com'+uiLinks.bandHome" :aria-label="t('registration.backToDb')"><BandWordmark/></a><span aria-hidden="true">｜</span><h1>{{ admin?'バンド管理':'バンド登録・編集' }}</h1></div><span class="mode">{{ admin?'管理用':canManage?'個人用':'通常用' }}</span>
+    <header><div class="registration-brand-row"><a class="registration-brand-link" :href="local?uiLinks.bandHome:'https://serieindustry.com'+uiLinks.bandHome" :aria-label="t('registration.backToDb')"><BandWordmark/></a><span aria-hidden="true">｜</span><h1>{{ t('navigation.register') }}</h1></div><span class="mode">{{ admin?'管理用':canManage?'個人用':'通常用' }}</span>
       <div v-if="canManage" class="mode-switch" role="group" aria-label="利用モード"><button type="button" :aria-pressed="admin" :disabled="busy||roleBlockedUntil>0" @click="switchMode('admin')">{{ t('registration.adminMode') }}</button><button type="button" :aria-pressed="!admin" :disabled="busy" @click="switchMode('user')">{{ t('registration.personalMode') }}</button></div>
       <p>{{ admin?'登録済みバンドの編集と運営登録ができます。':t('registration.personalDescription') }}変更は承認後に公開されます。</p>
       <p class="privacy-link">ログイン状態の維持と安全な操作のためにCookieを使用します。<br><a :href="local?'/#/privacy':'https://serieindustry.com/#/privacy'" target="_blank" rel="noopener noreferrer">プライバシー・外部送信について（別タブ）</a></p>
@@ -506,9 +547,10 @@ onUnmounted(() => {
       <button class="primary" :disabled="!accepted||busy" @click="consent">同意して登録画面へ進む</button>
     </section>
     <div v-else-if="current" class="registration-workspace">
-      <nav v-if="canModerate" class="editor-tabs moderation-tabs" aria-label="運営機能">
-        <button type="button" :aria-pressed="editorTab!=='moderation'" @click="moderationOnlyId='';editorTab='band'">登録・編集</button>
-        <button type="button" :aria-pressed="editorTab==='moderation'" @click="editorTab='moderation'">モデレーション</button>
+      <nav class="editor-tabs moderation-tabs" :aria-label="t('navigation.register')">
+        <button type="button" :aria-pressed="['band','events'].includes(editorTab)" @click="moderationOnlyId='';editorTab='band'">{{ t('recruitment.bandManagement') }}</button>
+        <button type="button" :aria-pressed="editorTab==='profile'" @click="editorTab='profile'">{{ t('recruitment.profile') }}</button>
+        <button v-if="canModerate" type="button" :aria-pressed="editorTab==='moderation'" @click="editorTab='moderation'">モデレーション</button>
       </nav>
       <main class="registration-editor">
       <aside class="card"><h2>{{ admin?t('registration.registeredBands'):t('registration.myBands') }}（{{ drafts.length }}）</h2>
@@ -525,9 +567,14 @@ onUnmounted(() => {
         </template>
       </aside>
       <div ref="editorScroll" class="editor-column">
+        <RecruitmentRegistration v-if="editorTab==='profile'" band-id=""
+          :main-genres="fieldChoices['メインジャンル']" :subgenres="profileSubgenres" :part-choices="partChoices"
+          :attribute-suggestions="profileAttributeSuggestions"
+          :request="api" :recovery-key="`${local?'test':'live'}:${loginId}:recruitment:profile`"
+          @dirty="musicianProfileDirty = $event" @saved="recruitmentEditor?.refreshSuggestions()"/>
         <BandModeration v-if="editorTab==='moderation'&&canModerate" :request="api"
           :registration-id="moderationOnlyId || current.id" :linked-id="linkedReviewId" :linked-revision="linkedReviewRevision" @records="moderationRecords=$event"/>
-        <div :hidden="editorTab==='moderation'" class="band-edit-content"><div v-if="eventsEnabled" class="editor-tabs" role="group" aria-label="登録する情報"><button type="button" :aria-pressed="editorTab==='band'" @click="editorTab='band'">バンド情報</button><button type="button" :aria-pressed="editorTab==='events'" @click="editorTab='events'">ライブ予定登録</button><a :href="local?'/#/VRCBandDB/events':'https://serieindustry.com/#/VRCBandDB/events'" target="_blank" rel="noopener noreferrer">{{ t('navigation.events') }} <UiIcon/></a></div><form id="band-registration-form" v-show="editorTab==='band'" @submit.prevent="save">
+        <div :hidden="!['band','events'].includes(editorTab)" class="band-edit-content"><div v-if="eventsEnabled" class="editor-tabs" role="group" aria-label="登録する情報"><button type="button" :aria-pressed="editorTab==='band'" @click="editorTab='band'">バンド情報</button><button type="button" :aria-pressed="editorTab==='events'" @click="editorTab='events'">ライブ予定登録</button><a :href="local?'/#/VRCBandDB/events':'https://serieindustry.com/#/VRCBandDB/events'" target="_blank" rel="noopener noreferrer">{{ t('navigation.events') }} <UiIcon/></a></div><form id="band-registration-form" ref="bandForm" v-show="editorTab==='band'" novalidate @submit.prevent="save">
         <div class="editor-title-row"><h2>{{ current.band['活動名']||'新規バンド' }}{{ current.id?' の編集':' の登録' }}</h2><p class="required-note"><span class="required" aria-hidden="true">*</span> は必須項目です。</p></div>
         <p v-if="admin"><span class="source-badge" :class="{managed:current.registrationSource==='admin'||!current.id}">{{ sourceLabel(current) }}</span></p>
         <section v-if="admin&&current.id" class="card ownership" aria-labelledby="ownership-title">
@@ -552,6 +599,15 @@ onUnmounted(() => {
                 <div v-for="(_item,index) in current.extras[key]" :key="index" class="item-row"><SuggestionInput v-if="key==='募集パート'" v-model="current.extras[key]![index]!" :options="partChoices" :label="`${key} ${index+1}`"/><label v-else>{{ key }} {{ index+1 }}<input v-model="current.extras[key]![index]" maxlength="1000"></label><button type="button" @click="current.extras[key]!.splice(index,1)">{{ t('common.remove') }}</button></div>
                 <button v-if="key==='サブジャンル'||C.otherAllowed.includes(key)" type="button" @click="current.extras[key]!.push('')">{{ key==='募集パート'?'＋ 募集パート（自由入力）':`＋ ${key}を追加` }}</button>
                 <p v-if="C.multiple.includes(key)" class="hint">複数選択できます。</p>
+                <details v-if="key==='募集パート'&&canEditRecruitment" :key="current.id"
+                  :ref="element => recruitmentDisclosure = element as HTMLDetailsElement || undefined" class="recruitment-disclosure"
+                  @toggle="($event.currentTarget as HTMLDetailsElement).open && (recruitmentLoaded ? recruitmentEditor?.refreshSuggestions() : (recruitmentLoaded=true))">
+                  <summary>{{ t('recruitment.listingTab') }}</summary>
+                  <RecruitmentRegistration v-if="recruitmentLoaded"
+                    :ref="instance => recruitmentEditor = instance as InstanceType<typeof RecruitmentRegistration> || undefined"
+                    embedded :band-id="current.id!" :request="api"
+                    :recovery-key="recruitmentRecoveryKey(current.id!)" @dirty="recruitmentDirty=$event"/>
+                </details>
               </template>
               <select v-else-if="fieldChoices[key]" :id="`field-${key}`" v-model="current.band[key]" :required="requiredFields.includes(key)"><option value="">未設定</option><option v-for="choice in fieldChoices[key]" :key="choice">{{ choice }}</option><option v-if="current.band[key]&&!fieldChoices[key]!.includes(current.band[key]!)" :value="current.band[key]">{{ current.band[key] }}（既存値）</option></select>
               <div v-else-if="key===C.Links.field" class="link-editor">
@@ -604,6 +660,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.recruitment-disclosure{margin-top:12px;padding:12px;border:1px solid var(--db-border-input);border-radius:var(--db-radius-control);background:var(--db-surface-muted)}
+.recruitment-disclosure summary{font-size:13px;font-weight:700;cursor:pointer}
+.recruitment-disclosure summary:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:3px}
 .item-row :deep(.suggestion-input){flex:1}
 
 .registration-brand-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}.registration-brand-row h1{margin:0}.registration-brand-link{display:block;flex-shrink:0;margin-right:-32px}@media(max-width:760px){.registration-brand-link{margin-right:-20px}}@media(max-width:400px){.registration-brand-link{margin-right:-16px}}.registration-brand-link:focus-visible{outline:3px solid var(--db-focus-ring);outline-offset:5px;border-radius:var(--db-radius-small)}

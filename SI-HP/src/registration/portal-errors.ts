@@ -10,6 +10,7 @@ export function portalErrorMessage(data: Failure, status: number, roleLimitMessa
   const messages: Record<string, string> = uiMessages.registration.errors
   const message = data.code === 'DISCORD_IDENTITY_HTTP_429'
     ? roleLimitMessage
+    : data.code === 'STALE_RECRUITMENT' ? t('recruitment.stale')
     : messages[data.code || ''] || data.message || t('registration.failed', { code: data.code || status })
   const diagnostic = data.diagnostic
   if (!diagnostic) return message

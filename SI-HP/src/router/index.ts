@@ -22,6 +22,7 @@ import VRCBandDBPage from '../views/VRCBandDBPage.vue'
 const router = createRouter({
   history: createWebHashHistory(),
   scrollBehavior(to, from, savedPosition) {
+    if ([to.name, from.name].some(name=>name==='BandRecruitmentDetail'||name==='BandRecruitmentDirectory')) return savedPosition || { top: 0 }
     if (to.name === 'VRCBandDB' && from.name === 'VRCBandDB') return savedPosition || { top: 0 }
   },
   routes: [
@@ -36,6 +37,8 @@ const router = createRouter({
     { path: '/schedule', name: 'Schedule', component: SchedulePage },
     { path: '/VRCBandDB/events/:eventId', name: 'BandEventDetail', component: BandEventDetailPage },
     { path: '/VRCBandDB/events', name: 'BandEvents', component: BandEventsPage },
+    { path: '/VRCBandDB/recruitment', name: 'BandRecruitmentDirectory', component: () => import('../views/BandRecruitmentDirectoryPage.vue') },
+    { path: '/VRCBandDB/recruitment/:bandId', name: 'BandRecruitmentDetail', component: () => import('../views/BandRecruitmentDetailPage.vue') },
     { path: '/VRCBandDB', name: 'VRCBandDB', component: VRCBandDBPage },
 
     // 404 対策
@@ -46,6 +49,8 @@ const router = createRouter({
 router.afterEach(to => {
   const bandPage = to.path === '/VRCBandDB' || to.path.startsWith('/VRCBandDB/')
   if (to.name === 'VRCBandDB') applyBandMetadata()
+  else if (to.name === 'BandRecruitmentDirectory') applyPageMetadata({title:t('recruitment.directory')+'｜'+t('brand.name'),description:t('recruitment.recruitingBands')+'・'+t('recruitment.availableMusicians')})
+  else if (to.name === 'BandRecruitmentDetail') applyPageMetadata({title:t('recruitment.detailTitle')+'｜'+t('brand.name'),description:t('recruitment.detail')})
   else if (bandPage) applyPageMetadata({title:t('brand.name'),description:'VRC BAND DB.の公開イベントカレンダー。ライブ予定を日・週・月表示で確認できます。'})
   else applyPageMetadata({title:defaultTitle,description:seoConfig.siteDescription,image:seoConfig.origin+seoConfig.siteImage,...(to.path==='/'?{path:'/'}:{})})
   favicon.href = bandPage ? bandIcon : defaultIcon

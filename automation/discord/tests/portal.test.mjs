@@ -12,6 +12,55 @@ async function login() { const value={uid,sid:randomUUID(),csrf:randomUUID(),exp
 function request(path,user,body,extra={}) { return new Request('https://portal.test'+path,{method:body===undefined?'GET':'POST',headers:{Cookie:user?.cookie||'',...(body===undefined?{}:{Origin:'https://portal.test','X-CSRF-Token':user.csrf,'Content-Type':'application/json'}),...extra},body:body===undefined?undefined:JSON.stringify(body)}) }
 const noIO=()=>{throw Error('unexpected I/O')}
 
+test('public recruitment reads require a band ID but no account or cookie',async()=>{
+  const bandId=randomUUID()
+  const listings=[{id:randomUUID(),title:'ベース募集'}]
+  const response=await handlePortal(request('/api/recruitment/public?bandId='+bandId),env,{},'',async(url,options)=>{
+    assert.equal(url,env.GAS_WEBAPP_URL)
+    const input=JSON.parse(JSON.parse(options.body).payload)
+    assert.equal(input.kind,'portal_recruitment_public')
+    assert.equal(input.bandId,bandId)
+    assert.equal(input.actorId,undefined)
+    return Response.json({ok:true,listings})
+  })
+  assert.equal(response.status,200)
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),'*')
+  assert.equal(response.headers.get('Set-Cookie'),null)
+  assert.deepEqual(await response.json(),{ok:true,listings})
+  assert.equal((await handlePortal(request('/api/recruitment/public?bandId=invalid'),env,{},'',noIO)).status,400)
+})
+
+test('public musician directory reads without a Discord session',async()=>{
+  const musicians=[{name:'テスト奏者',parts:['ベース']}]
+  const response=await handlePortal(request('/api/recruitment/musicians'),env,{},'',async(_,options)=>{
+    const input=JSON.parse(JSON.parse(options.body).payload)
+    assert.equal(input.kind,'portal_musicians_public')
+    assert.equal(input.actorId,undefined)
+    return Response.json({ok:true,musicians})
+  })
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),'*')
+  assert.match(response.headers.get('Cache-Control'),/no-store/)
+  assert.deepEqual(await response.json(),{ok:true,musicians})
+})
+
+test('recruitment directory summaries can be fetched in one public request',async()=>{
+  const summaries=[{bandId:randomUUID(),attributes:['フルトラ']}]
+  const response=await handlePortal(request('/api/recruitment/summaries'),env,{},'',async(_,options)=>{
+    const input=JSON.parse(JSON.parse(options.body).payload)
+    assert.equal(input.kind,'portal_recruitment_summaries')
+    assert.equal(input.actorId,undefined)
+    return Response.json({ok:true,summaries})
+  })
+  assert.equal(response.headers.get('Access-Control-Allow-Origin'),'*')
+  assert.deepEqual(await response.json(),{ok:true,summaries})
+})
+
+test('profile rejects main genres outside the shared band options before saving',async()=>{
+  const user=await login()
+  const response=await handlePortal(request('/api/recruitment',user,{bandId:'',draft:{mainGenres:['未登録ジャンル']}}),env,{},'',noIO)
+  assert.equal((await response.json()).code,'PORTAL_INVALID_REQUEST')
+})
+
 test('registration entry explains login without contacting Discord or GAS; authenticated users skip it',async()=>{
   const html='<html><script>boot()</script></html>'
   for(const user of [undefined,await login()]){

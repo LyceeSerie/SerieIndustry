@@ -601,6 +601,9 @@ function doPost(event) {
       if (['user_event_start','user_event_save'].includes(input.kind)) return userEventOperation_(input,cfg,store);
       var admin = ['admin_reopen_preview','admin_reopen','admin_assign_owner', 'admin_add', 'admin_info', 'admin_preview', 'admin_delete', 'admin_restore_preview', 'admin_restore', 'admin_edit_start', 'admin_edit_field', 'admin_edit_save'].includes(input.kind) || typeof input.kind==='string'&&input.kind.indexOf('admin_manage_')===0;
       if (input.guildId !== cfg.DISCORD_GUILD_ID || !(['admin_reopen_preview','admin_reopen'].includes(input.kind)?[cfg.DISCORD_CHANNEL_ID,cfg.DISCORD_COMMAND_CHANNEL_ID]:[admin?cfg.DISCORD_COMMAND_CHANNEL_ID:cfg.DISCORD_CHANNEL_ID]).includes(input.channelId)) throw new Error('WRONG_DESTINATION');
+      if(input.kind==='portal_recruitment_public')return publicRecruitment_(input.bandId,cfg,store);
+      if(input.kind==='portal_recruitment_summaries')return publicRecruitmentSummaries_(cfg,store);
+      if(input.kind==='portal_musicians_public')return publicMusicians_(cfg);
       if (input.kind && input.kind.indexOf('portal_') === 0) return portalOperation_(input, cfg, store, service, upload);
       if (local) { service.syncPolicy(); return localNotification_(input, cfg, store); }
       if (admin) return adminOperation_(input, cfg, store, service, upload);
@@ -635,6 +638,12 @@ function doPost(event) {
   } catch (error) {
     var busy = error && error.message === 'BUSY_RETRY';
     var editErrors = {STALE_REVIEW:'審査対象の版が更新されています。再読み込みして最新版を確認してください。',ALREADY_REVIEWED:'審査は確定済みです。再読み込みして結果を確認してください。',NO_OWNED_BAND:'このアカウントに紐づくバンドがありません。登録または編集権の移譲を依頼してください。',USER_EVENT_EXPIRED:'入力画面の期限が切れています。/live-add から開き直してください。',USER_EVENT_FORBIDDEN:'現在このバンドを所有していません。',DUPLICATE_BAND_NAME:'同じ活動名のバンドが既に登録されています。新規追加せず、既存データを確認してください。',STALE_REOPEN:'却下状態・版・通知が変更されています。最新の却下済み通知の「再承認」から確認し直してください。掲載削除済みの場合はband-restoreを使用してください。',INVALID_EVENT:'イベントの入力内容・日時・参加バンドを確認してください。',EVENT_NOT_FOUND:'イベントが見つかりません。',STALE_EVENT:'イベントが更新または削除されています。再読み込みして確認してください。',EVENT_DISABLED:'イベント登録は停止中です。',EVENT_CONFIGURATION:'イベントシートの接続設定を確認してください。',EVENT_SCHEMA_MISMATCH:'イベント公開シートの列が一致していません。', INVALID_READING:'ひらがなで入力してください。', PORTAL_DAILY_LIMIT:'本日の保存回数の上限です。', PORTAL_DISABLED:'本人登録は停止中です。', PORTAL_FORBIDDEN:'このバンドの編集権限がありません。', PORTAL_INVALID_REQUEST:'入力を確認してください。', PORTAL_BAND_LIMIT:'管理できるバンド数の上限です。', PORTAL_CONSENT_REQUIRED:'登録時の同意事項をご確認ください。画面を再読み込みして同意後に進んでください。', PORTAL_SESSION_EXPIRED:'ログインし直してください。', UPLOAD_DAILY_LIMIT:'本日の画像送信上限です。', UPLOAD_PENDING:'前回の画像保存を確認中です。運営へ連絡してください。', UPLOAD_CONFIGURATION:'画像保存先が設定されていません。', INVALID_IMAGE:'画像の容量・寸法を確認してください。', INVALID_PNG:'PNG画像を確認してください。', INVALID_YOUTUBE_URL: 'YouTube動画URLにhttpsの動画URLを入力してください。チャンネルURL・iframeコードは使用できません。', INVALID_IMPORT: 'JSONの項目名・文字列型・1〜20件の配列を確認し、修正して再実行してください。', STALE_OWNERSHIP:'所有者情報が更新されています。再読み込みして確認してください。', STALE_EDIT: '最新状態が変わったため保存していません。band-editから開き直してください。', INVALID_EDIT_TICKET: '編集画面の期限が切れたか無効です。band-editから開き直してください。', EDIT_UNAVAILABLE: 'この登録は編集できません。登録IDと削除状態を確認してください。', MISSING_BAND_NAME: '活動名は空欄にできません。', INVALID_EDIT: '編集内容の文字数・項目を確認してください。', ANSWER_TOO_LONG: '登録全体の文字数上限を超えるため保存していません。', NOT_FOUND: '登録IDが見つかりません。管理人がband-infoで確認してください。', FORM_RESPONSE_READ_FAILED: '元フォームの回答を読み取れません。管理人がフォームの回答とGAS実行アカウントの権限を確認してください。', STALE_VOTE: '以前の投票リクエストです。最新の通知で現在の投票先を確認し、変更したい場合だけ再操作してください。', INVALID_DELETE_CONFIRMATION: '削除・復元・再審査の確認が期限切れ、または無効です。対応するコマンドから確認画面を開き直してください。', STALE_DELETE: '登録が更新されています。band-infoで現在の状態を確認し、削除する場合はband-deleteを再実行してください。', STALE_RESTORE: '登録が更新されています。band-infoで削除状態を確認し、復元する場合はband-restoreを再実行してください。', ROLE_REQUIRED: '運営ロールが必要です。管理人またはモデレーターロールを確認してください。', ADMIN_REQUIRED: '管理人専用の操作です。管理人に実行を依頼してください。', WRONG_DESTINATION: '操作チャンネルが設定と一致しません。通知チャンネルと管理人用チャンネルの設定を確認してください。', INTEGRATION_DISABLED: 'GAS連携が停止しています。管理人がENABLEDを確認してください。', INVALID_SIGNATURE: '署名を検証できません。管理人がGASとWorkerのGAS_HMAC_SECRETを一致させてください。', INVALID_ENVELOPE: 'リクエストの形式または有効期限が無効です。GASとWorkerの配置を確認して再操作してください。', REPLAY: '処理済みのリクエストです。現在の状態を確認してDiscordから再操作してください。' };
+    editErrors.STALE_RECRUITMENT = '別の画面で更新されています。入力を控えてから、再読み込みしてください。';
+    editErrors.RECRUITMENT_BAND_UNPUBLISHED = 'バンド情報が承認されてから募集要項を公開できます。';
+    editErrors.RECRUITMENT_PART_REQUIRED = '募集パートを設定し、バンド情報が承認されてから募集要項を公開できます。';
+    editErrors.INVALID_RECRUITMENT_CONTACT = '連絡先リンクは https:// で始まるURLを入力してください。';
+    editErrors.PROFILE_CONTACT_REQUIRED = '個人プロフィールの連絡先リンクを入力してください。';
+    editErrors.INVALID_PROFILE_GENRE = 'ジャンル候補が更新されています。画面を再読み込みして選択し直してください。';
     var editCode = error && Object.prototype.hasOwnProperty.call(editErrors, error.message) ? error.message : '';
     result = { ok: false, retryable: busy, code: busy ? 'BUSY_RETRY' : editCode || 'OPERATION_REJECTED', message: busy ? '別の操作を処理中です。完了後に通知の状態を確認してください。' : editCode ? editErrors[editCode] : '操作を確定できません。最新版・設定・審査状態を確認してください。' };
     var kind = error && ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError'].includes(error.name) ? error.name : 'Error';
@@ -704,6 +713,7 @@ function portalOperation_(input, cfg, store, service, upload) {
   }
   if(['portal_review_read','portal_review_action'].includes(input.kind))return moderationPortal_(input,cfg,store,service);
   if(input.kind==='portal_list')return managementBandList_(input,cfg,store,book);
+  if(input.kind==='portal_recruitment_read'||input.kind==='portal_recruitment_save')return recruitmentRegistration_(input,book,store);
   if(['portal_event_list','portal_event_save','portal_event_delete'].includes(input.kind))return managementEvents_(input,cfg,book,store);
   if(input.kind==='portal_assign_owner'){
     if(input.portalAdmin!==true)throw new Error('PORTAL_FORBIDDEN');
@@ -724,6 +734,212 @@ function portalOperation_(input, cfg, store, service, upload) {
   return managementUpload_(input,cfg,book,upload);
 }
 
+
+function recruitmentRows_(sheet) {
+  if(!sheet||sheet.getLastRow()<2)return [];
+  return sheet.getRange(2,1,sheet.getLastRow()-1,3).getValues().map(function(row,index){
+    return {row:row,index:index+2};
+  });
+}
+
+function recruitmentTags_(value,maxLength) {
+  maxLength=maxLength||60;
+  var tags=typeof value==='string'?value.split(/[,、，\r\n]+/):value;
+  return Array.isArray(tags)?Array.from(new Set(tags.map(function(tag){
+    return typeof tag==='string'?tag.trim():'';
+  }).filter(function(tag){return tag&&tag.length<=maxLength&&!/[\r\n]/.test(tag);}))).slice(0,20):[];
+}
+
+function recruitmentListing_(record) {
+  return {id:record.id,revision:record.revision,status:record.status,deadline:record.deadline||'',
+    comment:record.comment===undefined?record.description||'':record.comment,
+    schedule:record.schedule||'',contactUrl:recruitmentHttpsUrl_(record.contactUrl)?record.contactUrl:'',
+    requirements:recruitmentTags_(record.requirements),welcome:recruitmentTags_(record.welcome)};
+}
+
+function recruitmentHttpsUrl_(value) {
+  return typeof value==='string'&&/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#][^\s\\]*)?$/i.test(value);
+}
+
+function recruitmentPublished_(record,today) {
+  return record.status==='published'&&(!record.deadline||record.deadline>=today);
+}
+
+function recruitmentToday_() {
+  return new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+}
+
+function hasApprovedRecruitingParts_(band) {
+  if(!band.approvedSnapshot)return false;
+  // Use the same nonempty parts as the public band data importer.
+  return String(band.approvedSnapshot['募集パート']||'').trim()
+    .replace(/(^|[,、，。\s/／])その他\s*[:：]\s*/gu,'$1')
+    .split(/[,、，。\s/／]+/u).some(function(part){return !!part&&part!=='なし';});
+}
+
+function publishedRecruitmentRows_(rows,store) {
+  var publicBands=new Set(store.all().filter(function(item){return item.status!=='deleted'&&hasApprovedRecruitingParts_(item);}).map(function(item){return item.id;}));
+  var today=recruitmentToday_(),seen=new Set();
+  return rows.flatMap(function(entry){
+    var bandId=entry.row[0];
+    if(!publicBands.has(bandId)||seen.has(bandId))return [];
+    seen.add(bandId);
+    var listing=recruitmentListing_(JSON.parse(entry.row[2]));
+    return recruitmentPublished_(listing,today)?[{bandId:bandId,listing:listing}]:[];
+  });
+}
+
+function profileIsListed_(profile) {
+  return !!profile&&profile.available===true&&profile.listed===true;
+}
+
+function publishedMusicianProfiles_(sheet) {
+  return recruitmentRows_(sheet).map(function(entry){return JSON.parse(entry.row[2]);}).filter(profileIsListed_);
+}
+
+function recruitmentSuggestions_(rows,store,musicianSheet) {
+  var tags=new Set();
+  publishedRecruitmentRows_(rows,store).forEach(function(entry){
+    entry.listing.requirements.concat(entry.listing.welcome).forEach(function(tag){tags.add(tag);});
+  });
+  publishedMusicianProfiles_(musicianSheet).forEach(function(profile){
+    recruitmentTags_(profile.attributes).forEach(function(tag){tags.add(tag);});
+  });
+  return Array.from(tags).sort(function(a,b){return a.localeCompare(b,'ja');}).slice(0,500);
+}
+
+function recruitmentTagList_(value,maxLength) {
+  maxLength=maxLength||60;
+  if(!Array.isArray(value)||value.length>20||value.some(function(tag){
+    return typeof tag!=='string'||!tag.trim()||tag.trim().length>maxLength||/[\x00-\x1f\x7f]/.test(tag);
+  }))throw new Error('PORTAL_INVALID_REQUEST');
+  return recruitmentTags_(value,maxLength);
+}
+
+function publicRecruitment_(bandId,cfg,store) {
+  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(bandId||''))throw new Error('PORTAL_INVALID_REQUEST');
+  var band=store.all().find(function(record){return record.id===bandId&&record.status!=='deleted'&&hasApprovedRecruitingParts_(record);});
+  if(!band)return {ok:true,listings:[]};
+  var sheet=SpreadsheetApp.openById(cfg.REVIEW_SPREADSHEET_ID).getSheetByName('BandRecruitment');
+  var first=recruitmentRows_(sheet).find(function(entry){return entry.row[0]===bandId;});
+  var record=first&&recruitmentListing_(JSON.parse(first.row[2]));
+  if(!record||!recruitmentPublished_(record,recruitmentToday_()))return {ok:true,listings:[]};
+  return {ok:true,listings:[{id:record.id,comment:record.comment,schedule:record.schedule,contactUrl:record.contactUrl,
+    requirements:record.requirements,welcome:record.welcome,deadline:record.deadline}]};
+}
+
+function publicRecruitmentSummaries_(cfg,store) {
+  var sheet=SpreadsheetApp.openById(cfg.REVIEW_SPREADSHEET_ID).getSheetByName('BandRecruitment');
+  var summaries=publishedRecruitmentRows_(recruitmentRows_(sheet),store).map(function(entry){
+    return {bandId:entry.bandId,schedule:entry.listing.schedule,attributes:Array.from(new Set(entry.listing.requirements.concat(entry.listing.welcome)))};
+  });
+  return {ok:true,summaries:summaries};
+}
+
+function musicianReferenceUrl_(profile) {
+  return profile.referenceUrl!==undefined?profile.referenceUrl:profile.videoUrl||profile.audioUrl||'';
+}
+
+function musicianParts_(profile) {
+  return recruitmentTags_(profile.parts===undefined?profile.part:profile.parts,120);
+}
+
+function profileGenreList_(value) {
+  if(!Array.isArray(value)||value.length>200||value.some(function(genre){
+    return typeof genre!=='string'||!genre||genre.length>4000||/[\x00-\x1f\x7f]/.test(genre);
+  }))throw new Error('PORTAL_INVALID_REQUEST');
+  return Array.from(new Set(value));
+}
+
+function publicMusicians_(cfg) {
+  var sheet=SpreadsheetApp.openById(cfg.REVIEW_SPREADSHEET_ID).getSheetByName('MusicianProfiles');
+  var musicians=publishedMusicianProfiles_(sheet).map(function(profile){
+    var referenceUrl=musicianReferenceUrl_(profile);
+    return {name:profile.name,parts:musicianParts_(profile),schedule:profile.schedule,description:profile.description,
+      referenceUrl:recruitmentHttpsUrl_(referenceUrl)?referenceUrl:'',
+      contactUrl:recruitmentHttpsUrl_(profile.contactUrl)?profile.contactUrl:'',
+      mainGenres:profile.mainGenres||[],subgenres:profile.subgenres||[],attributes:profile.attributes||[]};
+  });
+  musicians.sort(function(a,b){return a.name.localeCompare(b.name,'ja');});
+  return {ok:true,musicians:musicians};
+}
+
+function recruitmentRegistration_(input,book,store) {
+  var musician=input.bandId==='';
+  if(!musician){
+    var band=store.all().find(function(record){return record.id===input.bandId&&record.status!=='deleted';});
+    if(!band||!(band.ownerUserIds||[]).includes(input.actorId))throw new Error('PORTAL_FORBIDDEN');
+  }
+  var sheet=managedSheet_(book,musician?'MusicianProfiles':'BandRecruitment',['scopeId','recordId','recordJson']);
+  var scope=musician?input.actorId:input.bandId;
+  var rows=recruitmentRows_(sheet);
+  var existing=rows.find(function(entry){return entry.row[0]===scope;});
+  var previous=existing?JSON.parse(existing.row[2]):null;
+  if(input.kind==='portal_recruitment_read'){
+    var suggestions=recruitmentSuggestions_(musician?recruitmentRows_(book.getSheetByName('BandRecruitment')):rows,store,
+      musician?null:book.getSheetByName('MusicianProfiles'));
+    if(musician){
+      if(!previous)return {ok:true,records:[],suggestions:suggestions};
+      var profile=Object.assign({},previous,{referenceUrl:musicianReferenceUrl_(previous),contactUrl:previous.contactUrl||'',parts:musicianParts_(previous)});
+      delete profile.part;
+      delete profile.videoUrl;
+      delete profile.audioUrl;
+      return {ok:true,records:[profile],suggestions:suggestions};
+    }
+    return {ok:true,records:previous?[recruitmentListing_(previous)]:[],suggestions:suggestions};
+  }
+  var id=musician?'profile':input.id;
+  if(!musician&&!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id||''))throw new Error('PORTAL_INVALID_REQUEST');
+  if(existing&&existing.row[1]!==id)throw new Error('STALE_RECRUITMENT');
+  var fields=musician?{name:120,schedule:300,description:4000,referenceUrl:2048,contactUrl:2048}:{comment:4000,deadline:10,schedule:300,contactUrl:2048};
+  var draft=input.draft;
+  if(!draft||typeof draft!=='object'||Array.isArray(draft))throw new Error('PORTAL_INVALID_REQUEST');
+  var record={id:id};
+  Object.keys(fields).forEach(function(key){
+    var value=draft[key];
+    if(musician&&key==='referenceUrl')value=musicianReferenceUrl_(draft);
+    if((key==='contactUrl'||!musician&&key==='schedule')&&value===undefined)value=previous&&previous[key]||'';
+    if(typeof value!=='string'||value.length>fields[key])throw new Error('PORTAL_INVALID_REQUEST');
+    record[key]=value.trim();
+  });
+  if(record.contactUrl&&!recruitmentHttpsUrl_(record.contactUrl))throw new Error('INVALID_RECRUITMENT_CONTACT');
+  if(musician){
+    if(typeof draft.available!=='boolean'||!record.name)throw new Error('PORTAL_INVALID_REQUEST');
+    record.parts=draft.parts===undefined?musicianParts_(draft):recruitmentTagList_(draft.parts,120);
+    if(!record.parts.length)throw new Error('PORTAL_INVALID_REQUEST');
+    record.available=draft.available;
+    record.listed=record.available&&draft.listed===true;
+    if(record.referenceUrl&&!recruitmentHttpsUrl_(record.referenceUrl))throw new Error('PORTAL_INVALID_REQUEST');
+    record.mainGenres=profileGenreList_(draft.mainGenres===undefined?previous&&previous.mainGenres||[]:draft.mainGenres);
+    record.attributes=recruitmentTagList_(draft.attributes===undefined?previous&&previous.attributes||[]:draft.attributes);
+    var previousSubgenres=previous&&previous.subgenres||[];
+    record.subgenres=profileGenreList_(draft.subgenres===undefined?previousSubgenres:draft.subgenres);
+    var allowedSubgenres=new Set(previousSubgenres);
+    publicRegistrationSuggestionBands_(store.all()).forEach(function(band){
+      // Match the band editor's free-text tag separators.
+      String(band['サブジャンル']).split(/[,，、。\s/／]+/u).forEach(function(genre){if(genre)allowedSubgenres.add(genre);});
+    });
+    if(record.subgenres.some(function(genre){return !allowedSubgenres.has(genre);}))throw new Error('INVALID_PROFILE_GENRE');
+  }else{
+    if(!['draft','published','closed'].includes(draft.status))throw new Error('PORTAL_INVALID_REQUEST');
+    ['requirements','welcome'].forEach(function(key){
+      record[key]=recruitmentTagList_(draft[key]);
+    });
+    if(draft.status==='published'&&!record.comment&&!record.schedule&&!record.contactUrl&&!record.requirements.length&&!record.welcome.length)throw new Error('PORTAL_INVALID_REQUEST');
+    if(draft.status==='published'&&!band.approvedSnapshot)throw new Error('RECRUITMENT_BAND_UNPUBLISHED');
+    if(draft.status==='published'&&!hasApprovedRecruitingParts_(band))throw new Error('RECRUITMENT_PART_REQUIRED');
+    if(record.deadline&&(!/^\d{4}-\d{2}-\d{2}$/.test(record.deadline)||isNaN(Date.parse(record.deadline))||new Date(record.deadline).toISOString().slice(0,10)!==record.deadline))throw new Error('PORTAL_INVALID_REQUEST');
+    record.status=draft.status;
+  }
+  if(previous&&Object.keys(record).every(function(key){return JSON.stringify(record[key])===JSON.stringify(previous[key]);}))return {ok:true,record:musician?previous:recruitmentListing_(previous)};
+  if(input.revision!==(previous?previous.revision:0))throw new Error('STALE_RECRUITMENT');
+  if(musician&&!record.contactUrl&&!(profileIsListed_(previous)&&!String(previous.contactUrl||'').trim()&&!record.listed))throw new Error('PROFILE_CONTACT_REQUIRED');
+  record.revision=input.revision+1;
+  var index=existing?existing.index:sheet.getLastRow()+1;
+  if(index>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),1);
+  sheet.getRange(index,1,1,3).setNumberFormat('@').setValues([[scope,id,JSON.stringify(record)]]);
+  return {ok:true,record:record};
+}
 
 // Run manually once to grant Drive access before enabling the public portal.
 function initializePortalIntegration() {

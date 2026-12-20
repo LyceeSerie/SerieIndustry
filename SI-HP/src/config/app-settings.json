@@ -4,6 +4,11 @@
     "discoveryCarouselEnabled": true,
     "registrationMode": "discord",
     "registrationUrl": "https://vrc-band-db-review.serieindustry.workers.dev/VRCBandDB/register",
+    "recruitmentTagSuggestions": [
+      "初心者",
+      "フルトラ",
+      "リアルライブ可能"
+    ],
     "liveEvents": {
       "enabled": true,
       "sheetCsvUrl": "https://docs.google.com/spreadsheets/d/1MSWnv5mYUI9cxhnnm7hq6i214zbpW7Ad8rky6s10hXo/export?format=csv&gid=0",

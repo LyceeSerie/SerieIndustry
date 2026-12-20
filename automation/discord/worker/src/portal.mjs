@@ -2,6 +2,7 @@ import { boundedBody, gasFailure, forwardUpload } from './gas-transport.mjs'
 export { boundedBody, forwardUpload } from './gas-transport.mjs'
 import { signEnvelope } from './index.mjs'
 import { createRoleChecker } from './portal-role.mjs'
+import editor from '../../shared/band-editor.mjs'
 
 const enc = new TextEncoder()
 const validId = value => typeof value === 'string' && /^\d{10,25}$/.test(value)
@@ -9,7 +10,7 @@ const uuid = value => typeof value === 'string' && /^[a-f0-9-]{36}$/i.test(value
 import { IMAGE_LIMITS } from './image-limits.mjs'
 export { IMAGE_LIMITS } from './image-limits.mjs'
 const headers = {'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob: https:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}
-const json = (value,status=200) => Response.json(value,{status,headers})
+const json = (value,status=200,extraHeaders={}) => Response.json(value,{status,headers:{...headers,...extraHeaders}})
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
 const unb64 = value => Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
 async function key(secret) { return crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode(secret)),{name:'AES-GCM'},false,['encrypt','decrypt']) }
@@ -113,6 +114,23 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
   if(!env.DISCORD_CLIENT_SECRET||!(env.PORTAL_SESSION_SECRET?.length>=32)||!env.GAS_HMAC_SECRET)return json({ok:false,code:'PORTAL_NOT_CONFIGURED'},503)
   const callback=url.origin+'/auth/callback'
   try {
+    const publicRecruitmentRoute={
+      '/api/recruitment/public':{kind:'portal_recruitment_public',key:'listings'},
+      '/api/recruitment/summaries':{kind:'portal_recruitment_summaries',key:'summaries'},
+      '/api/recruitment/musicians':{kind:'portal_musicians_public',key:'musicians'},
+    }[url.pathname]
+    if(publicRecruitmentRoute&&request.method==='GET'){
+      const {kind,key}=publicRecruitmentRoute
+      const bandId=url.searchParams.get('bandId')
+      const cors={'Access-Control-Allow-Origin':'*'}
+      if(key==='listings'&&!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(bandId||''))return json({ok:false},400,cors)
+      try{
+        const data=await portalGas(env,key==='listings'?{kind,bandId}:{kind},fetchImpl)
+        return json({ok:true,[key]:data[key]},200,cors)
+      }catch{
+        return json({ok:false},503,cors)
+      }
+    }
     // Logout must remain available after either the cookie or GAS session expires.
     // Same-origin requests may clear cookies even if initial loading never returned CSRF.
     if(url.pathname==='/api/logout'&&request.method==='POST') {
@@ -202,6 +220,16 @@ export async function handlePortal(request,env,ctx,editorHtml,fetchImpl=fetch,on
       const response=json({ok:true,userId:user.uid,role:managed?'admin':'user',canManage,canModerate,csrf:user.csrf,records:data.records,suggestionBands:data.suggestionBands||[],eventsEnabled:data.eventsEnabled===true,...(managed?{users:data.users||[]}:{}),consentRequired:data.consentRequired===true,termsVersion:data.termsVersion,limits:IMAGE_LIMITS})
       if(!personal)response.headers.append('Set-Cookie',cookie('__Host-vbd_session',await seal({...user,canManage,canModerate},env.PORTAL_SESSION_SECRET,'session'),Math.max(0,Math.floor((user.exp-Date.now())/1000))))
       return response
+    }
+    if(url.pathname==='/api/recruitment'&&['GET','POST'].includes(request.method)){
+      const writing=request.method==='POST'
+      const body=writing?await bodyJson(request):null
+      const bandId=writing?body?.bandId:url.searchParams.get('bandId')
+      if(typeof bandId!=='string'||bandId.length>100)throw Error('PORTAL_INVALID_REQUEST')
+      const mainGenres=body?.draft?.mainGenres
+      if(writing&&!bandId&&mainGenres!==undefined&&(!Array.isArray(mainGenres)||mainGenres.some(genre=>!editor.defaults['メインジャンル'].includes(genre))))throw Error('PORTAL_INVALID_REQUEST')
+      return json(await portalGas(env,{...base,bandId,kind:writing?'portal_recruitment_save':'portal_recruitment_read',
+        ...(writing?{id:body.id,revision:body.revision,draft:body.draft}:{})},fetchImpl))
     }
     if(url.pathname==='/api/moderation'&&['GET','POST'].includes(request.method)){
       const writing=request.method==='POST'

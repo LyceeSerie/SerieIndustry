@@ -32,7 +32,7 @@ if (!Array.isArray(previewRecords)) previewRecords = [{
   id: '00000000-0000-4000-8000-000000000001', revision: 1, status: 'approved', owner: 'self', source: 'user',
   band: { '活動名': '登録画面テストバンド', 'コメント': 'ローカル確認用データです。自由に編集できます。',
     '活動形態１': 'バンド', '活動形態２': 'オリジナル', '活動形態３': '活動中',
-    '活動プラットフォーム': 'VRChat', 'メインジャンル': 'ロック', '属性': 'インスト',
+    '活動プラットフォーム': 'VRChat', 'メインジャンル': 'ロック', 'サブジャンル': 'オルタナティヴ、シューゲイザー', '属性': 'インスト', '募集パート':'ドラム',
     'アイコン': 'https://example.invalid/test-icon.png', 'アー写': 'https://example.invalid/test-photo.png',
     'リンク一覧': JSON.stringify([{type:'x',url:'https://x.com/zerry_furai'},{type:'tiktok',url:'https://www.tiktok.com/@example'},{type:'instagram',url:'https://www.instagram.com/example/'},{type:'booth',url:'https://example.booth.pm/'}]), '活動時間帯': '21:00〜24:00' },
 }];
@@ -127,6 +127,40 @@ window.VBD_PREVIEW_API = async (path, body) => {
     localStorage.setItem(previewConsentKey,previewTermsVersion);return {ok:true};
   }
   if(path!=='/api/logout'&&!previewConsented())throw Error('登録時の同意事項への同意が必要です。');
+  if(path==='/api/recruitment'){
+    const bandId=body?body.bandId:target.searchParams.get('bandId');
+    const band=previewRecords.find(record=>record.id===bandId&&record.status!=='deleted'&&
+      (record.ownerUserIds|| (record.owner==='self'?[previewUserId]:[])).includes(previewUserId));
+    if(bandId&&!band)throw Error('このバンドの編集権限がありません。');
+    const key='vbd-preview-recruitment:'+(bandId||previewUserId);
+    const sample=bandId==='00000000-0000-4000-8000-000000000001'?[{
+      id:'00000000-0000-4000-8000-000000000101',revision:1,comment:'VRChatで月1回ほどライブを行います。',
+      requirements:['週末に活動できる'],welcome:['ライブ配信経験あり'],deadline:'',status:'draft',
+      schedule:'土曜 21時ごろ',contactUrl:'https://example.com/contact'
+    }]:[];
+    const records=JSON.parse(sessionStorage.getItem(key)||JSON.stringify(sample));
+    if(!body){
+      const profile=bandId?JSON.parse(sessionStorage.getItem('vbd-preview-recruitment:'+previewUserId)||'[]')[0]:null;
+      const attributes=profile?.available===true&&profile?.listed===true?profile.attributes||[]:[];
+      return {ok:true,records:records.slice(0,1),suggestions:[...new Set(['週末に活動できる','ライブ配信経験あり',...attributes])]};
+    }
+    const index=records.findIndex(record=>record.id===body.id);
+    if((records.length&&index!==0)||body.revision!==(records[index]?.revision||0))throw Error('別の画面で更新されています。');
+    const record={...body.draft,id:body.id,revision:body.revision+1};
+    if(!bandId){
+      const previous=records[index];
+      record.listed=record.available===true&&record.listed===true;
+      const legacyUnlist=previous?.available===true&&previous?.listed===true&&!previous.contactUrl?.trim()&&!record.listed;
+      if(!record.contactUrl?.trim()&&!legacyUnlist)throw Error('個人プロフィールの連絡先リンクを入力してください。');
+    }
+    if(bandId&&record.status==='published'&&!String(band.band['募集パート']||'').trim()
+      .replace(/(^|[,、，。\s/／])その他\s*[:：]\s*/gu,'$1').split(/[,、，。\s/／]+/u).some(part=>part&&part!=='なし')){
+      throw Error('募集パートを設定してから募集要項を公開してください。');
+    }
+    if(index<0)records.push(record);else records[index]=record;
+    sessionStorage.setItem(key,JSON.stringify(records));
+    return {ok:true,record};
+  }
   if(path==='/api/assign-owner'){
     if(!managed)throw Error('管理人専用の操作です。');
     if(!(body.ownerId==='admin'||/^\d{10,25}$/.test(body.ownerId||'')))throw Error('DiscordユーザーIDを確認してください。');
