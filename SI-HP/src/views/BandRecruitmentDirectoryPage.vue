@@ -71,8 +71,8 @@ watch([showMusicians, attempt], async ([musicianView], _, onCleanup) => {
     const options = { signal: controller.signal, credentials: 'omit' as const }
     if (musicianView && previewAllowed(import.meta.env.MODE==='test')) {
       musicians.value = [
-        {name:'奏者テスト・あおい',parts:['ベース','シンセ'],schedule:'金・土曜の夜',description:'VRChatでライブに参加したいです。',referenceUrl:'https://example.com/performance',contactUrl:'https://x.com/example',mainGenres:['ロック','ジャズ／フュージョン'],subgenres:['オルタナティヴ'],attributes:['SYNCROOM環境必須','フルトラ']},
-        {name:'奏者テスト・そら',parts:['ドラム'],schedule:'',description:'',referenceUrl:'',mainGenres:['ポップ'],attributes:['初心者歓迎']},
+        {name:'参加希望テスト・あおい',parts:['ベース','シンセ'],schedule:'金・土曜の夜',description:'VRChatでライブに参加したいです。',referenceUrl:'https://example.com/performance',contactUrl:'https://x.com/example',mainGenres:['ロック','ジャズ／フュージョン'],subgenres:['オルタナティヴ'],attributes:['SYNCROOM環境必須','フルトラ']},
+        {name:'参加希望テスト・そら',parts:['ドラム'],schedule:'',description:'',referenceUrl:'',mainGenres:['ポップ'],attributes:['初心者歓迎']},
       ]
     } else if (musicianView) {
       const url = new URL('/api/recruitment/musicians', settings.vrcBandDb.registrationUrl)

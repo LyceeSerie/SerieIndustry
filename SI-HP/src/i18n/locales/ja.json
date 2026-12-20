@@ -129,7 +129,7 @@
     "recruitingBands": "メンバー募集中のバンド",
     "availableMusicians": "バンド参加希望のユーザー",
     "noRecruitingBands": "募集パートのあるバンドはありません。",
-    "noAvailableMusicians": "掲載中の奏者はいません。",
+    "noAvailableMusicians": "掲載中のユーザーはいません。",
     "directoryError": "一覧を読み込めませんでした。",
     "noMatchingProfiles": "条件に一致する募集はありません。",
     "contactAvatarHelp": "連絡先にXのプロフィールURLを登録すると、募集ページで名前の横にXのアイコンを表示します。",
