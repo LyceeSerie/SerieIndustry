@@ -3,6 +3,10 @@ import test from 'node:test'
 import { webkit } from 'playwright'
 import { createServer } from 'vite'
 
+const actionOrder = [
+  '動画プレーヤー', 'イベントカレンダー', 'メンバー募集検索', 'Discord', '運営情報', 'マイページ',
+]
+
 // The original bug let the wordmark overflow its button into the first action.
 async function checkHeader(page, width, compact) {
   await page.setViewportSize({ width, height: 980 })
@@ -24,6 +28,7 @@ async function checkHeader(page, width, compact) {
       fullWidth: Math.ceil(rect(header.querySelector('.brand')).width + parseFloat(style.columnGap)
         + last.right - first.left + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)),
       overflow: header.scrollWidth - header.clientWidth,
+      actionTitles: buttons.map(button => button.title),
       controls: buttons.map((button, index) => ({
         icon: rect(button.querySelector('svg')).width > 0,
         label: rect(button.querySelector('span')).width > 0,
@@ -38,7 +43,7 @@ async function checkHeader(page, width, compact) {
   assert.equal(layout.overflow, 0, `${width}px: header overflow`)
   assert.ok(layout.iconWidth > 0, `${width}px: missing home icon`)
   if (width > 760) assert.equal(layout.logoWidth, 219, `${width}px: trimmed wordmark`)
-  assert.equal(layout.controls.length, 5)
+  assert.deepEqual(layout.actionTitles, actionOrder, `${width}px: header actions and order`)
   for (const control of layout.controls) {
     assert.deepEqual(control, {
       icon: compact, label: !compact, named: true, sameRow: true, clear: true, square: compact,
@@ -65,10 +70,10 @@ test('DB header keeps the logo clear of the player and restores labels when they
   await page.getByRole('button', { name: '停止して閉じる' }).tap()
   await player.waitFor({ state: 'hidden' })
 
-  const required = await checkHeader(page, 1024, false)
+  const required = await checkHeader(page, 1280, false)
   // Use actual font metrics instead of assuming one breakpoint for all platforms.
   await checkHeader(page, required - 2, true)
   await checkHeader(page, required + 2, false)
   for (const width of [768, 761, 760, 375, 320, 801]) await checkHeader(page, width, true)
-  await checkHeader(page, 1024, false)
+  await checkHeader(page, 1280, false)
 })

@@ -318,7 +318,10 @@ onUnmounted(() => document.removeEventListener('pointerdown', closeAttributesOut
   .band-db .mobile-toggle{flex-shrink:0;width:36px;height:36px;padding:0}
 }
 @media(max-width:400px){.brand{font-size:13px!important}}
-@media(max-width:360px){.db-header.has-events .brand-text{display:none}}
+@media(max-width:360px){
+  .db-header.has-events .brand-text{display:none}
+  .header-actions{gap:2px}
+}
 .detail .db-logo{font-size:clamp(26px,6vw,72px);letter-spacing:-1px;white-space:nowrap;line-height:1.1}
 
 .detail .profile-heading{flex-wrap:nowrap}.profile-title{min-width:0;flex:1}.profile-name-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.profile-name-row h1{min-width:0;flex:1;overflow-wrap:anywhere}.profile-title .reading,.profile-title .english-name{min-height:1.2em;line-height:1.2;margin:0}.profile-title h1{font-size:clamp(24px,3vw,36px);margin:3px 0;line-height:1.1}.profile-updated{margin:12px 0 16px}
