@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BandWordmark from '../components/BandWordmark.vue'
 import BandListLink from '../components/BandListLink.vue'
+import BandRegistrationLink from '../components/BandRegistrationLink.vue'
 import BandOptionalTags from '../components/BandOptionalTags.vue'
 import BandImage from '../components/BandImage.vue'
 import { bandAvatar, xProfileAvatar } from '../band-avatar'
@@ -112,6 +113,7 @@ watch([showMusicians, attempt], async ([musicianView], _, onCleanup) => {
       <nav :aria-label="t('recruitment.directory')">
         <button type="button" :aria-pressed="!showMusicians" class="db-header-button db-header-button--muted" @click="router.push({name:'BandRecruitmentDirectory'})">{{ t('recruitment.recruitingBands') }}</button>
         <button type="button" :aria-pressed="showMusicians" class="db-header-button db-header-button--muted" @click="router.push({name:'BandRecruitmentDirectory',query:{view:'musicians'}})">{{ t('recruitment.availableMusicians') }}</button>
+        <BandRegistrationLink icon-only/>
       </nav>
       <div v-if="!loading&&!failed" class="directory-filters">
         <label v-for="field in options" :key="field.key">
@@ -192,7 +194,22 @@ watch([showMusicians, attempt], async ([musicianView], _, onCleanup) => {
 .recruitment-directory{min-height:100vh;background:var(--db-background);color:var(--db-text);line-height:1.7}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(20px,calc((100vw - 900px)/2));border-bottom:1px solid var(--db-border-divider);background:var(--db-header-background)}
 main{max-width:900px;margin:auto;padding:24px 20px 56px}
-nav,.media-links{display:flex;flex-wrap:wrap;gap:8px}
+nav,.media-links{display:flex;gap:8px}
+.media-links{flex-wrap:wrap}
+.recruitment-directory .selectable-copy :is(button, a.db-header-button),
+.recruitment-directory .selectable-copy :is(button, a.db-header-button) *{
+  -webkit-user-select:none;
+  user-select:none;
+}
+.recruitment-directory nav button.db-header-button{
+  flex:1 1 0;
+  min-width:0;
+  height:auto;
+  padding:6px clamp(4px, 2vw, 12px);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.3;
+}
 .recruitment-directory nav button[aria-pressed=true]{background:var(--db-primary);color:var(--db-surface-white)}
 .directory-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
 .directory-filters label{display:grid;min-width:0;gap:4px;font-size:13px}
