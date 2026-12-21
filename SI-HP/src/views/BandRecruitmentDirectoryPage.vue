@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BandWordmark from '../components/BandWordmark.vue'
 import BandListLink from '../components/BandListLink.vue'
@@ -27,9 +27,15 @@ const bands = ref<Band[]>([])
 const summaries = ref(new Map<string,Awaited<ReturnType<typeof loadRecruitmentSummaries>>[number]>())
 const summariesFailed = ref(false)
 const musicians = ref<Musician[]>([])
-const loading = ref(false)
-const failed = ref(false)
-const attempt = ref(0)
+const views = reactive({
+  bands: { loaded: false, failed: false },
+  musicians: { loaded: false, failed: false },
+})
+type DirectoryView = keyof typeof views
+const activeView = computed<DirectoryView>(() => showMusicians.value ? 'musicians' : 'bands')
+const pending = new Map<DirectoryView, AbortController>()
+const loading = computed(() => !views[activeView.value].loaded && !views[activeView.value].failed)
+const failed = computed(() => !views[activeView.value].loaded && views[activeView.value].failed)
 const emptyFilters = () => ({ genres:'', recruitingParts:'', attributes:'' })
 const filters = ref(emptyFilters())
 const hasFilters = computed(() => Object.values(filters.value).some(Boolean))
@@ -62,14 +68,15 @@ const visibleBands = computed(() => bandCards.value.filter(item=>matchesProfile(
 const visibleMusicians = computed(() => musicianCards.value.filter(item=>matchesProfile(item,item.genres,item.recruitingParts)))
 watch(showMusicians, () => { filters.value = emptyFilters() })
 
-watch([showMusicians, attempt], async ([musicianView], _, onCleanup) => {
+async function refresh(view: DirectoryView) {
+  if (pending.has(view)) return
   const controller = new AbortController()
-  onCleanup(() => controller.abort())
-  loading.value = true
-  failed.value = false
-  summariesFailed.value = false
+  pending.set(view, controller)
+  const state = views[view]
+  state.failed = false
   try {
     const options = { signal: controller.signal, credentials: 'omit' as const }
+    const musicianView = view === 'musicians'
     if (musicianView && previewAllowed(import.meta.env.MODE==='test')) {
       musicians.value = [
         {name:'参加希望テスト・あおい',parts:['ベース','シンセ'],schedule:'金・土曜の夜',description:'VRChatでライブに参加したいです。',referenceUrl:'https://example.com/performance',contactUrl:'https://x.com/example',mainGenres:['ロック','ジャズ／フュージョン'],subgenres:['オルタナティヴ'],attributes:['SYNCROOM環境必須','フルトラ']},
@@ -91,16 +98,27 @@ watch([showMusicians, attempt], async ([musicianView], _, onCleanup) => {
       const data: { bands: Band[] } = await response.json()
       if (!controller.signal.aborted) {
         bands.value = data.bands.filter(item => item.recruitingParts?.length)
-        summaries.value = new Map(publicSummaries?.map(item=>[item.bandId,item]))
-        summariesFailed.value = publicSummaries===null
+        if (publicSummaries) {
+          summaries.value = new Map(publicSummaries.map(item=>[item.bandId,item]))
+          summariesFailed.value = false
+        } else if (!state.loaded) {
+          summariesFailed.value = true
+        }
       }
     }
+    if (!controller.signal.aborted) state.loaded = true
   } catch {
-    if (!controller.signal.aborted) failed.value = true
+    if (!controller.signal.aborted) state.failed = true
   } finally {
-    if (!controller.signal.aborted) loading.value = false
+    pending.delete(view)
   }
-}, { immediate: true })
+}
+
+watch(activeView, view => { void refresh(view) }, { immediate: true })
+void refresh(showMusicians.value ? 'bands' : 'musicians')
+onBeforeUnmount(() => {
+  for (const controller of pending.values()) controller.abort()
+})
 </script>
 
 <template>
@@ -127,7 +145,7 @@ watch([showMusicians, attempt], async ([musicianView], _, onCleanup) => {
           :disabled="!hasFilters" @click="filters=emptyFilters()">{{ t('common.resetAll') }}</button>
       </div>
       <p v-if="loading" role="status">{{ t('recruitment.loading') }}</p>
-      <div v-else-if="failed" role="alert"><p>{{ t('recruitment.directoryError') }}</p><button class="db-header-button db-header-button--muted" type="button" @click="attempt++">{{ t('recruitment.retry') }}</button></div>
+      <div v-else-if="failed" role="alert"><p>{{ t('recruitment.directoryError') }}</p><button class="db-header-button db-header-button--muted" type="button" @click="refresh(activeView)">{{ t('recruitment.retry') }}</button></div>
       <template v-else-if="showMusicians">
         <p v-if="!musicians.length">{{ t('recruitment.noAvailableMusicians') }}</p>
         <p v-else-if="!visibleMusicians.length">{{ t('recruitment.noMatchingProfiles') }}</p>
@@ -151,7 +169,7 @@ watch([showMusicians, attempt], async ([musicianView], _, onCleanup) => {
       </template>
       <template v-else>
         <div v-if="summariesFailed" role="status" class="summary-status">
-          {{ t('recruitment.loadError') }} <button type="button" class="db-header-button db-header-button--muted" @click="attempt++">{{ t('recruitment.retry') }}</button>
+          {{ t('recruitment.loadError') }} <button type="button" class="db-header-button db-header-button--muted" @click="refresh('bands')">{{ t('recruitment.retry') }}</button>
         </div>
         <p v-if="!bands.length">{{ t('recruitment.noRecruitingBands') }}</p>
         <p v-else-if="!visibleBands.length">{{ t('recruitment.noMatchingProfiles') }}</p>
