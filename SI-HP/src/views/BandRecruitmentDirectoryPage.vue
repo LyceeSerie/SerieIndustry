@@ -209,6 +209,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+:global(html:has(.recruitment-directory)){scrollbar-gutter:stable}
 .recruitment-directory{min-height:100vh;background:var(--db-background);color:var(--db-text);line-height:1.7}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(20px,calc((100vw - 900px)/2));border-bottom:1px solid var(--db-border-divider);background:var(--db-header-background)}
 main{max-width:900px;margin:auto;padding:24px 20px 56px}

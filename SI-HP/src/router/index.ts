@@ -22,6 +22,7 @@ import VRCBandDBPage from '../views/VRCBandDBPage.vue'
 const router = createRouter({
   history: createWebHashHistory(),
   scrollBehavior(to, from, savedPosition) {
+    if (to.name === 'BandRecruitmentDirectory' && from.name === to.name) return savedPosition || false
     if ([to.name, from.name].some(name=>name==='BandRecruitmentDetail'||name==='BandRecruitmentDirectory')) return savedPosition || { top: 0 }
     if (to.name === 'VRCBandDB' && from.name === 'VRCBandDB') return savedPosition || { top: 0 }
   },
