@@ -127,8 +127,10 @@ html:has(.band-db){background:var(--db-background);color-scheme:light}
   background: var(--db-surface-muted);
   color: var(--db-text);
 }
-.band-db .db-header-button.db-header-button--muted:hover {
-  background: var(--db-control-hover);
+@media (hover: hover) {
+  .band-db .db-header-button.db-header-button--muted:not([aria-pressed="true"]):hover {
+    background: var(--db-control-hover);
+  }
 }
 
 :root {
