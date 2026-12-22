@@ -154,6 +154,20 @@ html:has(.band-db){background:var(--db-background);color-scheme:light}
   padding:0;
   overflow:hidden;
 }
+.band-db .db-modal-close{
+  display:grid;
+  place-items:center;
+  flex:none;
+  box-sizing:border-box;
+  width:36px;
+  height:36px;
+  padding:6px;
+  border:0;
+  background:transparent;
+  color:var(--db-text);
+  cursor:pointer;
+}
+.band-db .db-modal-close svg{width:24px;height:24px;stroke-width:2}
 .band-db .db-modal-scroll{
   box-sizing:border-box;
   max-height:calc(100dvh - var(--db-modal-viewport-gap,32px) - 2px - 2 * var(--db-modal-scroll-inset));

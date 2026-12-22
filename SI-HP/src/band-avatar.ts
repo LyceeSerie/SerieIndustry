@@ -23,6 +23,18 @@ export function xProfileAvatar(link: string): Image | null {
     return null
   }
 }
+
+// Add a resolver here when another service supports profile avatars.
+const contactAvatarResolvers = [xProfileAvatar]
+
+export function contactProfile(link: string): { url: string; avatar: Image } | null {
+  for (const resolve of contactAvatarResolvers) {
+    const avatar = resolve(link)
+    if (avatar) return { url: avatar.source, avatar }
+  }
+  return null
+}
+
 export function bandAvatar(band: AvatarBand): Image | null {
   if (band.icon || band.logo || band.photo) return band.icon || band.logo || band.photo
   for (const link of band.links) {
