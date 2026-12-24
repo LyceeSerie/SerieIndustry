@@ -41,6 +41,8 @@ function liveEditorComponent() {
     '../i18n/ui-text.mjs': messages,
     '../use-event-clock': { useEventClock: () => Vue.ref(Date.now()) },
     './LiveEventList.vue': {},
+    './SuggestionInput.vue': {},
+    '../config/event-attributes.json': { default: JSON.parse(read('../src/config/event-attributes.json')) },
   }
   return new Function('require', 'exports', code + '\nreturn Component')(name => {
     assert.ok(Object.hasOwn(imports, name), name)
@@ -106,6 +108,35 @@ test('event edits preserve saved end times, while start changes set a three-hour
     editor.updateEndFromStart()
     assert.equal(editor.ends.value,'2026-12-31T21:00')
   }finally{scope.stop()}
+})
+
+test('live event attributes suggest defaults and saved tags, and are retained on save and edit', async () => {
+  const scope = Vue.effectScope()
+  let submitted
+  const saved = { ...events.normalizeEvent({
+    id: 'previous', ownerBandId: 'band', title: '練習', place: 'VRChat',
+    startsAt: new Date(Date.now()+3600000).toISOString(), endsAt: new Date(Date.now()+7200000).toISOString(),
+    participants: [{ bandId: 'band', name: 'バンド' }], attributes: ['合同練習'],
+  }), revision: 1 }
+  try {
+    const editor = scope.run(() => liveEditorComponent().setup({
+      bandId: 'band', bandName: 'バンド', admin: false, localPreview: false,
+      request: async (_path, body) => { submitted = body.event; return { event: { ...body.event, revision: 2 } } },
+    }, { expose() {}, emit() {} }))
+    editor.events.value = [saved, { ...saved, id: 'ended', startsAt: '2020-01-01T00:00:00Z',
+      endsAt: '2020-01-01T01:00:00Z', attributes: ['終了済み専用タグ'] }]
+    editor.showEnded.value = true
+    assert.ok(editor.attributeSuggestions.value.includes('路上ライブ'))
+    assert.ok(editor.attributeSuggestions.value.includes('合同練習'))
+    assert.ok(!editor.attributeSuggestions.value.includes('終了済み専用タグ'))
+    editor.edit(saved)
+    assert.deepEqual(editor.attributes.value, ['合同練習'])
+    editor.addAttribute('路上ライブ')
+    editor.addAttribute('路上ライブ')
+    assert.ok(!editor.attributeSuggestions.value.includes('路上ライブ'))
+    await editor.save()
+    assert.deepEqual(submitted.attributes, ['合同練習', '路上ライブ'])
+  } finally { scope.stop() }
 })
 
 

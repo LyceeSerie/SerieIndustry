@@ -814,15 +814,20 @@ return LogoPosition
 // Public event validation and serialization. Authentication and audit stay in Code.gs.
 var BandEvents=(function(){
  'use strict';
- var headers=['eventId','ownerBandId','title','subtitle','place','venueName','venueUrl','startsAt','endsAt','participants','updatedAt','revision'];
+ var headers=['eventId','ownerBandId','title','subtitle','place','venueName','venueUrl','startsAt','endsAt','participants','updatedAt','revision','attributes'];
  var places=['VRChat','Cluster','リアル','その他'];
  function fail(code){throw new Error(code);}
  function normalize(input){
   if(!input||typeof input!=='object'||Array.isArray(input))fail('INVALID_EVENT');
-  var allowed=['id','ownerBandId','title','subtitle','place','venueName','venueUrl','startsAt','endsAt','participants','updatedAt','revision'];
+  var allowed=['id','ownerBandId','title','subtitle','place','venueName','venueUrl','startsAt','endsAt','participants','updatedAt','revision','attributes'];
   if(Object.keys(input).some(function(key){return allowed.indexOf(key)<0;}))fail('INVALID_EVENT');
   function text(key,max){var value=input[key]==null?'':input[key];if(typeof value!=='string'||value.length>max||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))fail('INVALID_EVENT');return value.trim();}
   var result={id:text('id',36),ownerBandId:text('ownerBandId',36),title:text('title',150),subtitle:text('subtitle',1000),place:text('place',30),venueName:text('venueName',150),venueUrl:text('venueUrl',2048),startsAt:text('startsAt',40),endsAt:text('endsAt',40)};
+  var attributes=input.attributes==null?[]:input.attributes;
+  if(!Array.isArray(attributes)||attributes.length>20||attributes.some(function(tag){
+    return typeof tag!=='string'||!tag.trim()||tag.trim().length>60||/[\x00-\x1f\x7f]/.test(tag);
+  }))fail('INVALID_EVENT');
+  result.attributes=Array.from(new Set(attributes.map(function(tag){return tag.trim();})));
   var uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if(!result.title||places.indexOf(result.place)<0||result.id&&!uuid.test(result.id)||result.ownerBandId&&!uuid.test(result.ownerBandId))fail('INVALID_EVENT');
   var iso=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -837,7 +842,7 @@ var BandEvents=(function(){
   if(result.ownerBandId&&!result.participants.some(function(item){return item.bandId===result.ownerBandId;}))fail('INVALID_EVENT');
   return result;
  }
- function publicEvent(record){var event=record.event,result={id:event.id};headers.slice(1).forEach(function(key){result[key]=key==='revision'?record.revision:key==='updatedAt'?record.updatedAt:event[key];});return result;}
- function rows(records){return [headers].concat(records.filter(function(record){return record.status==='active';}).map(function(record){var event=publicEvent(record);return headers.map(function(key){return key==='eventId'?event.id:key==='participants'?JSON.stringify(event.participants):String(event[key]==null?'':event[key]);});}));}
+ function publicEvent(record){var event=record.event,result={id:event.id};headers.slice(1).forEach(function(key){result[key]=key==='revision'?record.revision:key==='updatedAt'?record.updatedAt:key==='attributes'?(event.attributes||[]):event[key];});return result;}
+ function rows(records){return [headers].concat(records.filter(function(record){return record.status==='active';}).map(function(record){var event=publicEvent(record);return headers.map(function(key){return key==='eventId'?event.id:['participants','attributes'].includes(key)?JSON.stringify(event[key]):String(event[key]==null?'':event[key]);});}));}
  return {headers:headers,normalize:normalize,publicEvent:publicEvent,rows:rows};
 })();

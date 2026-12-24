@@ -4,7 +4,9 @@ import BandOptionalTags from './BandOptionalTags.vue'
 import { useDragScroll } from '../use-drag-scroll'
 import { handleCalendarWheel as handleHorizontalWheel } from '../calendar-wheel.mjs'
 
-const props = defineProps<{ title: string; tags: string[] }>()
+const props = withDefaults(defineProps<{ title: string; tags: string[]; showHeading?: boolean }>(), {
+  showHeading: true,
+})
 const pane = ref<HTMLElement | null>(null)
 const moreLeft = ref(false)
 const moreRight = ref(false)
@@ -29,7 +31,7 @@ watch(() => props.tags, updateEdges, { flush: 'post' })
 
 <template>
   <div class="tag-strip" v-if="tags.length">
-    <h3>{{ title }}</h3>
+    <h3 v-if="showHeading">{{ title }}</h3>
     <div ref="pane" class="tag-strip-track" :class="{ 'more-left': moreLeft, 'more-right': moreRight }"
       @scroll="updateEdges" @wheel="handleHorizontalWheel">
       <BandOptionalTags :title="title" :tags="tags" :show-heading="false"/>

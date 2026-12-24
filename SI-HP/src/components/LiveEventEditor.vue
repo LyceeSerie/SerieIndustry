@@ -5,6 +5,8 @@ import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {activeEvents,eventPlaces,eventsForBand,loadEvents,loadEventBands,savePreviewEvent,deletePreviewEvent,fromJapanInput,toJapanInput,defaultEventEnd,defaultEventTimes,eventDateRangeError,normalizeEvent,type LiveEvent,type EventBand} from '../band-events.mjs'
 import {useEventClock} from '../use-event-clock'
 import LiveEventList from './LiveEventList.vue'
+import SuggestionInput from './SuggestionInput.vue'
+import eventAttributeDefaults from '../config/event-attributes.json'
 const props=defineProps<{recoveryKey?:string;active?:boolean;bandId?:string;bandName:string;admin:boolean;localPreview:boolean;request?:(path:string,body?:unknown)=>Promise<any>}>()
 const emit=defineEmits<{notice:[value:{text:string;error:boolean}]}>()
 function report(text:string,error=false){emit('notice',{text,error})}
@@ -12,7 +14,14 @@ const events=ref<LiveEvent[]>([]),directory=ref<EventBand[]>([]),loading=ref(tru
 const initialTimes=defaultEventTimes()
 const title=ref(''),subtitle=ref(''),place=ref('VRChat'),venueName=ref(''),venueUrl=ref(''),starts=ref(initialTimes.starts),ends=ref(initialTimes.ends),participants=ref<{bandId:string;name:string}[]>([])
 const editingRevision=ref<number>()
-const pendingInput=computed(()=>({revision:editingRevision.value,editing:editing.value,title:title.value,subtitle:subtitle.value,place:place.value,venueName:venueName.value,venueUrl:venueUrl.value,starts:starts.value,ends:ends.value,participants:participants.value,unlinked:unlinked.value,query:query.value,freeName:freeName.value}))
+const attributes=ref<string[]>([]), attributeInput=ref('')
+function addAttribute(value=attributeInput.value){
+ const tag=value.trim()
+ if(!tag||attributes.value.length>=20)return
+ if(!attributes.value.includes(tag))attributes.value=[...attributes.value,tag]
+ attributeInput.value=''
+}
+const pendingInput=computed(()=>({revision:editingRevision.value,editing:editing.value,title:title.value,subtitle:subtitle.value,place:place.value,venueName:venueName.value,venueUrl:venueUrl.value,starts:starts.value,ends:ends.value,participants:participants.value,unlinked:unlinked.value,query:query.value,freeName:freeName.value,attributes:attributes.value,attributeInput:attributeInput.value}))
 let recoveryBaseline='',restoringInput=true
 function restoreInput(){
  restoringInput=true
@@ -21,6 +30,7 @@ function restoreInput(){
  recoveryBaseline=JSON.stringify(pendingInput.value)
  if(saved&&typeof saved.title==='string'&&Array.isArray(saved.participants)){
   editingRevision.value=saved.revision;editing.value=saved.editing;title.value=saved.title;subtitle.value=saved.subtitle;place.value=saved.place;venueName.value=saved.venueName;venueUrl.value=saved.venueUrl;starts.value=saved.starts;ends.value=saved.ends;participants.value=saved.participants;unlinked.value=saved.unlinked;query.value=saved.query;freeName.value=saved.freeName
+  attributes.value=Array.isArray(saved.attributes)?saved.attributes:[];attributeInput.value=saved.attributeInput||''
   report('未保存のライブ予定の入力を復元しました。内容を確認して保存してください。')
  }
  restoringInput=false
@@ -43,19 +53,22 @@ const matches=computed(()=>{const text=query.value.trim().toLocaleLowerCase();re
 const showEnded=ref(false)
 const now=useEventClock()
 const active=computed(()=>activeEvents(events.value,now.value))
+const attributeSuggestions=computed(()=>[...new Set([
+ ...eventAttributeDefaults, ...active.value.flatMap(event=>event.attributes||[]),
+])].filter(tag=>!attributes.value.includes(tag)))
 const listed=computed(()=>showEnded.value?events.value:active.value)
 const owned=computed(()=>props.admin?listed.value:props.bandId?listed.value.filter(event=>event.ownerBandId===props.bandId):[])
 const related=computed(()=>props.bandId?eventsForBand(active.value,props.bandId).filter(event=>!owned.value.some(item=>item.id===event.id)):[])
-function reset(){editingRevision.value=undefined;editing.value='';title.value='';subtitle.value='';place.value='VRChat';venueName.value='';venueUrl.value='';unlinked.value=false;const times=defaultEventTimes();starts.value=times.starts;ends.value=times.ends;participants.value=props.bandId?[{bandId:props.bandId,name:props.bandName}]:[];query.value='';freeName.value='';if(props.recoveryKey)draftStore(sessionStorage,props.recoveryKey).clear();recoveryBaseline=JSON.stringify(pendingInput.value)}
+function reset(){attributes.value=[];attributeInput.value='';editingRevision.value=undefined;editing.value='';title.value='';subtitle.value='';place.value='VRChat';venueName.value='';venueUrl.value='';unlinked.value=false;const times=defaultEventTimes();starts.value=times.starts;ends.value=times.ends;participants.value=props.bandId?[{bandId:props.bandId,name:props.bandName}]:[];query.value='';freeName.value='';if(props.recoveryKey)draftStore(sessionStorage,props.recoveryKey).clear();recoveryBaseline=JSON.stringify(pendingInput.value)}
 function add(bandId:string,name:string){if(!name.trim())return;if(!participants.value.some(item=>bandId?item.bandId===bandId:!item.bandId&&item.name.toLocaleLowerCase()===name.trim().toLocaleLowerCase()))participants.value.push({bandId,name:name.trim()});query.value='';freeName.value=''}
-function edit(event:LiveEvent){editingRevision.value=event.revision;editing.value=event.id;title.value=event.title;subtitle.value=event.subtitle||'';place.value=event.place;venueName.value=event.venueName||'';venueUrl.value=event.venueUrl||'';starts.value=toJapanInput(event.startsAt);ends.value=toJapanInput(event.endsAt);participants.value=event.participants.map(item=>({...item}));unlinked.value=!event.ownerBandId;report('選択したイベントを編集中です。')}
+function edit(event:LiveEvent){attributes.value=[...(event.attributes||[])];attributeInput.value='';editingRevision.value=event.revision;editing.value=event.id;title.value=event.title;subtitle.value=event.subtitle||'';place.value=event.place;venueName.value=event.venueName||'';venueUrl.value=event.venueUrl||'';starts.value=toJapanInput(event.startsAt);ends.value=toJapanInput(event.endsAt);participants.value=event.participants.map(item=>({...item}));unlinked.value=!event.ownerBandId;report('選択したイベントを編集中です。')}
 function ownerId(){if(editing.value)return unlinked.value?'':events.value.find(item=>item.id===editing.value)?.ownerBandId||props.bandId||'';return unlinked.value?'':props.bandId||''}
 const saveRequests=new Map<string,{hash:string;id:string}>(),deleteRequests=new Map<string,string>()
 let needsRefresh=true
 async function refresh(){if(props.active===false){needsRefresh=true;return}needsRefresh=false;loading.value=true;try{if(props.localPreview){events.value=await loadEvents({localPreview:true});directory.value=await loadEventBands()}else{if(!props.request)throw Error('認証済みの登録画面から操作してください。');const data=await props.request('/api/events?mode='+(props.admin?'admin':'user'));events.value=data.events;directory.value=data.bands}if(props.bandId&&!directory.value.some(item=>item.id===props.bandId))directory.value.unshift({id:props.bandId,name:props.bandName})}catch(e){report((e as Error).message,true)}finally{loading.value=false}}
 async function save(){if(saving.value)return;saving.value=true;report('ライブ予定を保存しています…');try{
  if(!props.bandId&&!props.admin)throw Error('先にバンド情報を保存してください。');if(!props.bandId&&!unlinked.value)throw Error('運営イベントとして登録する場合はチェックを入れてください。');
- const current=events.value.find(event=>event.id===editing.value),event={id:editing.value,ownerBandId:ownerId(),title:title.value,subtitle:subtitle.value,place:place.value,venueName:venueName.value,venueUrl:venueUrl.value,startsAt:fromJapanInput(starts.value),endsAt:fromJapanInput(ends.value),participants:participants.value}
+ const current=events.value.find(event=>event.id===editing.value),event={id:editing.value,ownerBandId:ownerId(),title:title.value,subtitle:subtitle.value,place:place.value,venueName:venueName.value,venueUrl:venueUrl.value,startsAt:fromJapanInput(starts.value),endsAt:fromJapanInput(ends.value),participants:participants.value,attributes:attributes.value}
  if(editing.value&&(!current||current.revision!==editingRevision.value))throw Error('このイベントは更新・削除されています。入力を控え、最新のイベントを選び直してください。')
  if(dateError.value)throw Error(dateError.value)
  normalizeEvent(event)
@@ -83,11 +96,21 @@ onUnmounted(()=>window.removeEventListener('storage',refresh))
   <label v-if="admin" class="unlinked"><input v-model="unlinked" type="checkbox"> バンドに紐づかない運営イベントとして登録</label>
   <p v-if="!unlinked" class="owner-band">登録元：{{ editing?events.find(event=>event.id===editing)?.participants.find(item=>item.bandId===ownerId())?.name||bandName:bandName }}</p>
   <div class="event-fields">
-   <label class="event-title-field">イベント名 <span class="required">*</span><input v-model="title" type="text" maxlength="150" placeholder="イベント名を入力"></label>
+   <label class="event-title-field">{{ t('calendar.liveTitle') }} <span class="required">*</span><input v-model="title" type="text" maxlength="150" :placeholder="t('calendar.liveTitle')"></label>
    <label class="event-subtitle-field">サブタイトル<textarea v-model="subtitle" rows="3" maxlength="1000" placeholder="イベントの概要や紹介文（任意・1000文字以内）"></textarea></label>
    <label>{{ t('labels.format') }} <span class="required">*</span><select v-model="place"><option v-for="value in eventPlaces" :key="value">{{ value }}</option></select></label>
    <label>場所名<input v-model="venueName" type="text" maxlength="150" placeholder="ワールド名・会場名など"></label><label class="event-venue-url-field">場所リンク<input v-model="venueUrl" type="url" maxlength="2048" placeholder="https://…"></label>
    <label>{{ t('labels.startsAt') }} <span class="required">*</span><input v-model="starts" type="datetime-local" @change="updateEndFromStart"></label><label>{{ t('labels.endsAt') }} <span class="required">*</span><input v-model="ends" type="datetime-local" :aria-invalid="dateError?true:undefined" :aria-describedby="dateError?'event-date-error':undefined"><span v-if="dateError" id="event-date-error" class="error" role="status">{{ dateError }}</span></label>
+  </div>
+  <div class="event-attribute-input" @keydown.enter="!$event.defaultPrevented && !$event.isComposing && addAttribute()">
+   <SuggestionInput v-model="attributeInput" :label="t('labels.attributes')" :options="attributeSuggestions"
+     :max-length="60" :placeholder="t('recruitment.tagInputPlaceholder')" keep-open-on-select @select="addAttribute"/>
+   <button type="button" :disabled="!attributeInput.trim()||attributes.length>=20" @click="addAttribute()">{{ t('recruitment.addTag') }}</button>
+  </div>
+  <div v-if="attributes.length" class="chosen-bands">
+   <span v-for="(tag,index) in attributes" :key="tag">{{ tag }}
+    <button type="button" :aria-label="t('calendar.removeAttribute',{tag})" @click="attributes.splice(index,1)">×</button>
+   </span>
   </div>
   <h4>{{ t('labels.participants') }}</h4><div class="chosen-bands"><span v-for="(band,index) in participants" :key="index">{{ band.name }}<small v-if="!band.bandId">（未登録）</small><button type="button" :disabled="!unlinked&&band.bandId===ownerId()" :aria-label="band.name+'を参加バンドから外す'" @click="participants.splice(index,1)">×</button></span></div>
   <label>登録済みバンドを検索<input v-model="query" type="search" placeholder="バンド名・IDを入力"></label><ul v-if="query.trim()" class="band-results"><li v-for="band in matches" :key="band.id"><button type="button" @click="add(band.id,band.name)">{{ band.name }}<small>{{ band.id }}</small></button></li><li v-if="!matches.length">該当するバンドはありません。</li></ul>
@@ -102,6 +125,7 @@ onUnmounted(()=>window.removeEventListener('storage',refresh))
 </section>
 </template>
 <style scoped>
+.event-attribute-input{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:16px}.event-attribute-input>button{height:44px}
 .event-editor .event-delete{color:#b42318;border-color:#b42318}
 .event-title-field,.event-subtitle-field,.event-venue-url-field{grid-column:1/-1}.event-editor textarea{display:block;width:100%;min-height:84px;padding:10px;margin-top:5px;border:1px solid var(--db-border-control);border-radius:var(--db-radius-small);background:var(--db-surface-white);color:var(--db-text);font:inherit;resize:vertical}
 

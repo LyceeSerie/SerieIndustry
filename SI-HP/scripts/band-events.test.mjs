@@ -31,7 +31,10 @@ test('daily overlap uses JST and end-exclusive bounds; band links include all re
  assert.equal(eventsForBand(events,'band-2').length,1);assert.equal(eventsForBand(events,'unmatched').length,0);assert.deepEqual(new Set(events.map(event=>event.place)),new Set(eventPlaces))
 })
 test('public sheet CSV rejects duplicate IDs and missing schema; unknown private fields dropped',()=>{
- const event=normalizeEvent({...base,actorId:'PRIVATE_SENTINEL'}),row=[event.id,event.ownerBandId,event.title,event.subtitle,event.place,event.venueName,event.venueUrl,event.startsAt,event.endsAt,JSON.stringify(event.participants),'','']
+ const event=normalizeEvent({...base,actorId:'PRIVATE_SENTINEL',attributes:[' 路上ライブ ','公開練習','路上ライブ']}),row=[event.id,event.ownerBandId,event.title,event.subtitle,event.place,event.venueName,event.venueUrl,event.startsAt,event.endsAt,JSON.stringify(event.participants),'','',JSON.stringify(event.attributes)]
+ assert.deepEqual(parseEventCsv(Papa.unparse([eventColumns,row]))[0].attributes,['路上ライブ','公開練習'])
+ assert.deepEqual(parseEventCsv(Papa.unparse([eventColumns.slice(0,-1),row.slice(0,-1)]))[0].attributes,[])
+ assert.throws(()=>normalizeEvent({...base,attributes:['a'.repeat(61)]}),/属性/)
  assert.equal(parseEventCsv(Papa.unparse([eventColumns,row]))[0].title,'ライブ');assert.doesNotMatch(JSON.stringify(event),/PRIVATE_SENTINEL/);assert.throws(()=>parseEventCsv(Papa.unparse([eventColumns,row,row])),/重複/);assert.throws(()=>parseEventCsv('title,place\na,b'),/列/)
 })
 test('preview storage is owner-scoped and is never used on a public host; sheet fetch happens at runtime',async()=>{
@@ -44,7 +47,7 @@ test('preview storage is owner-scoped and is never used on a public host; sheet 
   const all=savePreviewEvent({...base,id:'',ownerBandId:'',participants:[]},{localPreview:true,admin:true,events:changed});assert.equal(all.length,2);assert.equal(deletePreviewEvent(all[1].id,{localPreview:true,admin:true,events:all}).length,1)
   globalThis.location.hostname='serieindustry.com';assert.throws(()=>savePreviewEvent(base,{localPreview:true,admin:true,events:[]}),/ローカル/)
   let count=0;globalThis.fetch=async()=>{count++;throw Error('unexpected')};await assert.rejects(loadEvents({localPreview:true}),/未接続/);await assert.rejects(loadEvents({sheetCsvUrl:'https://evil.invalid/private'}),/URL/);assert.equal(count,0)
-  globalThis.fetch=async(url,options)=>{count++;assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');return new Response(Papa.unparse([eventColumns,[base.id,base.ownerBandId,base.title,'',base.place,'','',base.startsAt,base.endsAt,JSON.stringify(base.participants),'','']]))};assert.equal((await loadEvents({sheetCsvUrl:'https://docs.google.com/spreadsheets/d/example/export?format=csv&gid=0'})).length,1);assert.equal(count,1)
+  globalThis.fetch=async(url,options)=>{count++;assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');return new Response(Papa.unparse([eventColumns,[base.id,base.ownerBandId,base.title,'',base.place,'','',base.startsAt,base.endsAt,JSON.stringify(base.participants),'','','[]']]))};assert.equal((await loadEvents({sheetCsvUrl:'https://docs.google.com/spreadsheets/d/example/export?format=csv&gid=0'})).length,1);assert.equal(count,1)
  }finally{for(const [key,value]of Object.entries(previous)){if(value===undefined)delete globalThis[key];else globalThis[key]=value}}
 })
 
@@ -98,10 +101,20 @@ test('expanded fixtures cover late-night visibility, all places, overlaps, ended
 })
 
 test('existing local events receive fixtures once per JST day while preserving saved records',async()=>{
- const keys=['location','localStorage','fetch'],previous=Object.fromEntries(keys.map(key=>[key,globalThis[key]])),storage=new Map([['vbd-live-events-preview-v1',JSON.stringify([normalizeEvent(base)])]])
+ const stale=normalizeEvent({...base,id:'demo-v3-2026-11-22-evening-7',ownerBandId:'old-band',participants:[{bandId:'old-band',name:'以前のバンド名'}]})
+ const keys=['location','localStorage','fetch'],previous=Object.fromEntries(keys.map(key=>[key,globalThis[key]])),storage=new Map([['vbd-live-events-preview-v1',JSON.stringify([normalizeEvent(base),stale])]])
  globalThis.location={hostname:'127.0.0.1'};globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};let calls=0
- globalThis.fetch=async()=>{calls++;return Response.json({bands:[{id:'band-1',name:'登録済み'}]})}
- try{const first=await loadEvents({localPreview:true});assert.equal(first.length,57);assert.equal(first[0].id,'event-1');const again=await loadEvents({localPreview:true});assert.equal(again.length,57);assert.equal(calls,1);assert.equal(storage.get(eventFixtureKey),japanDate())}finally{for(const [key,value]of Object.entries(previous)){if(value===undefined)delete globalThis[key];else globalThis[key]=value}}
+ globalThis.fetch=async()=>{calls++;return Response.json({environment:'test',bands:[{id:'band-1',name:'登録済み'}]})}
+ try{
+  const first=await loadEvents({localPreview:true})
+  assert.equal(first.length,62)
+  assert.deepEqual(first[0],normalizeEvent(base))
+  assert.deepEqual(first[1].participants,[{bandId:'',name:'確認用参加バンド 1'}])
+  assert.equal(first[1].ownerBandId,'')
+  assert.equal((await loadEvents({localPreview:true})).length,62)
+  assert.equal(calls,1)
+  assert.equal(storage.get(eventFixtureKey),japanDate())
+ }finally{for(const [key,value]of Object.entries(previous)){if(value===undefined)delete globalThis[key];else globalThis[key]=value}}
 })
 
 
@@ -154,7 +167,16 @@ test('subtitle is optional, bounded and survives editing and CSV without requiri
 
 test('new specification fixtures cover subtitle and venue variations without showing unsafe HTML as markup',()=>{
  const samples=specEventSamples([{id:'band-1',name:'バンドA'},{id:'band-2',name:'バンドB'}],new Date('2026-11-22T14:55:00Z'))
- assert.equal(samples.length,12);assert.equal(new Set(samples.map(event=>event.id)).size,12)
+ assert.equal(samples.length,16);assert.equal(new Set(samples.map(event=>event.id)).size,16)
+ assert.deepEqual(samples.slice(12,14).map(event=>event.attributes),[['路上ライブ'],['公開練習','ライブイベント']])
+ assert.ok(samples.slice(12,14).every(event=>event.startsAt==='2026-11-21T15:00:00.000Z'&&event.endsAt==='2026-11-22T15:00:00.000Z'))
+ const attributeSamples=activeEvents(samples,new Date('2026-11-22T14:59:00Z')).filter(event=>/^TC-E1[34]/.test(event.title))
+ assert.equal(attributeSamples.length,2)
+ const pastAttributes=samples.slice(-2)
+ assert.deepEqual(pastAttributes.map(event=>event.attributes),[['弾き語り'],['楽器体験会']])
+ assert.ok(pastAttributes.every(event=>japanDate(event.startsAt)==='2026-11-21'))
+ assert.equal(calendarEvents(samples,{now:'2026-11-22T14:55:00Z',attribute:'弾き語り'}).length,0)
+ assert.equal(calendarEvents(samples,{now:'2026-11-22T14:55:00Z',attribute:'弾き語り',showEnded:true}).length,1)
  assert.ok(samples.some(event=>event.subtitle.length===1000));assert.ok(samples.some(event=>event.subtitle.includes('\n')));assert.ok(samples.some(event=>!event.subtitle))
  assert.ok(samples.some(event=>event.venueName&&!event.venueUrl));assert.ok(samples.some(event=>!event.venueName&&!event.venueUrl))
  assert.ok(samples.some(event=>event.venueUrl.includes('/world/')));assert.ok(samples.some(event=>event.venueUrl.includes('vrc.group')));assert.ok(samples.some(event=>event.venueUrl.includes('google.com/maps')))
@@ -167,6 +189,9 @@ test('fixture upgrade fills new empty fields but preserves manual content and no
  const old={...sample,title:'手動編集タイトル',subtitle:'',venueName:'',venueUrl:''},manual={...old,id:'custom-event'}
  const upgraded=refreshFixtureFields([old,manual],[sample]);assert.equal(upgraded[0].title,'手動編集タイトル');assert.equal(upgraded[0].subtitle,sample.subtitle);assert.equal(upgraded[0].venueName,sample.venueName);assert.deepEqual(upgraded[1],manual)
  const edited={...old,subtitle:'手動の概要',venueName:'リンクを設定しない会場名'};const kept=refreshFixtureFields([edited],[sample])[0];assert.equal(kept.subtitle,edited.subtitle);assert.equal(kept.venueName,edited.venueName);assert.equal(kept.venueUrl,'')
+ const gathering=expandedEventSamples([],new Date('2026-11-22T01:00:00Z')).find(event=>event.id.endsWith('-ongoing-3'))
+ assert.deepEqual(refreshFixtureFields([{...gathering,attributes:[]}],[gathering])[0].attributes,['ライブイベント','交流会'])
+ assert.deepEqual(refreshFixtureFields([{...gathering,attributes:['手動タグ']}],[gathering])[0].attributes,['手動タグ'])
 })
 
 

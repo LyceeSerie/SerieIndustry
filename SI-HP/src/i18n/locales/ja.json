@@ -88,6 +88,8 @@
     "status": "活動状態"
   },
   "calendar": {
+    "liveTitle": "ライブ予定名",
+    "removeAttribute": "属性「{tag}」を外す",
     "addToCalendar": "カレンダーに追加",
     "addGoogle": "Googleカレンダー",
     "addApple": "Apple・その他（.ics）",

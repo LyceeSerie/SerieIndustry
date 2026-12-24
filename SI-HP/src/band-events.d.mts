@@ -1,5 +1,5 @@
 export type EventBand={id:string;name:string}
-export type LiveEvent={id:string;ownerBandId:string;title:string;subtitle:string;place:string;venueName:string;venueUrl:string;startsAt:string;endsAt:string;participants:{bandId:string;name:string}[];updatedAt:string;revision?:number}
+export type LiveEvent={id:string;ownerBandId:string;title:string;subtitle:string;place:string;venueName:string;venueUrl:string;startsAt:string;endsAt:string;participants:{bandId:string;name:string}[];updatedAt:string;attributes?:string[];revision?:number}
 export const eventPlaces:string[]
 export const eventStorageKey:string
 export const eventColumns:string[]
@@ -25,10 +25,10 @@ export function shiftDay(day:string,amount:number):string
 export function weekDays(day:string):string[]
 export function monthDays(day:string):string[]
 export function moveCalendar(day:string,view:string,amount:number):string
-export function layoutDayEvents(events:LiveEvent[],day:string,minimumMinutes?:number):{event:LiveEvent;start:number;end:number;column:number;columns:number}[]
+export function layoutDayEvents(events:LiveEvent[],day:string,minimumMinutes?:number|((event:LiveEvent)=>number)):{event:LiveEvent;start:number;end:number;column:number;columns:number}[]
 export function eventDetailsUrl(id:string,query?:Record<string,unknown>):string
 
-export function calendarEvents(events:LiveEvent[],options?:{now?:number|Date|string;places?:string[];showEnded?:boolean}):LiveEvent[]
+export function calendarEvents(events:LiveEvent[],options?:{now?:number|Date|string;places?:string[];showEnded?:boolean;attribute?:string}):LiveEvent[]
 
 export const eventFixtureKey:string
 export function mergeEventSamples(events:LiveEvent[],samples:LiveEvent[]):LiveEvent[]

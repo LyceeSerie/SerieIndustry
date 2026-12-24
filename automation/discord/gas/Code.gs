@@ -960,8 +960,17 @@ function initializePortalIntegration() {
 
 function eventPublicSheet_(cfg){
  var sheet=SpreadsheetApp.openById(cfg.EVENT_SPREADSHEET_ID).getSheetById(Number(cfg.EVENT_SHEET_ID));if(!sheet)throw new Error('EVENT_CONFIGURATION');
- if(!sheet.getLastRow()){sheet.getRange(1,1,1,BandEvents.headers.length).setNumberFormat('@').setValues([BandEvents.headers]);sheet.setFrozenRows(1);}
- var actual=sheet.getRange(1,1,1,BandEvents.headers.length).getValues()[0];if(JSON.stringify(actual)!==JSON.stringify(BandEvents.headers))throw new Error('EVENT_SCHEMA_MISMATCH');return sheet;
+ var width=BandEvents.headers.length;
+ if(sheet.getMaxColumns()<width)sheet.insertColumnsAfter(sheet.getMaxColumns(),width-sheet.getMaxColumns());
+ if(!sheet.getLastRow()){
+  sheet.getRange(1,1,1,width).setNumberFormat('@').setValues([BandEvents.headers]);sheet.setFrozenRows(1);
+ }else{
+  var actual=sheet.getRange(1,1,1,width).getValues()[0];
+  var legacy=actual[width-1]===''&&JSON.stringify(actual.slice(0,-1))===JSON.stringify(BandEvents.headers.slice(0,-1));
+  if(legacy&&sheet.getRange(1,width,sheet.getLastRow(),1).isBlank())sheet.getRange(1,width).setValue('attributes');
+  else if(JSON.stringify(actual)!==JSON.stringify(BandEvents.headers))throw new Error('EVENT_SCHEMA_MISMATCH');
+ }
+ return sheet;
 }
 function initializeEventIntegration(){var cfg=settings_();eventPublicSheet_(cfg);console.log('イベント公開シートの列と書込権限を確認しました。');}
 function managementEvents_(input,cfg,book,store){
