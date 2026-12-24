@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /VRCBandDB/register
+Sitemap: https://serieindustry.com/sitemap.xml
