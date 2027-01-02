@@ -20,8 +20,10 @@ export function applyPageMetadata(page: PageMetadata) {
   document.title=page.title
   meta('name','description',page.description)
   meta('name','robots',page.noindex || import.meta.env.MODE==='test' ? 'noindex,nofollow' : 'index,follow,max-image-preview:large')
-  for (const [key,value] of Object.entries({title:page.title,description:page.description,type:'website',site_name:config.siteName,locale:'ja_JP',image:page.image||config.origin+config.socialImage})) meta('property','og:'+key,value)
+  const image=page.image||config.origin+config.siteImage
+  for (const [key,value] of Object.entries({title:page.title,description:page.description,type:'website',site_name:config.siteName,locale:'ja_JP',image})) meta('property','og:'+key,value)
   meta('name','twitter:card','summary_large_image')
+  meta('name','twitter:image',image)
   let canonical=document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
   if (page.path) {
     if (!canonical) { canonical=document.createElement('link'); canonical.rel='canonical'; document.head.append(canonical) }

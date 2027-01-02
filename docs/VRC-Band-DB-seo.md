@@ -82,3 +82,7 @@ DBの対象説明は「VRChatやClusterなど、VRで活動するバンド・ア
 ### 検証
 
 ローカルでは、JSONの解析、ページとアーティストの参照関係、パンくずの必須項目と本文表示、未設定形態・無効URL・非公開情報の除外、script終端エスケープをテストする。公開反映後はGoogleリッチリザルトテストでパンくず、Schema Markup Validatorで一般のSchema.orgを確認し、Search ConsoleのURL検査でレンダリング後のHTMLと再クロール結果を確認する。サイト名はGoogleリッチリザルトテストの対象外なので、WebSiteのJSON-LDとルートURLを別途確認する。
+
+## サイト共通のリンクカード画像
+
+トップとDB公開一覧は、共通画像 SI-HP/public/social-card.png をOGPとXのカードに使用する。差し替えるときは同名のPNGで上書きする。ファイル名を変更する場合は SI-HP/src/config/seo.json の siteImage を更新する。個別バンドの共有カードは従来の画像選択を使う。

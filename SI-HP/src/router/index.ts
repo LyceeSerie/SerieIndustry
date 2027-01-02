@@ -53,7 +53,7 @@ router.afterEach(to => {
   else if (to.name === 'BandRecruitmentDirectory') applyPageMetadata({title:t('recruitment.directory')+'｜'+t('brand.name'),description:t('recruitment.recruitingBands')+'・'+t('recruitment.availableMusicians')})
   else if (to.name === 'BandRecruitmentDetail') applyPageMetadata({title:t('recruitment.detailTitle')+'｜'+t('brand.name'),description:t('recruitment.detail')})
   else if (bandPage) applyPageMetadata({title:t('brand.name'),description:'VRC BAND DB.の公開イベントカレンダー。ライブ予定を日・週・月表示で確認できます。'})
-  else applyPageMetadata({title:defaultTitle,description:seoConfig.siteDescription,image:seoConfig.origin+seoConfig.siteImage,...(to.path==='/'?{path:'/'}:{})})
+  else applyPageMetadata({title:defaultTitle,description:seoConfig.siteDescription,...(to.path==='/'?{path:'/'}:{})})
   favicon.href = bandPage ? bandIcon : defaultIcon
   favicon.type = bandPage ? 'image/png' : defaultIconType
 })

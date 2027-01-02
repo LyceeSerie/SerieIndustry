@@ -21,6 +21,8 @@ test('build generates readable directory and band pages using stable crawlable U
  for(const value of ['テスト &amp; バンド','てすと','Test Band','ポストロック','ベース','メンバー','最終更新','運営掲載'])assert.ok(html.includes(value),value)
  assert.match(html,/<h1>テスト &amp; バンド<\/h1>/)
  assert.ok(directory.includes(`/VRCBandDB/bands/${id}/`))
+ assert.match(directory,/<meta property="og:image" content="https:\/\/serieindustry.com\/social-card.png">/)
+ assert.match(directory,/<meta name="twitter:image" content="https:\/\/serieindustry.com\/social-card.png">/)
  assert.ok(html.includes(`/#/VRCBandDB?band=${id}`))
  assert.match(html,/name="description"/);assert.match(html,/property="og:image"/)
  const graph=schemas(html)[0]['@graph']
